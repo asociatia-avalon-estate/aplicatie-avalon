@@ -229,7 +229,9 @@ const loading = () => `<div class="loading">Se încarcă…</div>`;
 
 /* parcare – hartă, rezervare în fereastră, istoric, vehicule
    Locurile de pe hartă sunt ORIENTATIVE: după rezervare vizitatorul poate parca pe orice loc liber de vizitatori. */
-const SPOTS_N = 15, LEFT_N = 7, ALL_SPOTS = Array.from({ length: SPOTS_N }, (_, i) => 'V' + (i + 1));
+// V7 e loc PK (nu se rezervă) – desenat gri, ca PK
+const MAP_SPOTS = Array.from({ length: 15 }, (_, i) => 'V' + (i + 1)), OFF_SPOTS = new Set(['V7']), LEFT_N = 7;
+const ALL_SPOTS = MAP_SPOTS.filter(s => !OFF_SPOTS.has(s)), SPOTS_N = ALL_SPOTS.length;
 const GAP_MS = 0; // fără pauză între rezervări: orele se taxează după intrarea/ieșirea reală la barieră
 const ORIENT = 'Locul ales e orientativ: după rezervare, vizitatorul poate parca pe orice loc liber marcat pentru vizitatori.';
 const hhmm = d => fmtTime(d);
@@ -274,7 +276,7 @@ function mapSVG({ busy = new Set(), sel = null, interactive = true } = {}) {
   [240, 330, 520, 625].forEach(y => { g += arr(AX + AW / 4, y, 1) + arr(AX + 3 * AW / 4, y, -1); });
   g += `<text class="m-lbl" transform="translate(${AX + 10} 415) rotate(90)" text-anchor="middle">Aleea principală</text>`;
   g += `<g transform="translate(0 ${TOPY - 40})">`;
-  const offRow = (y, n, pre, label) => { let r = `<text x="${x0}" y="${y - 6}" class="m-cap">${label}</text>`; for (let i = 0; i < n; i++) { const x = x0 + i * (sw + sg), lbl = `${pre}${i + 1}, nu se poate rezerva`; r += `<g class="sp off" role="img" aria-label="${lbl}"><title>${lbl}</title><rect x="${x}" y="${y}" width="${sw}" height="${sh}" rx="6"/><text x="${x + sw / 2}" y="${y + sh / 2}" dominant-baseline="central" text-anchor="middle" transform="rotate(90 ${x + sw / 2} ${y + sh / 2})">${pre}${i + 1}</text></g>`; } return r; };
+  const offRow = (y, n, pre, label) => { let r = `<text x="${x0}" y="${y - 6}" class="m-cap">${label}</text>`; for (let i = 0; i < n; i++) { const x = x0 + i * (sw + sg), lbl = `${pre === 'PK' ? 'Loc PK' : pre + (i + 1)}, nu se poate rezerva`; r += `<g class="sp off" role="img" aria-label="${lbl}"><title>${lbl}</title><rect x="${x}" y="${y}" width="${sw}" height="${sh}" rx="6"/><text x="${x + sw / 2}" y="${y + sh / 2}" dominant-baseline="central" text-anchor="middle" transform="rotate(90 ${x + sw / 2} ${y + sh / 2})">${pre === 'PK' ? pre : pre + (i + 1)}</text></g>`; } return r; };
   g += offRow(94, 4, 'AD', 'Administrație · nu se rezervă');
   g += `<g transform="translate(0 38)">`;
   g += offRow(170, 6, 'PK', 'PK · nu se rezervă momentan');
@@ -282,15 +284,16 @@ function mapSVG({ busy = new Set(), sel = null, interactive = true } = {}) {
   g += `<text x="${x0}" y="326" class="m-cap m-cap-on">${interactive ? 'Vizitatori · atinge un loc ca să rezervi' : 'Vizitatori'}</text>`;
   const ay = sh + 336, ah = 34;
   g += `<rect x="${x0}" y="${ay}" width="${AX - x0}" height="${ah}" class="m-aisle"/><line x1="${x0 + 6}" y1="${ay + ah / 2}" x2="${AX - 6}" y2="${ay + ah / 2}" class="m-dash"/>`;
-  ALL_SPOTS.forEach((s, i) => {
+  MAP_SPOTS.forEach((s, i) => {
     const top = i < LEFT_N, col = top ? i : i - LEFT_N, x = x0 + col * (sw + sg), y = top ? ay - sh - 2 : ay + ah + 2;
+    if (OFF_SPOTS.has(s)) { const lb = 'Loc PK, nu se poate rezerva'; g += `<g class="sp off" role="img" aria-label="${lb}"><title>${lb}</title><rect x="${x}" y="${y}" width="${sw}" height="${sh}" rx="6"/><text x="${x + sw / 2}" y="${y + sh / 2}" dominant-baseline="central" text-anchor="middle" transform="rotate(90 ${x + sw / 2} ${y + sh / 2})">PK</text></g>`; return; }
     const st = busy.has(s) ? 'busy' : sel === s ? 'sel' : 'free', lbl = `Locul ${s}, ${st === 'busy' ? 'ocupat acum' : st === 'sel' ? 'ales' : 'liber'}`;
     const act = interactive ? `role="button" tabindex="0" data-act="pick-spot" data-s="${s}"` : 'role="img"';
     g += `<g class="sp ${st}" ${act} aria-label="${lbl}"><title>${lbl}</title><rect x="${x}" y="${y}" width="${sw}" height="${sh}" rx="6"/>${st === 'busy' ? carSVG(x, y, sw, sh) : ''}<text x="${x + sw / 2}" y="${y + sh / 2}" dominant-baseline="central" text-anchor="middle" transform="rotate(90 ${x + sw / 2} ${y + sh / 2})">${s}</text></g>`;
   });
   // locul de lângă V7 e al PK și nu se folosește (doar desenat)
-  { const x = x0 + LEFT_N * (sw + sg), y = ay - sh - 2, lbl = 'PK7, nu se poate rezerva';
-    g += `<g class="sp off" role="img" aria-label="${lbl}"><title>${lbl}</title><rect x="${x}" y="${y}" width="${sw}" height="${sh}" rx="6"/><text x="${x + sw / 2}" y="${y + sh / 2}" dominant-baseline="central" text-anchor="middle" transform="rotate(90 ${x + sw / 2} ${y + sh / 2})">PK7</text></g>`; }
+  { const x = x0 + LEFT_N * (sw + sg), y = ay - sh - 2, lbl = 'Loc PK, nu se poate rezerva';
+    g += `<g class="sp off" role="img" aria-label="${lbl}"><title>${lbl}</title><rect x="${x}" y="${y}" width="${sw}" height="${sh}" rx="6"/><text x="${x + sw / 2}" y="${y + sh / 2}" dominant-baseline="central" text-anchor="middle" transform="rotate(90 ${x + sw / 2} ${y + sh / 2})">PK</text></g>`; }
   const by = ay + ah + sh + 16;
   g += `<rect x="${x0}" y="${by}" width="${cw}" height="72" rx="10" class="m-bld"/><text x="${x0 + cw / 2}" y="${by + 44}" class="m-bl" text-anchor="middle">Bloc A1b</text></g></g>`;
   return `<svg class="map" viewBox="0 0 ${H} ${W}" role="group" aria-label="Harta parcării pentru vizitatori"><g transform="translate(0 ${W}) rotate(-90)">${g}</g></svg>`;
@@ -304,7 +307,7 @@ async function pageParking() {
   const active = S.cache.occ.filter(o => new Date(o.starts_at) <= now && new Date(o.ends_at) > now);
   const busy = new Set(active.map(o => o.spot_code)), free = SPOTS_N - busy.size;
   const occList = ALL_SPOTS.map(sp => { const o = active.find(x => x.spot_code === sp); return o ? `<div class="item occ-now"><b style="font-family:var(--display);font-size:22px;width:42px">${sp}</b><span class="grow">Ocupat · până la ${hhmm(o.ends_at)}</span></div>` : `<div class="item"><b style="font-family:var(--display);font-size:22px;width:42px">${sp}</b><span class="grow" style="color:var(--ok)">Liber</span></div>`; }).join('');
-  return `<div class="head"><div class="stack" style="gap:4px"><h1>Parcare vizitatori</h1><p class="muted">15 locuri (V1–V15), între blocurile A1a și A1b. Atinge un loc pe hartă ca să rezervi. Și locurile ocupate acum se pot rezerva pentru mai târziu.</p></div><a class="btn quiet" href="#istoric">Rezervările mele</a></div>
+  return `<div class="head"><div class="stack" style="gap:4px"><h1>Parcare vizitatori</h1><p class="muted">14 locuri (V1–V15, fără V7), între blocurile A1a și A1b. Atinge un loc pe hartă ca să rezervi. Și locurile ocupate acum se pot rezerva pentru mai târziu.</p></div><a class="btn quiet" href="#istoric">Rezervările mele</a></div>
   <div class="note"><span><b>Locurile sunt orientative.</b> Rezervarea îți garantează un loc în parcarea de vizitatori, nu un loc anume: după rezervare, vizitatorul poate parca pe orice loc liber marcat pentru vizitatori.</span></div>
   <div class="card stack">
     <div class="mapwrap"><div class="mapscroll">${mapSVG({ busy, interactive: S.units.length > 0 })}</div>
