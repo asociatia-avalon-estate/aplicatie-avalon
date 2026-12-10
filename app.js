@@ -430,7 +430,8 @@ function nextFree(spot, start, durMs) {
 }
 function openPk() {
   const s = nowMin(), e = new Date(s.getTime() + 3 * 3600000);
-  S.pk = { mode: 'ore', date: dateInput(s), from: hhmm(s), endDate: dateInput(e), to: dateInput(e) === dateInput(s) ? hhmm(e) : '23:30', plate: '', guest: '', unit: S.units[0]?.code };
+  const multi = dateInput(e) !== dateInput(s); // seara târziu: intervalul trece de miezul nopții
+  S.pk = { mode: multi ? 'zile' : 'ore', date: dateInput(s), from: hhmm(s), endDate: dateInput(e), to: hhmm(e), plate: '', guest: '', unit: S.units[0]?.code };
   showPk();
 }
 const freeSpotsIn = (s, e) => ALL_SPOTS.filter(sp => !(S.cache.occ || []).some(o => o.spot_code === sp && clashes(o, s, e)));
