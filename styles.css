@@ -429,3 +429,5 @@ table.users .ucell{max-width:190px}
 .ctbox{background:var(--accent-soft);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:3px}
 .ctbox a{color:var(--accent)}
 .xbtn{background:none;border:0;cursor:pointer;color:var(--muted);font-size:16px;line-height:1;padding:0 2px}
+.map .m-sign circle{fill:#fff;stroke:#d0021b;stroke-width:3.5}
+.map .m-sign text{fill:#111;font-family:Arial,Helvetica,sans-serif;font-weight:700;font-size:12px}
