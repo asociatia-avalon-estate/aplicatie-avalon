@@ -24,6 +24,12 @@ const toLocalInput = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.g
 const dayStart = d => { d = new Date(d); d.setHours(0, 0, 0, 0); return d; };
 const isAdmin = () => S.me?.access === 'admin';
 const isGuard = () => S.me?.access === 'paza' || isAdmin();
+// personalul (nu locatari): primesc tichete de la admin; paza vede și parcarea, contabilitatea și raportul de parcări
+const STAFF = ['handyman', 'facility', 'contabilitate', 'paza'];
+const isStaff = () => STAFF.includes(S.me?.access);
+const isAcc = () => S.me?.access === 'contabilitate' || isAdmin();
+const ROLE_L = { admin: 'Administrație', handyman: 'Handyman', facility: 'Facility Manager', contabilitate: 'Contabilitate', paza: 'Pază' };
+const telLink = t => t ? `<a href="tel:${esc(String(t).replace(/[^+0-9]/g, ''))}">${esc(t)}</a>` : '';
 const fullName = p => `${p?.first_name || ''} ${p?.last_name || ''}`.trim() || p?.email || '–';
 const plateNorm = p => String(p || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 
@@ -83,7 +89,10 @@ const REL = { proprietar: 'Proprietar', chirias: 'Chiriaș', membru_familie: 'Me
 
 /* ---------- navigare ---------- */
 function menu() {
-  if (S.me?.access === 'paza') return [['paza', 'Vizitatori azi', 'gate'], ['contacte', 'Contacte', 'contacts'], ['profil', 'Contul meu', 'user']];
+  const a = S.me?.access;
+  if (a === 'paza') return [['paza', 'Vizitatori azi', 'gate'], ['tichete', 'Tichete', 'ticket'], ['contacte', 'Contacte', 'contacts'], ['profil', 'Contul meu', 'user']];
+  if (a === 'contabilitate') return [['tichete', 'Tichete', 'ticket'], ['raport', 'Raport parcări', 'chart'], ['rezervari', 'Rezervări parcare', 'history'], ['contacte', 'Contacte', 'contacts'], ['profil', 'Contul meu', 'user']];
+  if (a === 'handyman' || a === 'facility') return [['tichete', 'Tichete', 'ticket'], ['contacte', 'Contacte', 'contacts'], ['profil', 'Contul meu', 'user']];
   const m = [['acasa', 'Acasă', 'home'], ['anunturi', 'Anunțuri', 'mega'], ['tichete', 'Tichete', 'ticket'], ...(isAdmin() ? [['utilizatori', 'Utilizatori', 'users']] : [])];
   if (isAdmin()) m.push(['raport', 'Raport parcări', 'chart'], ['rezervari', 'Rezervări parcare', 'history'], ['paza', 'Pază', 'gate']);
   if (!isAdmin() || S.units.length) m.push(['parcare', 'Parcare vizitatori', 'parking'], ['istoric', 'Rezervările mele', 'history'], ['vehicule', 'Vehiculele mele', 'car']);
@@ -104,35 +113,41 @@ window.addEventListener('hashchange', () => { parseHash(); render(); });
 function loginView() {
   const step = S.loginStep;
   const head = {
-    parola: ['Intră în aplicație', 'Intră cu adresa de email și parola ta.'],
-    email: ['Prima intrare sau parolă uitată', 'Scrie adresa de email cu care ești înregistrat la asociație. Îți trimitem un cod de 6 cifre, apoi îți alegi parola.'],
+    parola: ['Intră în cont', ''],
+    email: ['Ai uitat parola?', 'Scrie adresa de email cu care ești înregistrat la asociație. Îți trimitem un cod de 6 cifre, apoi îți alegi o parolă nouă.'],
+    signup: ['Creează cont', 'Scrie adresa de email pe care o ai la asociație (cea pe care ai primit invitația). Îți trimitem un cod de 6 cifre, apoi îți alegi parola.'],
     invite: ['Bun venit!', 'Scrie adresa de email pe care ai primit invitația și codul de 6 cifre din email. Apoi îți alegi parola.'],
     code: ['Verifică emailul', `Am trimis un cod de 6 cifre la <b>${esc(S.loginEmail)}</b>. Verifică și folderul Spam.`]
   }[step];
-  let form;
-  if (step === 'parola') form = `
+  let form, alt = '';
+  if (step === 'parola') {
+    form = `
     <label class="f">Email<input id="lg-email" type="email" autocomplete="username" required value="${esc(S.loginEmail)}"></label>
     <label class="f">Parola<input id="lg-pass" type="password" autocomplete="current-password" required></label>
     <button class="btn" type="submit" ${S.busy ? 'disabled' : ''}>${S.busy ? 'Se verifică…' : 'Intră'}</button>
-    <button class="btn quiet" type="button" data-act="login-code">Prima dată aici / Am uitat parola</button>`;
-  else if (step === 'email') form = `
+    <button class="linkbtn" type="button" data-act="login-code">Ai uitat parola?</button>`;
+    alt = `<div class="login-or"><span>sau</span></div><div class="login-alt"><p>Nu ai cont încă?</p><button class="btn ghost big" type="button" data-act="login-signup">${ic('plus')} Creează cont</button></div>`;
+  } else if (step === 'email' || step === 'signup') {
+    form = `
     <label class="f">Email<input id="lg-email" type="email" autocomplete="email" required value="${esc(S.loginEmail)}"></label>
-    <button class="btn" type="submit" ${S.busy ? 'disabled' : ''}>${S.busy ? 'Se trimite…' : 'Trimite codul'}</button>
-    <button class="btn quiet" type="button" data-act="login-pass">Am deja parolă</button>`;
-  else if (step === 'invite') form = `
+    <button class="btn" type="submit" ${S.busy ? 'disabled' : ''}>${S.busy ? 'Se trimite…' : 'Trimite codul'}</button>`;
+    alt = `<div class="login-alt"><p>${step === 'signup' ? 'Ai deja cont?' : 'Ți-ai amintit parola?'}</p><button class="btn ghost" type="button" data-act="login-pass">Intră în cont</button></div>`;
+  } else if (step === 'invite') {
+    form = `
     <label class="f">Email<input id="lg-email" type="email" autocomplete="email" required value="${esc(S.loginEmail)}"></label>
     <label class="f">Codul din email<input id="lg-code" class="code-input" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required></label>
     <button class="btn" type="submit" ${S.busy ? 'disabled' : ''}>${S.busy ? 'Se verifică…' : 'Continuă'}</button>
-    <button class="btn quiet" type="button" data-act="login-code">Codul a expirat – trimite unul nou</button>
-    <button class="btn quiet" type="button" data-act="login-pass">Am deja parolă</button>`;
-  else form = `
+    <button class="linkbtn" type="button" data-act="login-signup">Codul a expirat – trimite unul nou</button>`;
+    alt = `<div class="login-alt"><p>Ai deja cont?</p><button class="btn ghost" type="button" data-act="login-pass">Intră în cont</button></div>`;
+  } else form = `
     <label class="f">Codul primit<input id="lg-code" class="code-input" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required></label>
     <button class="btn" type="submit" ${S.busy ? 'disabled' : ''}>${S.busy ? 'Se verifică…' : 'Continuă'}</button>
-    <button class="btn quiet" type="button" data-act="login-code">Altă adresă / cod nou</button>`;
+    <button class="linkbtn" type="button" data-act="login-signup">Altă adresă / cod nou</button>`;
   return `<div class="login"><div class="card"><div style="align-self:flex-end;margin-bottom:-8px">${langBtn()}</div>
     ${brand(52)}
-    <div><h2>${head[0]}</h2><p class="muted small">${head[1]}</p></div>
+    <div><h2>${head[0]}</h2>${head[1] ? `<p class="muted small">${head[1]}</p>` : ''}</div>
     <form id="login-form" class="stack">${form}<p class="err" id="lg-err" role="alert"></p></form>
+    ${alt}
     <p class="muted small">Probleme la intrare? Scrie-ne la aplicatie.avalonestate@gmail.com.</p>
   </div></div>`;
 }
@@ -146,7 +161,7 @@ async function onLoginSubmit(e) {
       render();
       const { error } = await sb.auth.signInWithPassword({ email: S.loginEmail, password });
       if (error) throw error;
-    } else if (S.loginStep === 'email') {
+    } else if (S.loginStep === 'email' || S.loginStep === 'signup') {
       S.loginEmail = document.getElementById('lg-email').value.trim().toLowerCase();
       render();
       const { error } = await sb.auth.signInWithOtp({ email: S.loginEmail, options: { shouldCreateUser: true } });
@@ -194,6 +209,26 @@ async function onSetPassword(e) {
   toast('Parola a fost salvată.'); render();
 }
 
+function phoneView() {
+  return `<div class="login"><div class="card"><div style="align-self:flex-end;margin-bottom:-8px">${langBtn()}</div>
+    ${brand(52)}
+    <div><h2>Numărul tău de telefon</h2><p class="muted small">Administrația și paza te pot suna când e nevoie (de exemplu pentru un tichet sau un vizitator). Numărul nu e vizibil altor locatari.</p></div>
+    <form id="ph-form" class="stack">
+      <label class="f">Telefon<input id="ph-1" type="tel" autocomplete="tel" inputmode="tel" required placeholder="ex. 0722 123 456" value="${esc(S.me?.phone || '')}"></label>
+      <button class="btn" type="submit">Salvează și intră</button>
+      <p class="err" id="ph-err" role="alert"></p>
+    </form>
+  </div></div>`;
+}
+async function onPhone(e) {
+  e.preventDefault();
+  const v = document.getElementById('ph-1').value.trim(), err = document.getElementById('ph-err');
+  if (v.replace(/\D/g, '').length < 9) { err.textContent = 'Scrie un număr de telefon valid, de exemplu 0722 123 456.'; return; }
+  const { error } = await sb.from('people').update({ phone: v }).eq('id', S.me.id);
+  if (error) { err.textContent = errMsg(error); return; }
+  S.me.phone = v; toast('Mulțumim!'); render();
+}
+
 /* ---------- încărcare profil ---------- */
 async function loadMe() {
   const uid = S.session?.user?.id;
@@ -210,7 +245,7 @@ async function loadMe() {
 function shell(inner, wide = false) {
   const m = menu();
   const nav = m.map(([r, l, i]) => `<a href="#${r}" ${S.route === r ? 'aria-current="page"' : ''}>${ic(i)}<span>${l}</span></a>`).join('');
-  const tabs = S.me?.access === 'paza' ? [['paza', 'Azi', 'gate'], ['contacte', 'Contacte', 'contacts'], ['profil', 'Cont', 'user']] : isAdmin() ? [['acasa', 'Acasă', 'home'], ['tichete', 'Tichete', 'ticket'], ['utilizatori', 'Utilizatori', 'users'], ['raport', 'Raport', 'chart']] : [['acasa', 'Acasă', 'home'], ['parcare', 'Parcare', 'parking'], ['tichete', 'Tichete', 'ticket'], ['anunturi', 'Anunțuri', 'mega']];
+  const tabs = isStaff() ? m.slice(0, 4) : isAdmin() ? [['acasa', 'Acasă', 'home'], ['tichete', 'Tichete', 'ticket'], ['utilizatori', 'Utilizatori', 'users'], ['raport', 'Raport', 'chart']] : [['acasa', 'Acasă', 'home'], ['parcare', 'Parcare', 'parking'], ['tichete', 'Tichete', 'ticket'], ['anunturi', 'Anunțuri', 'mega']];
   const tabHTML = tabs.map(([r, l, i]) => `<a href="#${r}" ${S.route === r ? 'aria-current="page"' : ''}>${ic(i)}<span>${l}</span></a>`).join('') + `<button type="button" data-act="more">${ic('menu')}<span>Mai mult</span></button>`;
   return `<div class="app">
     <aside class="side">${brand(46)}<nav class="nav" aria-label="Meniu">${nav}</nav>
@@ -261,6 +296,13 @@ function carSVG(x, y, w, h) {
   const cw = Math.min(w * .62, 24), ch = Math.min(h * .84, 42), l = x + (w - cw) / 2, t = y + (h - ch) / 2, r = l + cw, b = t + ch, cx = x + w / 2, f = t + ch * .3, k = b - ch * .2;
   return `<g class="car"><rect x="${l}" y="${t}" width="${cw}" height="${ch}" rx="${cw * .38}"/><path d="M${l + 2} ${f + 2} Q${cx} ${f - 5} ${r - 2} ${f + 2} M${l + 2.5} ${k} Q${cx} ${k + 4} ${r - 2.5} ${k} M${l + 2} ${f + 2} V${k} M${r - 2} ${f + 2} V${k} M${l} ${f} h-2.5 M${r} ${f} h2.5"/></g>`;
 }
+// cele ocupate acum: mașinuțe puse pe locuri alese la întâmplare (stabil pentru aceleași rezervări) – nu există locuri dedicate
+function busyPick(n, seed = '') {
+  let h = 2166136261; for (const ch of seed) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  const rnd = () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; };
+  const a = [...ALL_SPOTS]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return new Set(a.slice(0, Math.min(n, a.length)));
+}
 function mapSVG({ busy = new Set(), sel = null, interactive = true } = {}) {
   const W = 360, AX = 298, AW = 58, CX = AX + AW / 2, x0 = 8, cw = AX - x0 - 8, H = 660, sw = 32, sg = 4, sh = 50, TOPY = 88;
   let g = '';
@@ -276,24 +318,22 @@ function mapSVG({ busy = new Set(), sel = null, interactive = true } = {}) {
   [240, 330, 520, 625].forEach(y => { g += arr(AX + AW / 4, y, 1) + arr(AX + 3 * AW / 4, y, -1); });
   g += `<text class="m-lbl" transform="translate(${AX + 10} 415) rotate(90)" text-anchor="middle">Aleea principală</text>`;
   g += `<g transform="translate(0 ${TOPY - 40})">`;
-  const offRow = (y, n, pre, label) => { let r = `<text x="${x0}" y="${y - 6}" class="m-cap">${label}</text>`; for (let i = 0; i < n; i++) { const x = x0 + i * (sw + sg), lbl = `${pre === 'PK' ? 'Loc PK' : pre + (i + 1)}, nu se poate rezerva`; r += `<g class="sp off" role="img" aria-label="${lbl}"><title>${lbl}</title><rect x="${x}" y="${y}" width="${sw}" height="${sh}" rx="6"/><text x="${x + sw / 2}" y="${y + sh / 2}" dominant-baseline="central" text-anchor="middle" transform="rotate(90 ${x + sw / 2} ${y + sh / 2})">${pre === 'PK' ? pre : pre + (i + 1)}</text></g>`; } return r; };
-  g += offRow(94, 4, 'AD', 'Administrație · nu se rezervă');
+  const offSp = (x, y) => `<g class="sp off" role="img" aria-label="Loc care nu se rezervă"><rect x="${x}" y="${y}" width="${sw}" height="${sh}" rx="6"/></g>`;
+  const offRow = (y, n) => { let r = ''; for (let i = 0; i < n; i++) r += offSp(x0 + i * (sw + sg), y); return r; };
+  g += offRow(94, 4);
   g += `<g transform="translate(0 38)">`;
-  g += offRow(170, 6, 'PK', 'PK · nu se rezervă momentan');
+  g += offRow(170, 6);
   g += `<rect x="${x0}" y="232" width="${cw}" height="72" rx="10" class="m-bld"/><text x="${x0 + cw / 2}" y="276" class="m-bl" text-anchor="middle">Bloc A1a</text>`;
-  g += `<text x="${x0}" y="326" class="m-cap m-cap-on">${interactive ? 'Vizitatori · atinge un loc ca să rezervi' : 'Vizitatori'}</text>`;
   const ay = sh + 336, ah = 34;
   g += `<rect x="${x0}" y="${ay}" width="${AX - x0}" height="${ah}" class="m-aisle"/><line x1="${x0 + 6}" y1="${ay + ah / 2}" x2="${AX - 6}" y2="${ay + ah / 2}" class="m-dash"/>`;
   MAP_SPOTS.forEach((s, i) => {
     const top = i < LEFT_N, col = top ? i : i - LEFT_N, x = x0 + col * (sw + sg), y = top ? ay - sh - 2 : ay + ah + 2;
-    if (OFF_SPOTS.has(s)) { const lb = 'Loc PK, nu se poate rezerva'; g += `<g class="sp off" role="img" aria-label="${lb}"><title>${lb}</title><rect x="${x}" y="${y}" width="${sw}" height="${sh}" rx="6"/><text x="${x + sw / 2}" y="${y + sh / 2}" dominant-baseline="central" text-anchor="middle" transform="rotate(90 ${x + sw / 2} ${y + sh / 2})">PK</text></g>`; return; }
-    const st = busy.has(s) ? 'busy' : sel === s ? 'sel' : 'free', lbl = `Locul ${s}, ${st === 'busy' ? 'ocupat acum' : st === 'sel' ? 'ales' : 'liber'}`;
-    const act = interactive ? `role="button" tabindex="0" data-act="pick-spot" data-s="${s}"` : 'role="img"';
-    g += `<g class="sp ${st}" ${act} aria-label="${lbl}"><title>${lbl}</title><rect x="${x}" y="${y}" width="${sw}" height="${sh}" rx="6"/>${st === 'busy' ? carSVG(x, y, sw, sh) : ''}<text x="${x + sw / 2}" y="${y + sh / 2}" dominant-baseline="central" text-anchor="middle" transform="rotate(90 ${x + sw / 2} ${y + sh / 2})">${s}</text></g>`;
+    if (OFF_SPOTS.has(s)) { g += offSp(x, y); return; }
+    const st = busy.has(s) ? 'busy' : 'free';
+    g += `<g class="sp ${st}" role="img" aria-label="${st === 'busy' ? 'Loc ocupat' : 'Loc liber pentru vizitatori'}"><rect x="${x}" y="${y}" width="${sw}" height="${sh}" rx="6"/>${st === 'busy' ? carSVG(x, y, sw, sh) : ''}</g>`;
   });
   // locul de lângă V7 e al PK și nu se folosește (doar desenat)
-  { const x = x0 + LEFT_N * (sw + sg), y = ay - sh - 2, lbl = 'Loc PK, nu se poate rezerva';
-    g += `<g class="sp off" role="img" aria-label="${lbl}"><title>${lbl}</title><rect x="${x}" y="${y}" width="${sw}" height="${sh}" rx="6"/><text x="${x + sw / 2}" y="${y + sh / 2}" dominant-baseline="central" text-anchor="middle" transform="rotate(90 ${x + sw / 2} ${y + sh / 2})">PK</text></g>`; }
+  g += offSp(x0 + LEFT_N * (sw + sg), ay - sh - 2);
   const by = ay + ah + sh + 16;
   g += `<rect x="${x0}" y="${by}" width="${cw}" height="72" rx="10" class="m-bld"/><text x="${x0 + cw / 2}" y="${by + 44}" class="m-bl" text-anchor="middle">Bloc A1b</text></g></g>`;
   return `<svg class="map" viewBox="0 0 ${H} ${W}" role="group" aria-label="Harta parcării pentru vizitatori"><g transform="translate(0 ${W}) rotate(-90)">${g}</g></svg>`;
@@ -305,39 +345,33 @@ async function pageParking() {
   if (error) throw error;
   S.cache.occ = occ || [];
   const active = S.cache.occ.filter(o => new Date(o.starts_at) <= now && new Date(o.ends_at) > now);
-  const busy = new Set(active.map(o => o.spot_code)), free = SPOTS_N - busy.size;
-  const occList = ALL_SPOTS.map(sp => { const o = active.find(x => x.spot_code === sp); return o ? `<div class="item occ-now"><b style="font-family:var(--display);font-size:22px;width:42px">${sp}</b><span class="grow">Ocupat · până la ${hhmm(o.ends_at)}</span></div>` : `<div class="item"><b style="font-family:var(--display);font-size:22px;width:42px">${sp}</b><span class="grow" style="color:var(--ok)">Liber</span></div>`; }).join('');
-  return `<div class="head"><div class="stack" style="gap:4px"><h1>Parcare vizitatori</h1><p class="muted">14 locuri (V1–V15, fără V7), între blocurile A1a și A1b. Atinge un loc pe hartă ca să rezervi. Și locurile ocupate acum se pot rezerva pentru mai târziu.</p></div><a class="btn quiet" href="#istoric">Rezervările mele</a></div>
-  <div class="note"><span><b>Locurile sunt orientative.</b> Rezervarea îți garantează un loc în parcarea de vizitatori, nu un loc anume: după rezervare, vizitatorul poate parca pe orice loc liber marcat pentru vizitatori.</span></div>
-  <div class="card stack">
-    <div class="mapwrap"><div class="mapscroll">${mapSVG({ busy, interactive: S.units.length > 0 })}</div>
-    <div class="mapinfo">
-      <div class="stat"><span class="muted small">Libere acum</span><span class="n">${free}<span class="muted" style="font-size:24px"> / ${SPOTS_N}</span></span></div>
-      <div class="legend" style="flex-direction:column;gap:6px"><span><i style="background:var(--paper);border:1.5px dashed var(--muted)"></i>liber acum</span><span><i style="background:var(--bad-soft)"></i>ocupat acum (se poate rezerva pentru mai târziu)</span><span><i style="background:var(--line)"></i>administrație și PK (nu se rezervă)</span></div>
-      <p class="muted small">Maximum 3 rezervări active pe apartament. Bariera recunoaște numărul vizitatorului cu o oră înainte de sosire; la ieșire numărul se scoate din barieră. Se taxează orele reale petrecute în parcare.</p>
-      ${S.units.length ? '' : '<p class="err">Nu ai nicio unitate legată de cont, deci nu poți rezerva încă.</p>'}
-    </div></div>
+  const nBusy = Math.min(active.length, SPOTS_N), free = SPOTS_N - nBusy;
+  const busy = busyPick(nBusy, active.map(o => o.starts_at + o.spot_code).sort().join('|'));
+  const can = S.units.length > 0;
+  return `<div class="head"><h1>Parcare vizitatori</h1><a class="btn quiet" href="#istoric">Rezervările mele</a></div>
+  <div class="card pkhero">
+    <div class="pkcount"><span class="n">${free}<span class="of">/${SPOTS_N}</span></span><span class="l">${free === 1 ? 'loc liber acum' : 'locuri libere acum'}</span></div>
+    ${can ? `<button class="btn big pkbtn" type="button" data-act="pk-new">${ic('parking')} Rezervă loc de parcare</button>` : '<p class="err">Nu ai nicio unitate legată de cont, deci nu poți rezerva încă.</p>'}
   </div>
-  ${S.units.length ? await visitorLinkCard() : ''}
-  <div class="card stack"><h3>Ocupare acum</h3><div class="occgrid">${occList}</div></div>`;
+  <div class="card"><div class="mapscroll">${mapSVG({ busy, interactive: false })}</div></div>
+  ${can ? await visitorLinkCard() : ''}`;
 }
 
 /* link pentru vizitatori: vizitatorul își face singur rezervarea, fără cont */
 const pubURL = t => `${location.origin}${location.pathname}#v-${t}`;
 async function visitorLinkCard() {
   const unit = S.cache.linkUnit || S.units[0].code;
-  if (!S.cache.vlink || S.cache.vlink.unit !== unit) {
-    const { data, error } = await sb.rpc('my_visitor_link', { p_unit: unit, p_new: false });
+  if (!S.cache.vlink || S.cache.vlink.unit !== unit || new Date(S.cache.vlink.exp) <= new Date()) {
+    const { data, error } = await sb.rpc('visitor_link_now', { p_unit: unit });
     if (error) return `<div class="card"><p class="err">${esc(errMsg(error))}</p></div>`;
-    S.cache.vlink = { unit, token: data };
+    S.cache.vlink = { unit, token: data.token, exp: data.expires_at };
   }
   const url = pubURL(S.cache.vlink.token);
   return `<div class="card stack"><div class="row between"><h3>Linkul tău pentru vizitatori</h3>${ic('link')}</div>
     ${S.units.length > 1 ? `<label class="f">Unitatea<select id="vl-unit">${S.units.map(u => `<option ${u.code === unit ? 'selected' : ''}>${esc(u.code)}</option>`).join('')}</select></label>` : ''}
-    <p class="muted small">Linkul e doar al unității ${esc(unit)}. Trimite-l pe WhatsApp cui vine la tine (părinți, prieteni, meseriași). Își rezervă singuri un loc și își scriu numărul mașinii, fără cont. Rezervarea apare la tine, iar numărul ajunge automat în barieră.</p>
+    <p class="muted small">Linkul e doar al unității ${esc(unit)}. Trimite-l pe WhatsApp cui vine la tine (părinți, prieteni, meseriași). Își rezervă singuri un loc și își scriu numărul mașinii, fără cont.</p>
     <div class="linkbox"><code>${esc(url)}</code><button class="btn sm" type="button" data-act="copy" data-t="${esc(url)}">${ic('copy')} Copiază</button></div>
-    <div class="row between"><a class="btn ghost sm" href="#v-${esc(S.cache.vlink.token)}">Vezi ce vede vizitatorul</a><button class="btn quiet sm" type="button" data-act="new-link">Generează alt link</button></div>
-    <p class="muted small">Dacă linkul ajunge la cine nu trebuie, generează altul. Cel vechi nu mai funcționează.</p></div>`;
+    <p class="muted small">Linkul e valabil până ${fmtDT(S.cache.vlink.exp)}. După aceea apare automat aici un link nou.</p></div>`;
 }
 
 /* pagina publică a vizitatorului (#v-<token>) – nu cere login */
@@ -347,8 +381,8 @@ async function pagePublic(token) {
     const r = S.pubDone;
     return wrap(`<div class="card stack"><span class="chip ok" style="align-self:flex-start">Rezervare confirmată</span><h2>Ai loc în parcarea de vizitatori</h2>
       <p>${fmtDT(r.starts_at)} → ${fmtDT(r.ends_at)}</p><div>${plateHTML(r.plate)}</div>
-      <div class="note">${ic('gate')}<span>Bariera îți recunoaște numărul cu o oră înainte de sosire. Poți parca pe orice loc liber marcat pentru vizitatori (locul ${esc(r.spot)} de pe hartă e orientativ). Când ieși, numărul se scoate din barieră. Se taxează orele reale petrecute în parcare, la apartamentul care te-a invitat.</span></div>
-      <p class="muted small">Locurile de vizitatori sunt între blocurile A1a și A1b, intrarea din aleea principală.</p><div class="mapscroll">${mapSVG({ sel: r.spot, interactive: false })}</div>
+      <div class="note">${ic('gate')}<span>Bariera îți recunoaște numărul cu o oră înainte de sosire. Parchează pe orice loc liber pentru vizitatori (cele colorate de pe hartă). Când ieși, numărul se scoate din barieră. Se taxează orele reale petrecute în parcare, la apartamentul care te-a invitat.</span></div>
+      <p class="muted small">Locurile de vizitatori sunt între blocurile A1a și A1b, intrarea din aleea principală.</p><div class="mapscroll">${mapSVG({ interactive: false })}</div>
       <button class="btn ghost" type="button" data-act="pub-again">Fă altă rezervare</button></div>`);
   }
   const { data: info } = await sb.rpc('visitor_link_info', { p_token: token });
@@ -357,7 +391,7 @@ async function pagePublic(token) {
   return wrap(`<form class="card stack" id="pub-form"><h2>Rezervă un loc pentru vizitatori</h2><p class="muted">Vii în vizită la <b>${esc(info.unit)}</b>. Completează datele și primești un loc.</p>
     <div class="form-grid">
       <label class="f">Numele tău<input id="pb-name" required maxlength="80" autocomplete="name"></label>
-      <label class="f">Telefon<input id="pb-phone" type="tel" required maxlength="30" autocomplete="tel"></label>
+      <label class="f">Telefon<input id="pb-phone" type="tel" required maxlength="30" autocomplete="tel" inputmode="tel" placeholder="ex. 0722 123 456"></label>
       <label class="f full">Numărul mașinii<input id="pb-plate" required placeholder="B 123 ABC" autocomplete="off"></label>
       <label class="f">Ziua sosirii<input id="pb-date" type="date" value="${dateInput(d)}" min="${dateInput(new Date())}" max="${dateInput(max)}" required></label>
       <label class="f">Ora sosirii<input id="pb-from" type="time" step="60" value="${hhmm(d)}" required></label>
@@ -373,6 +407,7 @@ async function onPubSubmit(e) {
   const v = id => document.getElementById(id).value.trim(), err = document.getElementById('pb-err'); err.textContent = '';
   const s = new Date(`${v('pb-date')}T${v('pb-from')}`), en = new Date(`${v('pb-end') || v('pb-date')}T${v('pb-to')}`), plate = plateNorm(v('pb-plate'));
   if (plate.length < 4) { err.textContent = 'Scrie numărul mașinii, de exemplu B 123 ABC.'; return; }
+  if (v('pb-phone').replace(/\D/g, '').length < 9) { err.textContent = 'Scrie numărul de telefon, de exemplu 0722 123 456.'; return; }
   if (inPast(s)) { err.textContent = 'Ora sosirii a trecut. Alege ora de acum sau mai târziu.'; return; }
   if (!(s < en)) { err.textContent = 'Plecarea trebuie să fie după sosire.'; return; }
   if (en - s > 7 * 86400000) { err.textContent = 'Poți rezerva maximum 7 zile.'; return; }
@@ -393,11 +428,12 @@ function nextFree(spot, start, durMs) {
   }
   return s;
 }
-function openPk(spot) {
-  const s = nextFree(spot, nowMin(), 3 * 3600000), e = new Date(s.getTime() + 3 * 3600000);
-  S.pk = { spot, mode: 'ore', date: dateInput(s), from: hhmm(s), endDate: dateInput(e), to: dateInput(e) === dateInput(s) ? hhmm(e) : '23:30', plate: '', guest: '', unit: S.units[0]?.code };
+function openPk() {
+  const s = nowMin(), e = new Date(s.getTime() + 3 * 3600000);
+  S.pk = { mode: 'ore', date: dateInput(s), from: hhmm(s), endDate: dateInput(e), to: dateInput(e) === dateInput(s) ? hhmm(e) : '23:30', plate: '', guest: '', unit: S.units[0]?.code };
   showPk();
 }
+const freeSpotsIn = (s, e) => ALL_SPOTS.filter(sp => !(S.cache.occ || []).some(o => o.spot_code === sp && clashes(o, s, e)));
 function pkRange() {
   const p = S.pk, s = new Date(`${p.date}T${p.from || '00:00'}`), e = new Date(`${p.mode === 'zile' ? (p.endDate || p.date) : p.date}T${p.to || '00:00'}`);
   return { s, e };
@@ -408,25 +444,20 @@ function pkStatusHTML() {
   if (e - s > 7 * 86400000) return '<p class="err">Poți rezerva maximum 7 zile.</p>';
   if (e <= new Date()) return '<p class="err">Intervalul ales e deja în trecut.</p>';
   if (inPast(s)) return '<p class="err">Ora sosirii a trecut. Alege ora de acum sau mai târziu.</p>';
-  const c = (S.cache.occ || []).filter(o => o.spot_code === p.spot && clashes(o, s, e));
-  if (!c.length) return `<div class="note" style="background:var(--ok-soft)"><span><b style="color:var(--ok)">Locul ${p.spot} e liber</b> în intervalul ales. Cost estimat: <b>${lei(costParcare((e - s) / 3600000))}</b> ${TVA_TXT}.</span></div>`;
-  const nk = nextFree(p.spot, s, e - s);
-  return `<div class="note" style="background:var(--bad-soft)"><span><b style="color:var(--bad)">Locul ${p.spot} e ocupat</b> ${c.map(o => `${fmtDT(o.starts_at)}–${hhmm(o.ends_at)}`).join(', ')}. Primul interval liber începe ${fmtDT(nk)}. <button type="button" class="btn ghost sm" data-act="pk-next" data-k="${nk.toISOString()}">Mută rezervarea acolo</button></span></div>`;
+  if (!freeSpotsIn(s, e).length) return '<div class="note" style="background:var(--bad-soft)"><span><b style="color:var(--bad)">Toate locurile sunt rezervate</b> în intervalul ales. Alege altă oră.</span></div>';
+  return `<div class="note" style="background:var(--ok-soft)"><span>Cost estimat: <b>${lei(costParcare((e - s) / 3600000))}</b> ${TVA_TXT}.</span></div>`;
 }
 async function pkModalHTML() {
   await tarif();
   const p = S.pk;
+  // istoricul numerelor folosite la rezervări (la început gol)
   if (!S.cache.myPlates) {
-    const { data } = await sb.from('vehicles').select('plate, active').eq('person_id', S.me.id);
-    S.cache.myPlates = [...new Set((data || []).filter(v => v.active).map(v => v.plate))];
+    const { data } = await sb.from('reservations').select('plate, created_at').eq('created_by', S.me.id).order('created_at', { ascending: false }).limit(60);
+    S.cache.myPlates = [...new Set((data || []).map(r => r.plate).filter(Boolean))].slice(0, 8);
   }
-  const now = new Date(), cur = (S.cache.occ || []).find(o => o.spot_code === p.spot && new Date(o.starts_at) <= now && new Date(o.ends_at) > now);
-  const up = (S.cache.occ || []).filter(o => o.spot_code === p.spot && new Date(o.starts_at) > now).sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at)).slice(0, 4);
   const today = dateInput(new Date()), max = dateInput(new Date(Date.now() + 30 * 86400000));
   return `<div class="modal-bg" data-act="pk-close"></div><form class="modal pkmodal" id="pk-form" role="dialog" aria-modal="true" aria-labelledby="pk-h">
-  <div class="row between"><h2 id="pk-h">Rezervă locul ${p.spot}</h2><button type="button" class="btn quiet sm" data-act="pk-close" aria-label="Închide">${ic('x')}</button></div>
-  <p class="small">${cur ? `<span class="chip bad">Ocupat acum, până la ${hhmm(cur.ends_at)}</span>` : '<span class="chip ok">Liber acum</span>'}${up.length ? ` <span class="muted">Urmează pe acest loc: ${up.map(o => `${fmtDT(o.starts_at)}–${hhmm(o.ends_at)}`).join(', ')}</span>` : ''}</p>
-  <p class="small muted">${ORIENT}</p>
+  <div class="row between"><h2 id="pk-h">Rezervă</h2><button type="button" class="btn quiet sm" data-act="pk-close" aria-label="Închide">${ic('x')}</button></div>
   ${S.units.length > 1 ? `<label class="f">Pentru apartamentul<select id="pm-unit">${S.units.map(u => `<option ${u.code === p.unit ? 'selected' : ''}>${esc(u.code)}</option>`).join('')}</select></label>` : ''}
   <div class="row" style="gap:12px"><span class="muted small">Cât timp?</span><div class="seg" style="min-width:240px">${[['ore', 'Câteva ore'], ['zile', 'Mai multe zile']].map(([k, l]) => `<button type="button" data-act="pk-mode" data-m="${k}" aria-pressed="${p.mode === k}">${l}</button>`).join('')}</div></div>
   ${p.mode === 'zile' ? `<div class="form-grid"><label class="f">Ziua sosirii<input type="date" id="pm-date" class="pm-f" value="${p.date}" min="${today}" max="${max}"></label><label class="f">Ora sosirii<input type="time" id="pm-from" class="pm-f" value="${p.from}" step="60"></label>
@@ -434,9 +465,9 @@ async function pkModalHTML() {
     : `<div class="form-grid fg3"><label class="f">Ziua<input type="date" id="pm-date" class="pm-f" value="${p.date}" min="${today}" max="${max}"></label><label class="f">De la<input type="time" id="pm-from" class="pm-f" value="${p.from}" step="60"></label><label class="f">Până la<input type="time" id="pm-to" class="pm-f" value="${p.to}" step="60"></label></div>
    <div class="row" style="gap:6px">${[1, 2, 3, 4, 6].map(h => `<button type="button" class="chip pick" data-act="pk-dur" data-h="${h}">${h} ${h === 1 ? 'oră' : 'ore'}</button>`).join('')}</div>`}
   <div id="pk-status">${pkStatusHTML()}</div>
-  <div class="stack" style="gap:6px"><span class="muted small">Numărul mașinii</span>
+  <div class="stack" style="gap:6px">
    ${S.cache.myPlates.length ? `<div class="row">${S.cache.myPlates.map(pl => `<button type="button" class="chip pick" data-act="pk-plate" data-p="${esc(pl)}" aria-pressed="${plateNorm(p.plate) === pl}">${esc(pl)}</button>`).join('')}</div>` : ''}
-   <div class="form-grid"><label class="f">Sau scrie numărul vizitatorului<input id="pm-plate" class="pm-f" value="${esc(p.plate)}" placeholder="ex. B 123 ABC" autocomplete="off"></label><label class="f">Cine vine? (opțional)<input id="pm-guest" class="pm-f" value="${esc(p.guest)}" placeholder="ex. părinții, instalator"></label></div></div>
+   <div class="form-grid"><label class="f">${S.cache.myPlates.length ? 'Sau scrie numărul vizitatorului' : 'Numărul mașinii vizitatorului'}<input id="pm-plate" class="pm-f" value="${esc(p.plate)}" placeholder="ex. B 123 ABC" autocomplete="off"></label><label class="f">Cine vine? (opțional)<input id="pm-guest" class="pm-f" value="${esc(p.guest)}" placeholder="ex. părinții, instalator"></label></div></div>
   <p class="err" id="pm-err"></p>
   <div class="row" style="justify-content:flex-end"><button type="button" class="btn quiet" data-act="pk-close">Renunță</button><button class="btn" type="submit">${ic('parking')} Rezervă</button></div></form>`;
 }
@@ -460,13 +491,12 @@ async function onPkSubmit(e) {
   if (inPast(s)) { err.textContent = 'Ora sosirii a trecut. Alege ora de acum sau mai târziu.'; return; }
   if (!(s < en)) { err.textContent = 'Plecarea trebuie să fie după sosire.'; return; }
   if (plate.length < 4) { err.textContent = 'Alege sau scrie numărul mașinii.'; return; }
-  // locul ales e orientativ: dacă e ocupat, luăm automat alt loc liber în același interval
-  const ok = sp => !(S.cache.occ || []).some(o => o.spot_code === sp && clashes(o, s, en));
-  const spot = ok(p.spot) ? p.spot : ALL_SPOTS.find(ok);
-  if (!spot) { err.textContent = 'Nu mai e niciun loc liber în intervalul ales. Alege altă oră.'; return; }
+  // nu există locuri dedicate: se ia primul loc de vizitatori liber în intervalul ales
+  const spot = freeSpotsIn(s, en)[0];
+  if (!spot) { err.textContent = 'Toate locurile sunt rezervate în intervalul ales. Alege altă oră.'; return; }
   const { error } = await sb.from('reservations').insert({ spot_code: spot, unit_code: p.unit || S.units[0]?.code, created_by: S.me.id, source: isAdmin() ? 'admin' : 'app', plate, guest_name: p.guest.trim() || null, starts_at: s.toISOString(), ends_at: en.toISOString() });
   if (error) { err.textContent = errMsg(error); return; }
-  S.pk = null; document.getElementById('pk-wrap')?.remove();
+  S.pk = null; S.cache.myPlates = null; document.getElementById('pk-wrap')?.remove();
   toast(`Rezervare făcută pentru ${plate}. Vizitatorul poate parca pe orice loc liber de vizitatori.`);
   location.hash = '#istoric'; if (S.route === 'istoric') render();
 }
@@ -497,7 +527,7 @@ async function pageHistory() {
   const LUNI = ['ianuarie', 'februarie', 'martie', 'aprilie', 'mai', 'iunie', 'iulie', 'august', 'septembrie', 'octombrie', 'noiembrie', 'decembrie'];
   const byMonth = {}; past.forEach(r => { const d = new Date(r.starts_at), k = `${LUNI[d.getMonth()]} ${d.getFullYear()}`; (byMonth[k] ||= []).push(r); });
   return `<div class="head"><div class="stack" style="gap:4px"><h1>Rezervările mele</h1><p class="muted">Rezervările viitoare și cele trecute, cu orele și costul (${t.lei_pe_ora ?? 5} lei/oră ${TVA_TXT}, maximum ${(t.lei_pe_ora ?? 5) * (t.ore_plafon ?? 10)} lei pentru fiecare 24 de ore). Se taxează orele reale de la barieră, de la intrare până la ieșire; până intră mașina se arată orele rezervate. Dacă vizitatorul nu vine, nu se plătește nimic. Suma apare pe întreținere.</p></div><a class="btn" href="#parcare">${ic('plus')} Rezervare nouă</a></div>
-  <div class="card stack"><h3>Urmează (${up.length})</h3><div class="list">${up.map(r => row(r, true)).join('') || '<p class="muted">Nicio rezervare viitoare.</p>'}</div>${up.length ? tot(up, 'Total estimat', true) : ''}</div>
+  <div class="card stack"><h3>Urmează (${up.length})</h3><div class="list">${up.map(r => row(r, isAdmin())).join('') || '<p class="muted">Nicio rezervare viitoare.</p>'}</div>${up.length ? tot(up, 'Total estimat', true) : ''}</div>
   <div class="card stack"><h3>Trecute (${past.length})</h3>${Object.keys(byMonth).length ? Object.entries(byMonth).map(([m, l]) => `<h4 class="muted" style="margin:6px 0 0;text-transform:capitalize">${m}</h4><div class="list">${l.map(r => row(r, false)).join('')}</div>${tot(l, 'Total ' + m, false)}`).join('') : '<p class="muted">Încă nimic.</p>'}</div>`;
 }
 
@@ -650,7 +680,7 @@ async function latestAnnHTML() {
 }
 const docRow = d => `<div class="item">${ic('doc')}<span class="grow stack" style="gap:2px"><span class="title">${esc(d.name)}</span><span class="muted small">${esc(d.category)} · adăugat ${fmtDate(d.created_at)}</span></span>${d.url?.startsWith('storage:') ? `<button class="btn quiet sm" data-act="doc-open" data-p="${esc(d.url.slice(8))}">Deschide</button>` : d.url ? `<a class="btn quiet sm" href="${esc(d.url)}" target="_blank" rel="noopener">Deschide</a>` : '<span class="muted small">fără fișier</span>'}${isAdmin() && S.route === 'documente' ? `<button class="btn quiet sm" data-act="doc-del" data-id="${d.id}" data-p="${d.url?.startsWith('storage:') ? esc(d.url.slice(8)) : ''}" aria-label="Șterge ${esc(d.name)}">${ic('trash')}</button>` : ''}</div>`;
 const tRow = t => `<a class="item${t.unread ? ' unread' : ''}" href="#tichete/${t.id}" style="color:inherit;text-decoration:none">${t.unread ? '<span class="udot" title="Necitit" aria-label="Necitit"></span>' : ''}<span class="grow stack" style="gap:2px"><span class="title">${esc(t.title)}</span><span class="muted small">${esc(t.code || '')}${t.unit_code ? ' · ' + esc(t.unit_code) : ''} · ${esc(t.category || '')} · ${fmtDate(t.updated_at || t.created_at)}${isAdmin() && t.author_name ? ' · ' + esc(t.author_name) : ''}</span></span>${t.nAtt ? `<span class="attn" title="Are ${t.nAtt} ${t.nAtt === 1 ? 'fișier atașat' : 'fișiere atașate'}">${ic('clip')}${t.nAtt}</span>` : ''}${stChip(t.status)}</a>`;
-const rRow = r => `<div class="item"><b style="font-family:var(--display);font-size:24px;width:44px">${esc(r.spot_code)}</b><span class="grow stack" style="gap:2px"><span>${timeTxt(r)} · ${esc(r.unit_code)}</span><span class="muted small">${esc(r.guest_name || 'Vizitator')}${r.source === 'link' ? ' · prin link' : ''}${r.entered_at ? ` · intrat ${hhmm(r.entered_at)}${r.exited_at ? `, ieșit ${hhmm(r.exited_at)}` : ''}` : ''}</span></span>${plateHTML(r.plate)}</div>`;
+const rRow = r => `<div class="item"><b style="font-family:var(--display);font-size:24px;width:44px">P</b><span class="grow stack" style="gap:2px"><span>${timeTxt(r)} · ${esc(r.unit_code)}</span><span class="muted small">${esc(r.guest_name || 'Vizitator')}${r.source === 'link' ? ' · prin link' : ''}${r.entered_at ? ` · intrat ${hhmm(r.entered_at)}${r.exited_at ? `, ieșit ${hhmm(r.exited_at)}` : ''}` : ''}</span></span>${plateHTML(r.plate)}</div>`;
 
 /* acasă – locatar */
 async function pageHome() {
@@ -677,7 +707,7 @@ async function pageHome() {
   </div>
   <div class="grid g2">
    <div class="card stack"><div class="row between"><h3>Următoarea rezervare</h3><a class="btn quiet sm" href="#istoric">Istoric</a></div>
-    ${next ? `<div class="row" style="gap:14px"><span style="font-family:var(--display);font-size:44px;line-height:1;color:var(--accent);min-width:64px;text-align:center;border:2px solid var(--accent);border-radius:12px;padding:10px 6px;background:var(--accent-soft)">${esc(next.spot_code)}</span><div class="stack" style="gap:4px"><span>${timeTxt(next)}</span>${plateHTML(next.plate)}<span class="muted small">${esc(next.guest_name || 'Vizitator')}</span></div></div>` : `<p class="muted">Nu ai nicio rezervare viitoare.</p><a class="btn ghost" href="#parcare" style="align-self:flex-start">Rezervă un loc</a>`}
+    ${next ? `<div class="row" style="gap:14px"><span style="font-family:var(--display);font-size:44px;line-height:1;color:var(--accent);min-width:64px;text-align:center;border:2px solid var(--accent);border-radius:12px;padding:10px 6px;background:var(--accent-soft)">P</span><div class="stack" style="gap:4px"><span>${timeTxt(next)}</span>${plateHTML(next.plate)}<span class="muted small">${esc(next.guest_name || 'Vizitator')}</span></div></div>` : `<p class="muted">Nu ai nicio rezervare viitoare.</p><a class="btn ghost" href="#parcare" style="align-self:flex-start">Rezervă un loc</a>`}
    </div>
    <div class="card stack"><div class="row between"><h3>Tichete</h3><a class="btn quiet sm" href="#tichete">Toate</a></div>
     <div class="list">${(tic.data || []).slice(0, 3).map(tRow).join('') || '<p class="muted">Nu ai tichete.</p>'}</div></div>
@@ -807,11 +837,11 @@ async function pageTickets() {
   const nAtt = {}; (am || []).forEach(m => { const n = (m.attachments || []).length; if (n) nAtt[m.ticket_id] = (nAtt[m.ticket_id] || 0) + n; });
   (data || []).forEach(t => { t.nAtt = nAtt[t.id] || 0; });
   const detail = S.param ? await ticketDetail(S.param) : '';
-  return `<div class="head"><div class="stack" style="gap:4px"><h1>Tichete</h1><p class="muted">${admin ? 'Toate sesizările locatarilor. Schimbă statusul și răspunde direct din tichet.' : 'Scrie administrației ce problemă ai. Primești răspunsul aici.'}</p>${nUnr ? `<span class="row small" style="gap:6px"><span class="udot"></span><b>${nUnr === 1 ? '1 tichet necitit' : nUnr + ' tichete necitite'}</b><span class="muted">– apar primele în listă</span></span>` : ''}</div>
-   ${S.cache.newTicket ? '' : `<button class="btn" data-act="new-ticket">${ic('plus')} Tichet nou</button>`}</div>
+  return `<div class="head"><div class="stack" style="gap:4px"><h1>Tichete</h1><p class="muted">${admin ? 'Toate sesizările locatarilor. Schimbă statusul, răspunde sau trimite tichetul mai departe (Handyman, Facility Manager, Contabilitate, Pază).' : isStaff() ? 'Tichetele trimise ție de administrație. Răspunde și schimbă statusul direct din tichet.' : 'Scrie administrației ce problemă ai. Primești răspunsul aici.'}</p>${nUnr ? `<span class="row small" style="gap:6px"><span class="udot"></span><b>${nUnr === 1 ? '1 tichet necitit' : nUnr + ' tichete necitite'}</b><span class="muted">– apar primele în listă</span></span>` : ''}</div>
+   ${S.cache.newTicket || isStaff() ? '' : `<button class="btn" data-act="new-ticket">${ic('plus')} Tichet nou</button>`}</div>
   ${S.cache.newTicket ? ticketForm() : ''}${detail}
   <div class="card stack">
-   <label class="gsearch" style="max-width:none" for="t-q">${ic('search')}<input id="t-q" type="search" value="${esc(S.cache.tq || '')}" placeholder="${admin ? 'Caută după titlu, cod, apartament sau nume' : 'Caută în tichetele tale'}" autocomplete="off"></label>
+   <label class="gsearch" style="max-width:none" for="t-q">${ic('search')}<input id="t-q" type="search" value="${esc(S.cache.tq || '')}" placeholder="${admin || isStaff() ? 'Caută după titlu, cod, apartament sau nume' : 'Caută în tichetele tale'}" autocomplete="off"></label>
    <div class="row">${[['deschise', 'Deschise'], ['nou', 'Noi'], ['in_lucru', 'În lucru'], ['rezolvate', 'Rezolvate / închise'], ['toate', 'Toate']].map(([k, l]) => `<button class="chip pick" aria-pressed="${f === k}" data-act="tfilter" data-k="${k}">${l}</button>`).join('')}</div>
    <div class="list">${(data || []).map(tRow).join('') || '<p class="muted" style="padding:12px 4px">Niciun tichet aici.</p>'}</div>
    <p class="muted small">${(d0 || []).length}${(d0 || []).length === 300 ? '+ (se afișează cele mai recente 300 – folosește căutarea)' : ''} tichete</p></div>`;
@@ -866,21 +896,51 @@ function ticketForm() {
    <div class="row"><button class="btn" type="submit">Trimite tichetul</button><span class="muted small">Administrația primește tichetul imediat.</span><span class="err" id="nt-err"></span></div></form>`;
 }
 async function ticketDetail(id) {
-  const [{ data: t }, { data: msgs }] = await Promise.all([sb.from('tickets').select('*').eq('id', id).maybeSingle(), sb.from('ticket_messages').select('*').eq('ticket_id', id).order('created_at')]);
+  const [{ data: t }, { data: msgs }, { data: asg }] = await Promise.all([sb.from('tickets').select('*').eq('id', id).maybeSingle(), sb.from('ticket_messages').select('*').eq('ticket_id', id).order('created_at'),
+    isAdmin() ? sb.from('ticket_assignees').select('person_id, people:people!ticket_assignees_person_id_fkey(first_name, last_name, access)').eq('ticket_id', id) : Promise.resolve({ data: [] })]);
   if (!t) return `<div class="card"><p class="muted">Tichetul nu există sau nu ai acces la el.</p></div>`;
+  // cine a scris tichetul și cine e în unitate (nume, email, telefon) – pentru admin și personal
+  let contact = '';
+  if (isAdmin() || isStaff()) {
+    const { data: ct } = await sb.rpc('contacte', { p_people: t.created_by ? [t.created_by] : [], p_units: t.unit_code ? [t.unit_code] : [] });
+    const author = (ct || []).find(c => !c.unit_code), unitP = (ct || []).filter(c => c.unit_code && c.person_id !== t.created_by);
+    const line = c => `<div class="ctl"><b>${esc(c.nume)}</b>${c.relatie ? ` <span class="muted small">· ${esc(REL[c.relatie] || c.relatie)}</span>` : ''}${c.phone ? ` · ${ic('phone')} ${telLink(c.phone)}` : ' · <span class="muted small">fără telefon</span>'}${c.email ? ` · <a href="mailto:${esc(c.email)}">${esc(c.email)}</a>` : ''}</div>`;
+    if (author || unitP.length) contact = `<div class="ctbox">${author ? `<div class="muted small">Trimis de${t.unit_code ? ' · ' + esc(t.unit_code) : ''}</div>${line(author)}` : ''}${unitP.length ? `<div class="muted small" style="margin-top:6px">În unitatea ${esc(t.unit_code)}</div>${unitP.map(line).join('')}` : ''}</div>`;
+  }
+  const fwd = isAdmin() ? `<div class="row" style="gap:6px;flex-wrap:wrap"><span class="muted small">Trimis către:</span>${(asg || []).map(a => `<span class="chip line">${esc(fullName(a.people))} <span class="muted">· ${esc(ROLE_L[a.people?.access] || '')}</span> <button type="button" class="xbtn" data-act="tk-unassign" data-id="${t.id}" data-p="${a.person_id}" aria-label="Retrage">×</button></span>`).join('') || '<span class="muted small">nimeni</span>'}<button type="button" class="btn ghost sm" data-act="tk-forward" data-id="${t.id}">${ic('users')} Trimite mai departe</button></div>` : '';
   const allP = (msgs || []).flatMap(m => m.attachments || []), urls = {};
   if (allP.length) { const { data: su } = await sb.storage.from('tichete').createSignedUrls(allP, 3600); (su || []).forEach(x => { if (x.signedUrl) urls[x.path] = x.signedUrl; }); }
   const att = m => (m.attachments || []).length ? `<div class="att">${m.attachments.map((p, i) => !urls[p] ? '' : isImgPath(p) ? `<a href="${urls[p]}" target="_blank" rel="noopener"><img src="${urls[p]}" alt="Poză ${i + 1}" loading="lazy"></a>` : `<a class="fchip" data-notr href="${urls[p]}" target="_blank" rel="noopener">${ic('doc')}${esc(fileName(p))}</a>`).join('')}</div>` : '';
   const thread = (msgs || []).map(m => {
-    if (m.kind !== 'mesaj' && m.kind !== 'nota') return `<div class="msg sys">${fmtDT(m.created_at)} · ${esc(m.author_name || '')}: ${m.kind === 'status' ? 'status → ' : esc(m.kind) + ' → '}${esc(m.body)}</div>`;
-    const mine = isAdmin() ? m.from_admin : m.author_id === S.me.id;
-    return `<div class="msg ${mine ? 'me' : ''} ${m.from_admin ? 'adm' : 'loc'} ${m.internal ? 'internal' : ''}"><div class="who">${m.from_admin ? 'Administrație' : esc(m.author_name || (t.unit_code ? 'Ap. ' + t.unit_code : ''))}${m.internal ? ' · notă internă' : ''} · ${fmtDT(m.created_at)}</div>${esc(String(m.body || '').replace(/\r/g, '').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim())}${att(m)}</div>`;
+    if (m.kind !== 'mesaj' && m.kind !== 'nota') return `<div class="msg sys">${fmtDT(m.created_at)} · ${esc(m.author_name || '')}: ${m.kind === 'status' ? 'status → ' : m.kind === 'trimis' ? 'trimis către ' : esc(m.kind) + ' → '}${esc(m.body)}</div>`;
+    const mine = isAdmin() ? m.from_admin : m.author_id === S.me.id, role = ROLE_L[m.author_role];
+    return `<div class="msg ${mine ? 'me' : ''} ${m.from_admin || role ? 'adm' : 'loc'} ${m.internal ? 'internal' : ''}"><div class="who">${m.from_admin ? 'Administrație' : role ? esc(m.author_name || '') + ' · ' + role : esc(m.author_name || (t.unit_code ? 'Ap. ' + t.unit_code : ''))}${m.internal ? ' · notă internă' : ''} · ${fmtDT(m.created_at)}</div>${esc(String(m.body || '').replace(/\r/g, '').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim())}${att(m)}</div>`;
   }).join('');
   return `<div class="card stack" id="ticket-detail"><div class="row between"><div class="stack" style="gap:2px"><h3>${esc(t.title)}</h3><span class="muted small">${esc(t.code || '')} · ${esc(t.category || '')} · deschis ${fmtDate(t.created_at)}${t.unit_code ? ' · ' + esc(t.unit_code) : ''}${t.author_name ? ' · ' + esc(t.author_name) : ''}</span></div>
-   <div class="row">${isAdmin() ? `<label class="f" style="flex-direction:row;align-items:center;gap:6px">Status <select id="tk-status" data-id="${t.id}">${Object.entries(TICKET_ST).map(([k, [l]]) => `<option value="${k}" ${t.status === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>` : stChip(t.status)}<button class="btn quiet sm" data-act="tk-unread" data-id="${t.id}" title="Tichetul apare din nou ca necitit în listă">${ic('mail')} Marchează ca necitit</button><a class="btn quiet sm" href="#tichete" aria-label="Închide">${ic('x')}</a></div></div>
+   <div class="row">${isAdmin() || isStaff() ? `<label class="f" style="flex-direction:row;align-items:center;gap:6px">Status <select id="tk-status" data-id="${t.id}">${Object.entries(TICKET_ST).filter(([k]) => isAdmin() || k === t.status || ['in_lucru', 'in_asteptare', 'rezolvat'].includes(k)).map(([k, [l]]) => `<option value="${k}" ${t.status === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>` : stChip(t.status)}<button class="btn quiet sm" data-act="tk-unread" data-id="${t.id}" title="Tichetul apare din nou ca necitit în listă">${ic('mail')} Marchează ca necitit</button><a class="btn quiet sm" href="#tichete" aria-label="Închide">${ic('x')}</a></div></div>
+   ${contact}${fwd}
    <div class="thread">${thread || '<p class="muted">Niciun mesaj.</p>'}</div>
    <form class="stack" id="reply-form" data-id="${t.id}" style="gap:8px"><label class="f"><span class="muted small">Răspuns</span><textarea id="reply-text" class="bigtext" placeholder="Scrie un mesaj"></textarea></label>${filePicker('reply-photos')}
-    <div class="row"><button class="btn" type="submit">Trimite</button>${isAdmin() ? '<label class="row small"><input type="checkbox" id="reply-int"> notă internă (doar administrația o vede)</label>' : '<span class="muted small">Caseta se poate mări trăgând de colțul din dreapta jos.</span>'}</div></form></div>`;
+    <div class="row"><button class="btn" type="submit">Trimite</button>${isAdmin() || isStaff() ? `<label class="row small"><input type="checkbox" id="reply-int"> notă internă (${isAdmin() ? 'doar administrația și cei cărora le-ai trimis tichetul o văd' : 'locatarul nu o vede'})</label>` : '<span class="muted small">Caseta se poate mări trăgând de colțul din dreapta jos.</span>'}</div></form></div>`;
+}
+// adminul trimite tichetul către personal (unul sau mai mulți)
+async function forwardModal(id) {
+  const { data: staff, error } = await sb.from('people').select('id, first_name, last_name, access, status').in('access', STAFF).neq('status', 'fost').order('last_name');
+  if (error) return toast(errMsg(error));
+  const grp = STAFF.map(r => [r, (staff || []).filter(p => p.access === r)]);
+  openModal(`<form class="modal" id="fw-form" role="dialog" aria-modal="true" aria-labelledby="fw-h"><div class="row between"><h2 id="fw-h">Trimite tichetul</h2><button type="button" class="btn quiet sm" data-act="m-close" aria-label="Închide">${ic('x')}</button></div>
+    <p class="muted small">Alege unul sau mai mulți. Ei văd doar tichetele trimise lor, pot răspunde și pot schimba statusul.</p>
+    ${grp.map(([r, l]) => `<div class="stack" style="gap:4px"><b>${ROLE_L[r]}</b>${l.length ? l.map(p => `<label class="sw small"><span>${esc(fullName(p))}${p.status !== 'inregistrat' ? ' <span class="muted">(nu s-a logat încă)</span>' : ''}</span><input type="checkbox" class="fw-p" value="${p.id}"></label>`).join('') : `<span class="muted small">Nimeni cu acest rol. Îl adaugi din Utilizatori, cu accesul „${ROLE_L[r]}”.</span>`}</div>`).join('')}
+    <p class="err" id="fw-err"></p>
+    <div class="row" style="justify-content:flex-end"><button type="button" class="btn ghost" data-act="m-close">Renunță</button><button class="btn" type="submit">Trimite</button></div></form>`, w => {
+    w.querySelector('#fw-form').addEventListener('submit', async ev => {
+      ev.preventDefault(); const ids = [...w.querySelectorAll('.fw-p:checked')].map(i => i.value);
+      if (!ids.length) { w.querySelector('#fw-err').textContent = 'Alege cel puțin o persoană.'; return; }
+      const { error: e2 } = await sb.rpc('trimite_tichet', { p_id: id, p_people: ids });
+      if (e2) { w.querySelector('#fw-err').textContent = errMsg(e2); return; }
+      closeModal(); toast('Tichetul a fost trimis.'); render();
+    });
+  });
 }
 async function onReply(e) {
   e.preventDefault();
@@ -892,7 +952,7 @@ async function onReply(e) {
     btn.disabled = true; btn.textContent = 'Se trimit fișierele…';
     try { attachments = await uploadFiles(id, pin); } catch (x) { btn.disabled = false; btn.textContent = 'Trimite'; return toast('Nu am putut urca fișierele: ' + errMsg(x)); }
   }
-  const { error } = await sb.from('ticket_messages').insert({ ticket_id: id, author_id: S.me.id, from_admin: isAdmin(), body, attachments: attachments.length ? attachments : null, kind: internal ? 'nota' : 'mesaj', internal, author_name: fullName(S.me), author_role: isAdmin() ? 'A' : 'T' });
+  const { error } = await sb.from('ticket_messages').insert({ ticket_id: id, author_id: S.me.id, from_admin: isAdmin(), body, attachments: attachments.length ? attachments : null, kind: internal ? 'nota' : 'mesaj', internal, author_name: fullName(S.me), author_role: isAdmin() ? 'A' : isStaff() ? S.me.access : 'T' });
   if (error) { btn.disabled = false; btn.textContent = 'Trimite'; return toast(errMsg(error)); }
   if (isAdmin()) await sb.from('tickets').update({ updated_at: new Date().toISOString() }).eq('id', id);
   toast('Mesaj trimis.'); render();
@@ -1052,7 +1112,7 @@ function emailModal() {
 }
 
 /* utilizatori */
-const ACCESS = { locatar: ['Locatar', 'line'], admin: ['Admin', 'ok'], paza: ['Pază', 'gold'] };
+const ACCESS = { locatar: ['Locatar', 'line'], admin: ['Admin', 'ok'], paza: ['Pază', 'gold'], handyman: ['Handyman', 'gold'], facility: ['Facility Manager', 'gold'], contabilitate: ['Contabilitate', 'gold'] };
 const USTAT = { neinvitat: ['Neinvitat încă', 'line'], invitat: ['Invitat', 'gold'], inregistrat: ['Înregistrat', 'ok'], in_asteptare: ['În așteptare', 'warn'], dezactivat: ['Dezactivat', 'line'], fost: ['Fost locatar', 'line'] };
 const uStatus = p => { const v = USTAT[p.status] || [p.status, 'line']; return `<span class="chip ${v[1]}">${v[0]}</span>`; };
 const activeUnits = p => (p.unit_members || []).filter(m => !m.until || new Date(m.until) >= dayStart(new Date()));
@@ -1326,6 +1386,9 @@ async function pageGuard() {
   if (error) throw error;
   const ids = (data || []).map(r => r.id), { data: marks } = ids.length ? await sb.from('guard_marks').select('*').in('reservation_id', ids) : { data: [] };
   const mk = (r, k) => (marks || []).filter(m => m.reservation_id === r.id && m.kind === k).sort((a, b) => b.at.localeCompare(a.at))[0];
+  const units = [...new Set((data || []).map(r => r.unit_code).filter(Boolean))], { data: ct } = units.length ? await sb.rpc('contacte', { p_units: units }) : { data: [] };
+  const owners = u => (ct || []).filter(c => c.unit_code === u).sort((a, b) => (a.relatie === 'proprietar' ? 0 : 1) - (b.relatie === 'proprietar' ? 0 : 1));
+  const ownTxt = u => owners(u).slice(0, 3).map(c => `${esc(c.nume)}${c.relatie && c.relatie !== 'proprietar' ? ` <span class="muted">(${esc((REL[c.relatie] || '').toLowerCase())})</span>` : ''}${c.phone ? ' · ' + telLink(c.phone) : ''}`).join('<br>');
   const st = r => { const i = r.entered_at || mk(r, 'in')?.at, o = r.exited_at || mk(r, 'out')?.at;
     if (o && new Date(o) <= now) return 'iesit'; if (i) return now > new Date(r.ends_at) ? 'depasit' : 'inauntru';
     if (now < new Date(new Date(r.starts_at).getTime() - 3600000)) return 'urmeaza'; if (now <= new Date(r.ends_at)) return 'poate'; return 'absent'; };
@@ -1333,9 +1396,9 @@ async function pageGuard() {
   const q = plateNorm(S.cache.gq || ''), qn = norm(S.cache.gq || '');
   const list = (data || []).filter(r => !q || r.plate.includes(q) || norm(`${r.unit_code} ${r.guest_name || ''}`).includes(qn));
   const card = r => { const s = st(r), gi = mk(r, 'in'), go = mk(r, 'out');
-    return `<article class="gcard ${s}"><div class="gspot">${esc(r.spot_code)}</div><div class="grow stack" style="gap:6px;min-width:0">
+    return `<article class="gcard ${s}"><div class="gspot">P</div><div class="grow stack" style="gap:6px;min-width:0">
      <div class="row" style="gap:10px">${plateHTML(r.plate)}<span class="chip ${GST[s][1]}">${GST[s][0]}</span>${s === 'depasit' ? `<span class="chip bad">+${Math.round((now - new Date(r.ends_at)) / 60000)} min</span>` : ''}</div>
-     <div class="gline"><b>${timeTxt(r)}</b> · ${esc(r.unit_code)}</div><div class="muted small">${esc(r.guest_name || 'Vizitator')}${r.guest_phone ? ' · ' + esc(r.guest_phone) : ''}</div>
+     <div class="gline"><b>${timeTxt(r)}</b> · ${esc(r.unit_code)}</div><div class="small">Vizitator: ${esc(r.guest_name || '—')}${r.guest_phone ? ' · ' + telLink(r.guest_phone) : ''}</div>${owners(r.unit_code).length ? `<div class="small muted">La: ${ownTxt(r.unit_code)}</div>` : ''}
      <div class="gmarks"><span><i>barieră</i> Intrare: <b>${r.entered_at ? hhmm(r.entered_at) : '—'}</b> · Ieșire: <b>${r.exited_at ? hhmm(r.exited_at) : '—'}</b></span>${gi || go ? `<span class="gnote"><i>pază</i> ${gi ? `intrare <b>${hhmm(gi.at)}</b>` : ''}${gi && go ? ' · ' : ''}${go ? `ieșire <b>${hhmm(go.at)}</b>` : ''} <span class="muted">(observație)</span> <button class="btn ghost sm gfix" data-act="g-fix" data-id="${r.id}">✎ Corectează</button></span>` : ''}</div></div>
      <div class="gacts">${s === 'poate' ? `<button class="btn ghost" data-act="g-mark" data-k="in" data-id="${r.id}">Intrare manuală</button><span class="ghint">doar dacă bariera nu l-a recunoscut</span>` : ''}${s === 'inauntru' || s === 'depasit' ? `<button class="btn ghost" data-act="g-mark" data-k="out" data-id="${r.id}">Ieșire manuală</button><span class="ghint">doar dacă bariera nu a înregistrat ieșirea</span>` : ''}</div></article>`; };
   const grp = k => list.filter(r => k.includes(st(r)));
@@ -1354,14 +1417,14 @@ function guardModal(kind, id) {
   const n = new Date(), marks = (S.cache.gmarks || []).filter(m => m.reservation_id === id);
   if (kind === 'fix') {
     openModal(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="gm-h"><h2 id="gm-h">Corectează marcajul pazei</h2>
-     <div class="row" style="gap:12px"><span class="gspot" style="font-size:36px">${esc(r.spot_code)}</span><div class="stack" style="gap:4px">${plateHTML(r.plate)}<span class="small muted">${esc(r.unit_code)} · rezervat ${timeTxt(r)}</span></div></div>
+     <div class="row" style="gap:12px"><span class="gspot" style="font-size:36px">P</span><div class="stack" style="gap:4px">${plateHTML(r.plate)}<span class="small muted">${esc(r.unit_code)} · rezervat ${timeTxt(r)}</span></div></div>
      <div class="list">${marks.map(m => `<div class="item"><span class="grow">${m.kind === 'in' ? 'Intrare' : 'Ieșire'} (pază): <b>${fmtDT(m.at)}</b></span><button class="btn danger sm" data-act="g-del" data-id="${m.id}">Șterge</button></div>`).join('') || '<p class="muted">Niciun marcaj.</p>'}</div>
      <div class="row" style="justify-content:flex-end"><button class="btn quiet" data-act="m-close">Închide</button></div></div>`);
     return;
   }
   const inn = kind === 'in';
   openModal(`<form class="modal" id="gm-form" role="dialog" aria-modal="true" aria-labelledby="gm-h"><h2 id="gm-h">${inn ? 'Confirmă intrarea' : 'Confirmă ieșirea'}</h2>
-   <div class="row" style="gap:12px"><span class="gspot" style="font-size:36px">${esc(r.spot_code)}</span><div class="stack" style="gap:4px">${plateHTML(r.plate)}<span class="small muted">${esc(r.unit_code)} · rezervat ${timeTxt(r)}</span></div></div>
+   <div class="row" style="gap:12px"><span class="gspot" style="font-size:36px">P</span><div class="stack" style="gap:4px">${plateHTML(r.plate)}<span class="small muted">${esc(r.unit_code)} · rezervat ${timeTxt(r)}</span></div></div>
    <p class="muted small">${inn ? 'Marchează intrarea doar dacă bariera nu a recunoscut numărul. Modifică ora dacă mașina a intrat mai devreme.' : 'Marchează ieșirea doar dacă bariera nu a înregistrat-o. Modifică ora dacă mașina a ieșit mai devreme.'} Marcajul se salvează ca observație.</p>
    <div class="form-grid"><label class="f">Data<input type="date" id="gm-date" value="${dateInput(n)}" max="${dateInput(n)}"></label><label class="f">Ora ${inn ? 'intrării' : 'ieșirii'}<input type="time" id="gm-time" value="${hhmm(n)}"></label></div>
    <p class="err" id="gm-err"></p>
@@ -1386,16 +1449,16 @@ function reportRows(list) {
   return Object.values(by).sort((a, b) => b.sum - a.sum || a.unit.localeCompare(b.unit));
 }
 async function pageReport() {
-  if (!isAdmin()) return pageHome();
+  if (!isAcc()) return pageHome();
   const t = await tarif(), m = S.cache.repMonth || prevMonth(), list = await monthRes(m), rows = reportRows(list), [y, mm] = m.split('-').map(Number);
   const tot = rows.reduce((a, r) => ({ v: a.v + r.visits, h: a.h + r.real, s: a.s + r.sum }), { v: 0, h: 0, s: 0 });
   S.cache.repList = list;
   return `<div class="head"><div class="stack" style="gap:4px"><h1>Raport parcări vizitatori</h1><p class="muted">Cât au stat vizitatorii fiecărui apartament în parcare, pentru lista de întreținere. Orele vin de la barieră (Metrici).</p></div><div class="row"><button class="btn" data-act="xlsx-report">${ic('doc')} Descarcă Excel</button></div></div>
   <div class="card stack"><div class="form-grid fg4">
    <label class="f">Luna<input type="month" id="rep-month" value="${m}"></label>
-   <label class="f">Tarif (lei / oră, nu se aplică TVA)<input type="number" id="rep-rate" min="0" step="0.5" value="${t.lei_pe_ora ?? 5}"></label>
-   <label class="f">Ore taxate maxim la 24 h<input type="number" id="rep-cap" min="1" max="24" step="1" value="${t.ore_plafon ?? 10}"></label>
-   <div class="f"><span>&nbsp;</span><button class="btn quiet" data-act="tarif-save">Salvează tariful</button></div></div>
+   <label class="f">Tarif (lei / oră, nu se aplică TVA)<input type="number" id="rep-rate" min="0" step="0.5" ${isAdmin() ? '' : 'readonly'} value="${t.lei_pe_ora ?? 5}"></label>
+   <label class="f">Ore taxate maxim la 24 h<input type="number" id="rep-cap" min="1" max="24" step="1" ${isAdmin() ? '' : 'readonly'} value="${t.ore_plafon ?? 10}"></label>
+   <div class="f"><span>&nbsp;</span>${isAdmin() ? '<button class="btn quiet" data-act="tarif-save">Salvează tariful</button>' : ''}</div></div>
    <p class="muted small">Regula: fiecare oră începută, maximum ${(t.lei_pe_ora ?? 5) * (t.ore_plafon ?? 10)} lei pentru fiecare 24 de ore; după 24 h taxarea reîncepe. Vizitatorul care nu a venit: 0 lei.</p></div>
   <div class="grid g3 stats">
    <div class="card stat"><span class="muted small">Vizite în ${LUNI[mm - 1]} ${y}</span><span class="n">${tot.v}</span></div>
@@ -1403,12 +1466,12 @@ async function pageReport() {
    <div class="card stat" style="background:var(--accent-soft)"><span class="small" style="color:var(--accent);font-weight:700">Total de trecut pe întreținere</span><span class="n" style="font-size:38px;font-weight:800;color:var(--accent)">${lei(tot.s)}</span></div></div>
   <div class="card stack"><div class="tablewrap"><table class="rep"><thead><tr><th>Apartament</th><th class="num">Vizite</th><th class="num">Ore rezervate</th><th class="num">Ore în parcare</th><th class="num">Sumă</th><th></th></tr></thead><tbody>
    ${rows.map(r => `<tr><td><b>${esc(r.unit)}</b></td><td class="num">${r.visits}</td><td class="num">${fh(r.hours)}</td><td class="num">${fh(r.real)}</td><td class="num"><b>${lei(r.sum)}</b></td><td><button class="btn quiet sm" data-act="rep-open" data-a="${esc(r.unit)}">${S.cache.repOpen === r.unit ? 'Ascunde' : 'Detalii'}</button></td></tr>
-    ${S.cache.repOpen === r.unit ? `<tr class="det"><td colspan="6"><div class="list">${r.list.map(x => `<div class="item"><b style="font-family:var(--display);font-size:22px;width:44px">${esc(x.spot_code)}</b><span class="grow stack" style="gap:2px"><span>rezervat ${timeTxt(x)}${x.entered_at ? ` · în parcare ${hhmm(x.entered_at)}–${x.exited_at ? hhmm(x.exited_at) : 'acum'}` : resHours(x).noShow ? ' · nu a venit' : ''} · ${lei(resCost(x))}${overMin(x) ? ` <span class="chip warn">depășit cu ${overMin(x)} min</span>` : ''}</span><span class="muted small">${esc(x.guest_name || 'Vizitator')} · ${SRC[x.source] || x.source}</span></span>${plateHTML(x.plate)}</div>`).join('')}</div></td></tr>` : ''}`).join('') || '<tr><td colspan="6" class="muted">Nicio vizită în luna aleasă.</td></tr>'}
+    ${S.cache.repOpen === r.unit ? `<tr class="det"><td colspan="6"><div class="list">${r.list.map(x => `<div class="item"><b style="font-family:var(--display);font-size:22px;width:44px">P</b><span class="grow stack" style="gap:2px"><span>rezervat ${timeTxt(x)}${x.entered_at ? ` · în parcare ${hhmm(x.entered_at)}–${x.exited_at ? hhmm(x.exited_at) : 'acum'}` : resHours(x).noShow ? ' · nu a venit' : ''} · ${lei(resCost(x))}${overMin(x) ? ` <span class="chip warn">depășit cu ${overMin(x)} min</span>` : ''}</span><span class="muted small">${esc(x.guest_name || 'Vizitator')} · ${SRC[x.source] || x.source}</span></span>${plateHTML(x.plate)}</div>`).join('')}</div></td></tr>` : ''}`).join('') || '<tr><td colspan="6" class="muted">Nicio vizită în luna aleasă.</td></tr>'}
   </tbody></table></div>
   <div class="note">${ic('gate')}<span>Orele în parcare sunt intrarea și ieșirea reală citite de barieră. Unde mașina nu a intrat încă se arată orele rezervate, ca estimare.</span></div></div>`;
 }
 async function pageReservations() {
-  if (!isAdmin()) return pageHome();
+  if (!isAcc()) return pageHome();
   const m = S.cache.rzMonth || monthKeyOf(new Date()), q = norm(S.cache.rq || ''), src = S.cache.rzSrc || 'toate', stf = S.cache.rzSt || 'toate', now = new Date();
   const state = r => new Date(r.starts_at) > now ? 'viitoare' : (r.entered_at && !r.exited_at) || (new Date(r.ends_at) > now) ? 'acum' : 'incheiata';
   const RST = { viitoare: ['Urmează', 'line'], acum: ['În desfășurare', 'ok'], incheiata: ['Încheiată', 'line'] };
@@ -1422,9 +1485,9 @@ async function pageReservations() {
     <label class="f">Cine a rezervat<select id="rz-src">${opt('toate', src, 'Toate')}${opt('app', src, 'Locatarul (din aplicație)')}${opt('link', src, 'Vizitatorul (prin link)')}${opt('admin', src, 'Administrația')}</select></label>
     <label class="f">Stare<select id="rz-st">${opt('toate', stf, 'Toate')}${opt('viitoare', stf, 'Urmează')}${opt('acum', stf, 'În desfășurare')}${opt('incheiata', stf, 'Încheiate')}${opt('depasite', stf, 'Au depășit intervalul')}</select></label></div>
    <p class="muted small">${list.length} rezervări · ${lei(list.reduce((a, r) => a + resCost(r), 0))}</p>
-   <div class="tablewrap"><table class="rep rez"><thead><tr><th>Rezervat</th><th>Loc</th><th>Apartament</th><th>Vizitator</th><th>Număr</th><th>Rezervat de</th><th>Intrare–ieșire (barieră)</th><th class="num">Cost</th><th></th></tr></thead><tbody>
-    ${list.map(r => { const s = state(r); return `<tr><td style="white-space:nowrap">${timeTxt(r)}</td><td><b>${esc(r.spot_code)}</b></td><td>${esc(r.unit_code)}</td><td>${esc(r.guest_name || '—')}${r.guest_phone ? `<div class="muted small">${esc(r.guest_phone)}</div>` : ''}</td><td>${plateHTML(r.plate)}</td><td>${SRC[r.source] || r.source}</td>
-     <td style="white-space:nowrap">${r.entered_at ? `${hhmm(r.entered_at)}–${r.exited_at ? (dateInput(new Date(r.exited_at)) !== dateInput(new Date(r.entered_at)) ? fmtDT(r.exited_at) : hhmm(r.exited_at)) : 'acum'}${overMin(r) ? ` <span class="chip warn">+${overMin(r)} min</span>` : ''}` : resHours(r).noShow ? '<span class="muted">nu a venit</span>' : `<span class="chip ${RST[s][1]}">${RST[s][0]}</span>`}</td><td class="num">${lei(resCost(r))}</td><td><div class="row" style="gap:6px;flex-wrap:nowrap;justify-content:flex-end">${s !== 'incheiata' || (r.entered_at && !r.exited_at) ? `<button class="btn quiet sm" data-act="res-cancel" data-id="${r.id}" data-p="${esc(r.plate)}"${r.entered_at && !r.exited_at ? ' data-in="1"' : ''}>Anulează</button>` : ''}<button class="btn quiet sm" data-act="res-del" data-id="${r.id}" data-p="${esc(r.plate)}"${r.entered_at && !r.exited_at ? ' data-in="1"' : ''} aria-label="Șterge rezervarea ${esc(r.plate)}">${ic('trash')}</button></div></td></tr>`; }).join('') || '<tr><td colspan="9" class="muted">Nicio rezervare pentru filtrele alese.</td></tr>'}
+   <div class="tablewrap"><table class="rep rez"><thead><tr><th>Rezervat</th><th>Apartament</th><th>Vizitator</th><th>Număr</th><th>Rezervat de</th><th>Intrare–ieșire (barieră)</th><th class="num">Cost</th><th></th></tr></thead><tbody>
+    ${list.map(r => { const s = state(r); return `<tr><td style="white-space:nowrap">${timeTxt(r)}</td><td>${esc(r.unit_code)}</td><td>${esc(r.guest_name || '—')}${r.guest_phone ? `<div class="muted small">${esc(r.guest_phone)}</div>` : ''}</td><td>${plateHTML(r.plate)}</td><td>${SRC[r.source] || r.source}</td>
+     <td style="white-space:nowrap">${r.entered_at ? `${hhmm(r.entered_at)}–${r.exited_at ? (dateInput(new Date(r.exited_at)) !== dateInput(new Date(r.entered_at)) ? fmtDT(r.exited_at) : hhmm(r.exited_at)) : 'acum'}${overMin(r) ? ` <span class="chip warn">+${overMin(r)} min</span>` : ''}` : resHours(r).noShow ? '<span class="muted">nu a venit</span>' : `<span class="chip ${RST[s][1]}">${RST[s][0]}</span>`}</td><td class="num">${lei(resCost(r))}</td><td>${isAdmin() ? `<div class="row" style="gap:6px;flex-wrap:nowrap;justify-content:flex-end">${s !== 'incheiata' || (r.entered_at && !r.exited_at) ? `<button class="btn quiet sm" data-act="res-cancel" data-id="${r.id}" data-p="${esc(r.plate)}"${r.entered_at && !r.exited_at ? ' data-in="1"' : ''}>Anulează</button>` : ''}<button class="btn quiet sm" data-act="res-del" data-id="${r.id}" data-p="${esc(r.plate)}"${r.entered_at && !r.exited_at ? ' data-in="1"' : ''} aria-label="Șterge rezervarea ${esc(r.plate)}">${ic('trash')}</button></div>` : ''}</td></tr>`; }).join('') || '<tr><td colspan="9" class="muted">Nicio rezervare pentru filtrele alese.</td></tr>'}
    </tbody></table></div></div>`;
 }
 async function downloadReportXLSX() {
@@ -1433,8 +1496,8 @@ async function downloadReportXLSX() {
   if (!window.XLSX) { await new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'; s.onload = ok; s.onerror = ko; document.head.appendChild(s); }).catch(() => null); }
   if (!window.XLSX) return toast('Nu s-a putut încărca generatorul de Excel. Încearcă din nou.');
   const t = TARIF || {}, X = window.XLSX, d = v => v ? new Date(v) : '';
-  const det = [['Unitate', 'Loc', 'Nr. înmatriculare', 'Vizitator', 'Telefon', 'Sursă', 'Început rezervare', 'Sfârșit rezervare', 'Ore rezervate', 'Intrare (barieră)', 'Ieșire (barieră)', 'Ore în parcare', 'Depășire (min)', 'Total (lei)']];
-  list.forEach(r => { const x = resHours(r); det.push([r.unit_code, r.spot_code, r.plate, r.guest_name || '', r.guest_phone || '', SRC[r.source] || r.source, d(r.starts_at), d(r.ends_at), Math.round((new Date(r.ends_at) - new Date(r.starts_at)) / 36e3) / 100, d(r.entered_at), d(r.exited_at), x.real ? Math.round(x.h * 100) / 100 : '', overMin(r) || '', resCost(r)]); });
+  const det = [['Unitate', 'Nr. înmatriculare', 'Vizitator', 'Telefon', 'Sursă', 'Început rezervare', 'Sfârșit rezervare', 'Ore rezervate', 'Intrare (barieră)', 'Ieșire (barieră)', 'Ore în parcare', 'Depășire (min)', 'Total (lei)']];
+  list.forEach(r => { const x = resHours(r); det.push([r.unit_code, r.plate, r.guest_name || '', r.guest_phone || '', SRC[r.source] || r.source, d(r.starts_at), d(r.ends_at), Math.round((new Date(r.ends_at) - new Date(r.starts_at)) / 36e3) / 100, d(r.entered_at), d(r.exited_at), x.real ? Math.round(x.h * 100) / 100 : '', overMin(r) || '', resCost(r)]); });
   const wsD = X.utils.aoa_to_sheet(det, { cellDates: true }); wsD['!cols'] = [12, 6, 14, 22, 14, 18, 17, 17, 10, 17, 17, 10, 10, 10].map(w => ({ wch: w }));
   const rows = reportRows(list), cen = [[`Parcare vizitatori – ${LUNI[Number(m.slice(5)) - 1]} ${m.slice(0, 4)}`], ['Unitate', 'Nr. vizite', 'Ore în parcare', `Total (lei, ${t.lei_pe_ora ?? 5} lei/oră, nu se aplică TVA)`], ...rows.map(r => [r.unit, r.visits, Math.round(r.real * 100) / 100, Math.round(r.sum * 100) / 100]), ['TOTAL', rows.reduce((a, r) => a + r.visits, 0), Math.round(rows.reduce((a, r) => a + r.real, 0) * 100) / 100, Math.round(rows.reduce((a, r) => a + r.sum, 0) * 100) / 100], [], [`Regula: ${t.lei_pe_ora ?? 5} lei pentru fiecare oră începută, maximum ${(t.lei_pe_ora ?? 5) * (t.ore_plafon ?? 10)} lei la fiecare 24 de ore. Orele sunt intrarea și ieșirea reală de la barieră.`]];
   const wsC = X.utils.aoa_to_sheet(cen); wsC['!cols'] = [{ wch: 24 }, { wch: 12 }, { wch: 16 }, { wch: 34 }];
@@ -1511,6 +1574,8 @@ async function pagesClick(a, b) {
       if (b.dataset.inv) { const { data: pp } = await sb.from('people').select('*').eq('id', np).maybeSingle(); if (pp && !pp.auth_user_id) { try { await invitePerson(pp); msg = 'Cerere aprobată și invitația a plecat la ' + pp.email + '.'; } catch (e) { msg = 'Cerere aprobată, dar invitația nu a plecat: ' + errMsg(e); } } else if (pp) msg = 'Cerere aprobată. Persoana avea deja cont, vede acum și unitățile noi.'; }
       toast(msg); render(); } return true;
     case 'mr-reject': { const note = prompt('Motivul respingerii (îl vede locatarul, opțional):', ''); if (note === null) return true; const { error } = await sb.rpc('respinge_cerere', { p_id: pid, p_note: note }); if (error) toast(errMsg(error)); else { toast('Cerere respinsă.'); render(); } } return true;
+    case 'tk-forward': forwardModal(b.dataset.id); return true;
+    case 'tk-unassign': { const { error } = await sb.rpc('retrage_tichet', { p_id: b.dataset.id, p_person: b.dataset.p }); if (error) toast(errMsg(error)); else { toast('Retras.'); render(); } } return true;
     case 'mem-remove': if (!confirm('Scoți persoana de pe ' + b.dataset.u + '?')) return true; { const { error } = await sb.rpc('remove_member', { p_unit: b.dataset.u, p_person: pid }); if (error) toast(errMsg(error)); else { toast('Persoana a fost scoasă.'); render(); } } return true;
     case 'g-mark': guardModal(b.dataset.k, pid); return true;
     case 'g-fix': guardModal('fix', pid); return true;
@@ -1536,12 +1601,13 @@ async function render() {
     root.innerHTML = `<div class="login"><div class="card stack">${brand(52)}<h2>Contul nu e încă activ</h2><p class="muted">Contul tău de login există, dar nu e legat de lista asociației. Scrie-ne la aplicatie.avalonestate@gmail.com.</p><button class="btn quiet" data-act="logout">Ieșire</button></div></div>`;
     bind(); return;
   }
+  if (!String(S.me.phone || '').replace(/\D/g, '').length) { root.innerHTML = phoneView(); bind(); return; }
   if (S.route === 'tichet') { location.replace(`#tichete/${S.param || ''}`); return; }
   if (S.route === 'tichet-nou') { S.cache.newTicket = true; location.replace('#tichete'); return; }
   const pages = { unitati: pageMyUnits, acasa: pageHome, parcare: pageParking, istoric: pageHistory, vehicule: pageVehicles, paza: pageGuard, tichete: pageTickets, anunturi: pageAnn, documente: pageDocs, contacte: pageContacts, profil: pageProfile, utilizatori: pageUsers, raport: pageReport, rezervari: pageReservations };
   let fn = pages[S.route] || pageHome;
   if (S.route === 'paza' && !isGuard()) fn = pageHome;
-  if (S.me.access === 'paza' && !['paza', 'contacte', 'profil'].includes(S.route)) fn = pageGuard;
+  if (isStaff()) { const ok = menu().map(x => x[0]); if (!ok.includes(S.route)) { location.replace('#' + ok[0]); return; } }
   if (!root.querySelector('.app')) root.innerHTML = shell(loading());
   else { const c = root.querySelector('.content'); if (c && !c.dataset.keep) c.innerHTML = loading(); }
   let inner;
@@ -1573,6 +1639,7 @@ function bind() {
   requestAnimationFrame(scrollHints);
   on('login-form', 'submit', onLoginSubmit);
   on('pw-form', 'submit', onSetPassword);
+  on('ph-form', 'submit', onPhone);
   on('veh-form', 'submit', onVehAdd);
   on('pub-form', 'submit', onPubSubmit);
   on('vl-unit', 'change', e => { S.cache.linkUnit = e.target.value; render(); });
@@ -1584,13 +1651,11 @@ function bind() {
   on('ct-form', 'submit', onContact);
   on('pf-form', 'submit', onProfile);
   bindPages();
-  on('occ-day', 'change', e => { location.hash = `#parcare/${e.target.value}`; });
   const debounce = (key, id) => on(id, 'input', e => { S.cache[key] = e.target.value; clearTimeout(S.cache['_t' + key]); S.cache['_t' + key] = setTimeout(async () => { await render(); const el = document.getElementById(id); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, 300); });
   debounce('tq', 't-q'); debounce('uq', 'u-q'); debounce('gq', 'g-q');
   on('tk-status', 'change', async e => {
-    const { error } = await sb.from('tickets').update({ status: e.target.value, updated_at: new Date().toISOString(), ...(e.target.value === 'rezolvat' ? { resolved_at: new Date().toISOString() } : {}), ...(e.target.value === 'inchis' ? { closed_at: new Date().toISOString() } : {}) }).eq('id', e.target.dataset.id);
+    const { error } = await sb.rpc('tichet_status', { p_id: e.target.dataset.id, p_status: e.target.value });
     if (error) return toast(errMsg(error));
-    await sb.from('ticket_messages').insert({ ticket_id: e.target.dataset.id, author_id: S.me.id, from_admin: true, body: TICKET_ST[e.target.value][0], kind: 'status', author_name: fullName(S.me), author_role: 'A' });
     toast('Status schimbat.'); render();
   });
   document.querySelectorAll('[data-act-change="acc"]').forEach(el => el.addEventListener('change', async e => {
@@ -1608,6 +1673,7 @@ document.addEventListener('click', async e => {
   if (a === 'logout') { await sb.auth.signOut(); S.me = null; S.units = []; S.cache = {}; location.hash = ''; return; }
   if (a === 'setlang') { setLang(b.dataset.l); return; }
   if (a === 'login-code') { S.loginStep = 'email'; render(); }
+  if (a === 'login-signup') { S.loginStep = 'signup'; render(); }
   if (a === 'login-pass') { S.loginStep = 'parola'; render(); }
   if (a === 'reload') render();
   if (a === 'tf') { S.cache.tf = b.dataset.v; render(); }
@@ -1620,9 +1686,8 @@ document.addEventListener('click', async e => {
     setTimeout(() => document.addEventListener('click', function off(ev) { if (!sh.contains(ev.target) || ev.target.closest('a')) { sh.remove(); document.removeEventListener('click', off); } }), 0);
   }
   if (a === 'copy') { try { await navigator.clipboard.writeText(b.dataset.t); toast('Link copiat. Trimite-l vizitatorului.'); } catch { prompt('Copiază linkul:', b.dataset.t); } return; }
-  if (a === 'new-link') { if (!confirm('Generezi alt link? Cel vechi nu va mai funcționa.')) return; const { data, error } = await sb.rpc('my_visitor_link', { p_unit: S.cache.vlink?.unit || S.units[0]?.code, p_new: true }); if (error) return toast(errMsg(error)); S.cache.vlink = { unit: S.cache.vlink?.unit || S.units[0]?.code, token: data }; toast('Link nou generat.'); render(); return; }
   if (a === 'pub-again') { S.pubDone = null; render(); return; }
-  if (a === 'pick-spot') { openPk(b.dataset.s); return; }
+  if (a === 'pk-new') { openPk(); return; }
   if (a === 'pk-close') { S.pk = null; document.getElementById('pk-wrap')?.remove(); return; }
   if (a === 'pk-mode') { readPk(); S.pk.mode = b.dataset.m; if (S.pk.mode === 'zile' && S.pk.endDate === S.pk.date) { const d = new Date(S.pk.date + 'T00:00'); d.setDate(d.getDate() + 1); S.pk.endDate = dateInput(d); } showPk(); return; }
   if (a === 'pk-dur') { readPk(); const st = new Date(`${S.pk.date}T${S.pk.from}`), en = new Date(st.getTime() + (+b.dataset.h) * 3600000); if (dateInput(en) !== S.pk.date) { S.pk.mode = 'zile'; S.pk.endDate = dateInput(en); } S.pk.to = hhmm(en); showPk(); return; }
@@ -1654,7 +1719,7 @@ document.addEventListener('click', async e => {
   }
 });
 
-document.addEventListener('keydown', e => { const t = e.target.closest?.('[data-act="pick-spot"]'); if (t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openPk(t.dataset.s); } if (e.key === 'Escape' && S.pk) { S.pk = null; document.getElementById('pk-wrap')?.remove(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.pk) { S.pk = null; document.getElementById('pk-wrap')?.remove(); } });
 
 /* ---------- pornire ---------- */
 startI18n();
