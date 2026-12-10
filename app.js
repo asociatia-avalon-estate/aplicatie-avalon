@@ -316,6 +316,9 @@ function mapSVG({ busy = new Set(), sel = null, interactive = true } = {}) {
   g += `<rect x="200" y="4" width="${W - 204}" height="62" rx="8" class="m-gate"/><text x="${(200 + W - 4) / 2}" y="43" class="m-bl" text-anchor="middle">Gatehouse</text>`;
   const arr = (x, y, dir) => `<path class="m-dir m-dir-sm" d="M${x} ${y - 7} V${y + 7} M${x - 4} ${dir > 0 ? y + 3 : y - 3} L${x} ${dir > 0 ? y + 7 : y - 7} L${x + 4} ${dir > 0 ? y + 3 : y - 3}"/>`;
   [240, 330, 520, 625].forEach(y => { g += arr(AX + AW / 4, y, 1) + arr(AX + 3 * AW / 4, y, -1); });
+  // limitatoare de viteză 10 km/h pe aleea principală (semn rotund, contur roșu, fond alb)
+  const sign = y => `<g class="m-sign" role="img" aria-label="Limită de viteză 10 km/h"><circle cx="${CX}" cy="${y}" r="12"/><text x="${CX}" y="${y}" dominant-baseline="central" text-anchor="middle" transform="rotate(90 ${CX} ${y})">10</text></g>`;
+  g += sign(285) + sign(572);
   g += `<text class="m-lbl" transform="translate(${AX + 10} 415) rotate(90)" text-anchor="middle">Aleea principală</text>`;
   g += `<g transform="translate(0 ${TOPY - 40})">`;
   const offSp = (x, y) => `<g class="sp off" role="img" aria-label="Loc care nu se rezervă"><rect x="${x}" y="${y}" width="${sw}" height="${sh}" rx="6"/></g>`;
