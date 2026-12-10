@@ -10,8 +10,8 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const FAQ = [
   { id: 'rez', q: 'Cum rezerv un loc pentru un vizitator?', qe: 'How do I book a visitor parking spot?',
     k: ['rezerv', 'rezervare', 'vizitator', 'musafir', 'oaspet', 'loc', 'parcare', 'book', 'visitor', 'guest', 'spot'],
-    a: 'Intră în „Parcare vizitatori”, atinge un loc pe hartă, alege ziua, ora de sosire și de plecare și scrie numărul mașinii vizitatorului. Numărul ajunge automat la barieră înainte de ora sosirii. Locul de pe hartă e orientativ: vizitatorul poate parca pe orice loc liber marcat pentru vizitatori.',
-    ae: 'Open “Visitor parking”, tap a spot on the map, choose the day, arrival and departure time and enter the visitor’s plate number. The number is sent to the barrier automatically before arrival. The spot on the map is indicative: the visitor can use any free visitor spot.',
+    a: 'Intră în „Parcare vizitatori” și apasă „Rezervă loc de parcare”. Alege ziua, ora de sosire și de plecare și scrie numărul mașinii vizitatorului (numerele folosite înainte apar gata de ales). Numărul ajunge automat la barieră înainte de ora sosirii. Vizitatorul parchează pe orice loc liber pentru vizitatori.',
+    ae: 'Open “Visitor parking” and press “Book a parking spot”. Choose the day, arrival and departure time and enter the visitor’s plate number (numbers used before are ready to pick). The number is sent to the barrier automatically before arrival. The visitor parks on any free visitor spot.',
     go: [['parcare', 'Parcare vizitatori', 'Visitor parking']] },
   { id: 'cost', q: 'Cât costă parcarea pentru vizitatori?', qe: 'How much does visitor parking cost?',
     k: ['cost', 'costa', 'pret', 'tarif', 'plat', 'bani', 'lei', 'factur', 'tva', 'price', 'pay', 'fee'],
@@ -20,13 +20,13 @@ const FAQ = [
     go: [['istoric', 'Rezervările mele', 'My bookings']] },
   { id: 'link', q: 'Cum îi trimit vizitatorului un link să-și rezerve singur?', qe: 'How do I send a visitor a booking link?',
     k: ['link', 'trimit', 'singur', 'whatsapp', 'share', 'send', 'own'],
-    a: 'În „Parcare vizitatori” găsești linkul apartamentului tău. Îl copiezi și îl trimiți vizitatorului (WhatsApp, SMS). Vizitatorul își alege ora și își scrie singur numărul mașinii, fără cont. Numărul de rezervări prin link pe zi e limitat. Dacă vrei ca linkul vechi să nu mai meargă, generezi unul nou.',
-    ae: 'In “Visitor parking” you’ll find your apartment’s link. Copy it and send it to the visitor (WhatsApp, SMS). The visitor picks the time and enters the plate number, without an account. Link bookings per day are limited. To disable the old link, generate a new one.',
+    a: 'În „Parcare vizitatori” găsești linkul apartamentului tău. Îl copiezi și îl trimiți vizitatorului (WhatsApp, SMS). Vizitatorul își alege ora și își scrie singur numărul mașinii, fără cont. Vizitatorul își scrie și numărul de telefon. Linkul e valabil 24 de ore; după aceea apare automat unul nou în aplicație.',
+    ae: 'In “Visitor parking” you’ll find your apartment’s link. Copy it and send it to the visitor (WhatsApp, SMS). The visitor picks the time and enters the plate number, without an account. The visitor also enters a phone number. The link is valid for 24 hours; after that a new one appears automatically in the app.',
     go: [['parcare', 'Parcare vizitatori', 'Visitor parking']] },
   { id: 'anul', q: 'Cum anulez o rezervare?', qe: 'How do I cancel a booking?',
     k: ['anul', 'sterg', 'renunt', 'cancel', 'delete'],
-    a: 'În „Rezervările mele” apeși „Anulează” la rezervarea respectivă. Numărul vizitatorului se scoate de la barieră în aproximativ un minut.',
-    ae: 'In “My bookings”, press “Cancel” on that booking. The visitor’s number is removed from the barrier within about a minute.',
+    a: 'Rezervările făcute nu se pot anula din aplicație. Dacă ai greșit ceva, scrie administrației un tichet.',
+    ae: 'Bookings cannot be cancelled from the app. If you made a mistake, send the administration a ticket.',
     go: [['istoric', 'Rezervările mele', 'My bookings']] },
   { id: 'iesire', q: 'Vizitatorul a ieșit și vrea să intre din nou', qe: 'My visitor left and wants to come back',
     k: ['iesit', 'iesire', 'intra', 'iar', 'din nou', 'reintr', 'again', 'back', 'left'],
@@ -85,8 +85,8 @@ const FAQ = [
     go: [['contacte', 'Contacte', 'Contacts'], ['tichete', 'Tichete', 'Tickets']] },
   { id: 'parola', q: 'Cum îmi schimb parola?', qe: 'How do I change my password?',
     k: ['parol', 'schimb parol', 'password'],
-    a: 'În „Contul meu”, la „Parolă”, apeși „Schimbă parola”. Dacă ai uitat parola, pe ecranul de intrare apeși „Prima dată aici / Am uitat parola”: primești un cod pe e-mail și îți alegi una nouă.',
-    ae: 'In “My account”, under “Password”, press “Change password”. If you forgot it, on the sign-in screen press “First time here / Forgot password”: you get a code by email and choose a new one.',
+    a: 'În „Contul meu”, la „Parolă”, apeși „Schimbă parola”. Dacă ai uitat parola, pe ecranul de intrare apeși „Ai uitat parola?”: primești un cod pe e-mail și îți alegi una nouă.',
+    ae: 'In “My account”, under “Password”, press “Change password”. If you forgot it, on the sign-in screen press “Forgot password?”: you get a code by email and choose a new one.',
     go: [['profil', 'Contul meu', 'My account']] },
   { id: 'email', q: 'Cum îmi schimb adresa de e-mail?', qe: 'How do I change my email address?',
     k: ['schimb email', 'adresa email', 'mail nou', 'change email'],
@@ -192,7 +192,7 @@ function open() {
   p.querySelector('input').focus();
 }
 function sync() {
-  const S = A().S, show = !!(S?.session && S?.me && S.me.access !== 'paza');
+  const S = A().S, show = !!(S?.session && S?.me && !['paza', 'handyman', 'facility', 'contabilitate'].includes(S.me.access));
   let b = document.getElementById('as-btn');
   const pn = document.getElementById('as-panel'); if (pn && pn.dataset.l !== String(en())) pn.remove();
   if (!show) { b?.remove(); document.getElementById('as-panel')?.remove(); DOCS = null; return; }
