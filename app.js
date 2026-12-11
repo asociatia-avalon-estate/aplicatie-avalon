@@ -122,17 +122,16 @@ const PERSON_ST = { neinvitat: 'Neinvitat încă', invitat: 'Invitat', inregistr
 const REL = { proprietar: 'Proprietar', chirias: 'Chiriaș', membru_familie: 'Membru de familie', fara_apartament: '–' };
 
 /* ---------- navigare ---------- */
-const instItem = () => isStandalone() ? [] : [['instalare', 'Instalează aplicația', 'install']];
 function menu() {
   const a = S.me?.access;
-  if (a === 'paza') return [['paza', 'Vizitatori azi', 'gate'], ['tichete', 'Tichete', 'ticket'], ['contacte', 'Contacte', 'contacts'], ['profil', 'Contul meu', 'user'], ...instItem()];
-  if (a === 'contabilitate') return [['tichete', 'Tichete', 'ticket'], ['raport', 'Raport parcări', 'chart'], ['contacte', 'Contacte', 'contacts'], ['profil', 'Contul meu', 'user'], ...instItem()];
-  if (a === 'handyman' || a === 'facility') return [['tichete', 'Tichete', 'ticket'], ['contacte', 'Contacte', 'contacts'], ['profil', 'Contul meu', 'user'], ...instItem()];
+  if (a === 'paza') return [['paza', 'Vizitatori azi', 'gate'], ['tichete', 'Tichete', 'ticket'], ['contacte', 'Contacte', 'contacts'], ['profil', 'Contul meu', 'user']];
+  if (a === 'contabilitate') return [['tichete', 'Tichete', 'ticket'], ['raport', 'Raport parcări', 'chart'], ['contacte', 'Contacte', 'contacts'], ['profil', 'Contul meu', 'user']];
+  if (a === 'handyman' || a === 'facility') return [['tichete', 'Tichete', 'ticket'], ['contacte', 'Contacte', 'contacts'], ['profil', 'Contul meu', 'user']];
   // fără „Acasă”: adminul pornește din Tichete, utilizatorul din Parcare
-  if (isAdmin()) return [['tichete', 'Tichete', 'ticket'], ['utilizatori', 'Utilizatori', 'users'], ['raport', 'Raport parcări', 'chart'], ['rezervari', 'Rezervări parcare', 'history'], ['anunturi', 'Anunțuri', 'mega'], ['documente', 'Documente', 'doc'], ['contacte', 'Contacte', 'contacts'], ['profil', 'Contul meu', 'user'], ...instItem()];
+  if (isAdmin()) return [['tichete', 'Tichete', 'ticket'], ['utilizatori', 'Utilizatori', 'users'], ['raport', 'Raport parcări', 'chart'], ['rezervari', 'Rezervări parcare', 'history'], ['anunturi', 'Anunțuri', 'mega'], ['documente', 'Documente', 'doc'], ['contacte', 'Contacte', 'contacts'], ['profil', 'Contul meu', 'user']];
   const m = [['parcare', 'Parcare vizitatori', 'parking'], ['istoric', 'Rezervările mele', 'history'], ['vehicule', 'Vehiculele mele', 'car']];
   if (S.units.length || S.anexe?.length) m.push(['unitati', 'Unitățile mele', 'users']);
-  m.push(['tichete', 'Tichete', 'ticket'], ['anunturi', 'Anunțuri', 'mega'], ['documente', 'Documente', 'doc'], ['contacte', 'Contacte', 'contacts'], ['profil', 'Contul meu', 'user'], ...instItem());
+  m.push(['tichete', 'Tichete', 'ticket'], ['anunturi', 'Anunțuri', 'mega'], ['documente', 'Documente', 'doc'], ['contacte', 'Contacte', 'contacts'], ['profil', 'Contul meu', 'user']);
   return m;
 }
 function parseHash() {
@@ -183,6 +182,7 @@ function loginView() {
     <div><h2>${head[0]}</h2>${head[1] ? `<p class="muted small">${head[1]}</p>` : ''}</div>
     <form id="login-form" class="stack">${form}<p class="err" id="lg-err" role="alert"></p></form>
     ${alt}
+    ${isStandalone() ? '' : `<a class="login-install" href="#instalare">${ic('install')}<span>Instalează aplicația pe telefon</span></a>`}
     <p class="muted small">Probleme la intrare? Scrie-ne la aplicatie.avalonestate@gmail.com.</p>
   </div></div>`;
 }
@@ -1132,6 +1132,7 @@ function pageProfile() {
      <div class="row between" style="gap:8px"><b style="overflow-wrap:anywhere">${esc(me.email)}</b><button type="button" class="btn quiet sm" data-act="em-open">Schimbă e-mailul</button></div>
      ${S.session?.user?.new_email ? `<div class="note" style="background:var(--gold-soft)">${ic('mail')}<span>Am trimis un link de confirmare la <b>${esc(S.session.user.new_email)}</b>. E-mailul se schimbă după ce apeși pe link.</span></div>` : ''}</div>
     <div class="row"><button class="btn" type="submit">Salvează</button><span class="muted small">Numele și telefonul se schimbă imediat.</span></div></form>
+   ${isStandalone() ? '' : `<a class="card row login-install" href="#instalare" style="justify-content:flex-start">${ic('install')}<span>Instalează aplicația pe telefon</span></a>`}
    <div class="card stack"><h3>Apartament și acces</h3>
     ${S.units.map(u => `<div class="form-grid"><label class="f">Unitate<input value="${esc(u.code)}" disabled></label><label class="f">Relația cu unitatea<input value="${esc(REL[u.relation] || '')}" disabled></label></div>`).join('') || '<p class="muted small">Nicio unitate legată.</p>'}
     <label class="f">Acces în aplicație<input value="${ACC[me.access] || me.access}" disabled></label>
@@ -1652,6 +1653,7 @@ let renderSeq = 0;
 async function render() {
   const seq = ++renderSeq;
   if (S.route.startsWith('v-')) { S.param = S.route.slice(2); await tarif().catch(() => {}); const h = await pagePublic(S.param); if (seq !== renderSeq) return; root.innerHTML = h; bind(); return; }
+  if (!S.session && S.route === 'instalare') { root.innerHTML = `<div class="login inst-public"><div class="card stack">${brand(52)}<a class="linkbtn" href="#" style="align-self:flex-start">← Înapoi la intrare</a>${pageInstall()}</div></div>`; bind(); return; }
   if (!S.session) { root.innerHTML = loginView(); bind(); return; }
   if (needsPassword()) { root.innerHTML = setPasswordView(); bind(); return; }
   if (!S.me) {
