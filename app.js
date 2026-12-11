@@ -31,6 +31,13 @@ const isAcc = () => S.me?.access === 'contabilitate' || isAdmin();
 const ROLE_L = { admin: 'Administrație', handyman: 'Handyman', facility: 'Facility Manager', contabilitate: 'Contabilitate', paza: 'Pază' };
 const telLink = t => t ? `<a href="tel:${esc(String(t).replace(/[^+0-9]/g, ''))}">${esc(t)}</a>` : '';
 const fullName = p => `${p?.first_name || ''} ${p?.last_name || ''}`.trim() || p?.email || '–';
+/* aplicație instalabilă (PWA): fără App Store / Google Play */
+const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+let installEvt = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (S.route === 'instalare') render(); });
+addEventListener('appinstalled', () => { installEvt = null; toast('Aplicația a fost instalată.'); });
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
 /* „Vezi ca…”: adminul intră temporar într-un cont DEMO (fictiv) și vede aplicația exact ca acel rol */
 const DEMO_ROLES = [['locatar', 'Utilizator (proprietar)', 'utilizator'], ['chirias', 'Chiriaș', 'chirias'], ['paza', 'Pază', 'paza'], ['facility', 'Facility Manager', 'facility'], ['contabilitate', 'Contabilitate', 'contabilitate'], ['handyman', 'Handyman', 'handyman']];
 const demoRole = () => DEMO_ROLES.find(x => (S.me?.email || '') === `demo.${x[2]}@asociatieavalon.ro`);
@@ -81,6 +88,7 @@ const ICON = {
   clip: 'M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l7.9-7.9',
   globe: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20',
   home: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z',
+  install: 'M12 3v12M7 10l5 5 5-5M5 21h14',
   ticket: 'M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-3a2 2 0 0 0 0-4zM10 5v14',
   parking: 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM9 17V7h4a3 3 0 0 1 0 6H9',
   doc: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h6',
@@ -114,16 +122,17 @@ const PERSON_ST = { neinvitat: 'Neinvitat încă', invitat: 'Invitat', inregistr
 const REL = { proprietar: 'Proprietar', chirias: 'Chiriaș', membru_familie: 'Membru de familie', fara_apartament: '–' };
 
 /* ---------- navigare ---------- */
+const instItem = () => isStandalone() ? [] : [['instalare', 'Instalează aplicația', 'install']];
 function menu() {
   const a = S.me?.access;
-  if (a === 'paza') return [['paza', 'Vizitatori azi', 'gate'], ['tichete', 'Tichete', 'ticket'], ['contacte', 'Contacte', 'contacts'], ['profil', 'Contul meu', 'user']];
-  if (a === 'contabilitate') return [['tichete', 'Tichete', 'ticket'], ['raport', 'Raport parcări', 'chart'], ['contacte', 'Contacte', 'contacts'], ['profil', 'Contul meu', 'user']];
-  if (a === 'handyman' || a === 'facility') return [['tichete', 'Tichete', 'ticket'], ['contacte', 'Contacte', 'contacts'], ['profil', 'Contul meu', 'user']];
+  if (a === 'paza') return [['paza', 'Vizitatori azi', 'gate'], ['tichete', 'Tichete', 'ticket'], ['contacte', 'Contacte', 'contacts'], ['profil', 'Contul meu', 'user'], ...instItem()];
+  if (a === 'contabilitate') return [['tichete', 'Tichete', 'ticket'], ['raport', 'Raport parcări', 'chart'], ['contacte', 'Contacte', 'contacts'], ['profil', 'Contul meu', 'user'], ...instItem()];
+  if (a === 'handyman' || a === 'facility') return [['tichete', 'Tichete', 'ticket'], ['contacte', 'Contacte', 'contacts'], ['profil', 'Contul meu', 'user'], ...instItem()];
   // fără „Acasă”: adminul pornește din Tichete, utilizatorul din Parcare
-  if (isAdmin()) return [['tichete', 'Tichete', 'ticket'], ['utilizatori', 'Utilizatori', 'users'], ['raport', 'Raport parcări', 'chart'], ['rezervari', 'Rezervări parcare', 'history'], ['anunturi', 'Anunțuri', 'mega'], ['documente', 'Documente', 'doc'], ['contacte', 'Contacte', 'contacts'], ['profil', 'Contul meu', 'user']];
+  if (isAdmin()) return [['tichete', 'Tichete', 'ticket'], ['utilizatori', 'Utilizatori', 'users'], ['raport', 'Raport parcări', 'chart'], ['rezervari', 'Rezervări parcare', 'history'], ['anunturi', 'Anunțuri', 'mega'], ['documente', 'Documente', 'doc'], ['contacte', 'Contacte', 'contacts'], ['profil', 'Contul meu', 'user'], ...instItem()];
   const m = [['parcare', 'Parcare vizitatori', 'parking'], ['istoric', 'Rezervările mele', 'history'], ['vehicule', 'Vehiculele mele', 'car']];
   if (S.units.length || S.anexe?.length) m.push(['unitati', 'Unitățile mele', 'users']);
-  m.push(['tichete', 'Tichete', 'ticket'], ['anunturi', 'Anunțuri', 'mega'], ['documente', 'Documente', 'doc'], ['contacte', 'Contacte', 'contacts'], ['profil', 'Contul meu', 'user']);
+  m.push(['tichete', 'Tichete', 'ticket'], ['anunturi', 'Anunțuri', 'mega'], ['documente', 'Documente', 'doc'], ['contacte', 'Contacte', 'contacts'], ['profil', 'Contul meu', 'user'], ...instItem());
   return m;
 }
 function parseHash() {
@@ -1095,6 +1104,23 @@ function askConfirm({ title, html = '', ok = 'Confirmă', danger = false }) {
 }
 
 /* contul meu */
+function pageInstall() {
+  const step = (n, html) => `<li class="inst-step"><span class="inst-n">${n}</span><span>${html}</span></li>`;
+  const ios = isIOS(), and = /android/i.test(navigator.userAgent);
+  // pașii de instalare sunt în engleză (așa apar butoanele pe majoritatea telefoanelor); restul paginii e în română
+  const iosSteps = `<ol class="inst-steps" data-notr lang="en">${step(1, 'Open this page in <b>Safari</b>.')}${step(2, `Tap the <b>Share</b> button <span class="inst-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 15V3M8 7l4-4 4 4M5 11v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-9"/></svg></span> at the bottom of the screen.`)}${step(3, 'Scroll down and tap <b>Add to Home Screen</b>.')}${step(4, 'Tap <b>Add</b> in the top right corner.')}</ol>`;
+  const andSteps = `<ol class="inst-steps" data-notr lang="en">${step(1, 'Open this page in <b>Chrome</b>.')}${step(2, 'Tap the <b>⋮</b> menu in the top right corner.')}${step(3, 'Tap <b>Install app</b> (or <b>Add to Home screen</b>).')}${step(4, 'Tap <b>Install</b> to confirm.')}</ol>`;
+  const pcSteps = `<ol class="inst-steps" data-notr lang="en">${step(1, 'Open this page in <b>Chrome</b> or <b>Edge</b>.')}${step(2, 'Click the <b>Install</b> icon in the address bar (or menu <b>⋮</b> → <b>Install</b>).')}${step(3, 'Click <b>Install</b> to confirm.')}</ol>`;
+  return `<div class="head"><div class="stack" style="gap:4px"><h1>Instalează aplicația</h1><p class="muted">Pune aplicația asociației pe ecranul telefonului, cu iconiță, ca pe orice aplicație. Nu trebuie App Store sau Google Play și nu ocupă aproape deloc spațiu. Se actualizează singură.</p></div></div>
+  ${isStandalone() ? `<div class="card"><p><b>Aplicația e deja instalată</b> pe acest dispozitiv.</p></div>` : `
+  ${installEvt ? `<div class="card stack"><h3>Instalare cu un clic</h3><p class="muted">Telefonul tău permite instalarea directă.</p><button class="btn" data-act="pwa-install" style="align-self:flex-start">${ic('install')} Instalează aplicația</button></div>` : ''}
+  <div class="grid g2">
+   <div class="card stack ${ios ? 'inst-mine' : ''}"><h3>iPhone / iPad</h3>${iosSteps}</div>
+   <div class="card stack ${and ? 'inst-mine' : ''}"><h3>Android</h3>${andSteps}</div>
+  </div>
+  ${!ios && !and ? `<div class="card stack inst-mine"><h3>Calculator</h3>${pcSteps}</div>` : ''}`}
+  <div class="card stack"><h3>Trimite linkul</h3><p class="muted">Instalarea se face din browser, de pe linkul aplicației:</p><div class="row" style="gap:8px;flex-wrap:wrap"><b data-notr style="overflow-wrap:anywhere">${esc(location.origin)}</b><button class="btn quiet sm" data-act="copy" data-t="${esc(location.origin)}">${ic('copy')} Copiază</button></div></div>`;
+}
 function pageProfile() {
   const me = S.me, nt = me.notif || {}, ACC = { locatar: 'Locatar', admin: 'Admin', paza: 'Pază' };
   return `<div class="head"><div class="stack" style="gap:4px"><h1>Contul meu</h1><p class="muted">Datele tale și notificările.</p></div></div>
@@ -1635,7 +1661,7 @@ async function render() {
   if (!String(S.me.phone || '').replace(/\D/g, '').length) { root.innerHTML = phoneView(); bind(); return; }
   if (S.route === 'tichet') { location.replace(`#tichete/${S.param || ''}`); return; }
   if (S.route === 'tichet-nou') { S.cache.newTicket = true; location.replace('#tichete'); return; }
-  const pages = { unitati: pageMyUnits, acasa: pageHome, parcare: pageParking, istoric: pageHistory, vehicule: pageVehicles, paza: pageGuard, tichete: pageTickets, anunturi: pageAnn, documente: pageDocs, contacte: pageContacts, profil: pageProfile, utilizatori: pageUsers, raport: pageReport, rezervari: pageReservations };
+  const pages = { instalare: pageInstall, unitati: pageMyUnits, acasa: pageHome, parcare: pageParking, istoric: pageHistory, vehicule: pageVehicles, paza: pageGuard, tichete: pageTickets, anunturi: pageAnn, documente: pageDocs, contacte: pageContacts, profil: pageProfile, utilizatori: pageUsers, raport: pageReport, rezervari: pageReservations };
   let fn = pages[S.route] || pageHome;
   if (S.route === 'paza' && !isGuard()) fn = pageHome;
   if (isAdmin() && ['unitati', 'vehicule', 'istoric', 'paza', 'parcare'].includes(S.route)) { location.replace('#tichete'); return; }
@@ -1722,6 +1748,7 @@ document.addEventListener('click', async e => {
   }
   if (a === 'copy') { try { await navigator.clipboard.writeText(b.dataset.t); toast('Link copiat. Trimite-l vizitatorului.'); } catch { prompt('Copiază linkul:', b.dataset.t); } return; }
   if (a === 'pub-again') { S.pubDone = null; render(); return; }
+  if (a === 'pwa-install' && installEvt) { installEvt.prompt(); const r = await installEvt.userChoice.catch(() => null); if (r?.outcome === 'accepted') installEvt = null; render(); return; }
   if (a === 'pk-new') { openPk(); return; }
   if (a === 'pk-close') { S.pk = null; document.getElementById('pk-wrap')?.remove(); return; }
   if (a === 'pk-mode') { readPk(); S.pk.mode = b.dataset.m; if (S.pk.mode === 'zile' && S.pk.endDate === S.pk.date) { const d = new Date(S.pk.date + 'T00:00'); d.setDate(d.getDate() + 1); S.pk.endDate = dateInput(d); } showPk(); return; }
