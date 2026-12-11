@@ -140,7 +140,7 @@ function menu() {
   if (a === 'contabilitate') return [['tichete', 'Tichete', 'ticket'], ['raport', 'Raport parcări', 'chart']];
   if (a === 'handyman' || a === 'facility') return [['tichete', 'Tichete', 'ticket']];
   // fără „Acasă”: adminul pornește din Tichete, utilizatorul din Parcare
-  if (isAdmin()) return [['tichete', 'Tichete', 'ticket'], ['utilizatori', 'Utilizatori', 'users'], ['raport', 'Raport parcări', 'chart'], ['rezervari', 'Rezervări parcare', 'history'], ['anunturi', 'Anunțuri', 'mega'], ['documente', 'Documente', 'doc'], ['contacte', 'Contacte', 'contacts'], ['profil', 'Contul meu', 'user']];
+  if (isAdmin()) return [['tichete', 'Tichete', 'ticket'], ['utilizatori', 'Utilizatori', 'users'], ['raport', 'Raport parcări', 'chart'], ['rezervari', 'Rezervări parcare', 'history'], ['anunturi', 'Anunțuri', 'mega'], ['documente', 'Documente', 'doc'], ['profil', 'Contul meu', 'user']];
   const m = [['parcare', 'Parcare vizitatori', 'parking'], ['vehicule', 'Vehiculele mele', 'car']];
   // chiriașul (doar chiriaș în toate unitățile) nu vede „Unitățile mele” și „Documente”
   if ((S.units.length || S.anexe?.length) && !isTenantOnly()) m.push(['unitati', 'Unitățile mele', 'users']);
@@ -357,7 +357,7 @@ function busyPick(n, seed = '') {
 }
 function mapSVG({ busy = new Set(), sel = null, interactive = true } = {}) {
   // W = lățimea zonei de bază (pe ecran: înălțimea); WV = cu rândul de 7 locuri deasupra Gatehouse; DX = strada mutată mai la stânga; HE = harta extinsă până la Bloc A1c
-  const WV = 416, DX = 26, HE = 1000;
+  const WV = 416, DX = 26, HE = 966;
   const W = 360, AX = 298, AW = 58, CX = AX + AW / 2, x0 = 8, cw = AX - x0 - 8, H = 660, sw = 26, sg = 3, sh = 50, TOPY = 88;
   // toate locurile au aceeași mărime; pe coloană încap 10 (rândul 0 = jos, 9 = lângă alee)
   const P = sw + sg, SLOT0 = 2; // locurile de vizitatori ocupă rândurile 2–9 (lipite de alee)
@@ -380,10 +380,7 @@ function mapSVG({ busy = new Set(), sel = null, interactive = true } = {}) {
   const sign = y => `<g class="m-sign" role="img" aria-label="Limită de viteză 10 km/h"><circle cx="${CX}" cy="${y}" r="12"/><text x="${CX}" y="${y}" dominant-baseline="central" text-anchor="middle" transform="rotate(90 ${CX} ${y})">10</text></g>`;
   g += sign(285) + sign(572) + sign(850);
   g += `<text class="m-lbl" transform="translate(${AX + 10} 415) rotate(90)" text-anchor="middle">Aleea principală</text>`;
-  // drumuri înguste spre grupurile de locuri (aceeași culoare ca aleea dintre locurile de vizitatori)
-  const RW = 22, S = 34; // S = cât s-a îngustat zona dintre Pază și Bloc A1a
-  const road = y => `<rect x="${x0}" y="${y}" width="${AX - x0 + 2}" height="${RW}" class="m-aisle"/>`;
-  g += road(196);
+  const S = 34; // cât s-a îngustat zona dintre Pază și Bloc A1a
   g += `<g transform="translate(0 ${TOPY - 40})">`;
   const offSp = (x, y) => `<g class="sp off" role="img" aria-label="Loc care nu se rezervă"><rect x="${x}" y="${y}" width="${sw}" height="${sh}" rx="6"/></g>`;
   const offRow = (y, n) => { let r = ''; for (let i = 0; i < n; i++) r += offSp(x0 + i * (sw + sg), y); return r; };
@@ -407,9 +404,9 @@ function mapSVG({ busy = new Set(), sel = null, interactive = true } = {}) {
   const col = (y, slots) => slots.map(i => `<g class="sp off" role="img" aria-label="Loc care nu se rezervă"><rect x="${x0 + i * P}" y="${y}" width="${sw}" height="${sh}" rx="6"/></g>`).join('');
   const R = (a, b) => Array.from({ length: b - a + 1 }, (_, k) => a + k);
   g += `<g transform="translate(0 ${-S})">`;
-  g += col(656, R(1, 9)) + road(710) + col(736, R(2, 9)); // 9 locuri; drum; 8 locuri cu ultimul de jos liber
-  g += `<rect x="${x0}" y="800" width="${cw}" height="72" rx="10" class="m-bld"/><text x="${x0 + cw / 2}" y="844" class="m-bl" text-anchor="middle">Bloc A1c</text>`;
-  g += col(886, R(0, 9)) + road(940) + col(966, [0, 1, ...R(4, 9)]); // 10 locuri; drum; 2 jos, pauză, 6 sus
+  g += col(656, R(1, 9)) + col(716, R(2, 9)); // 9 locuri; 8 locuri cu ultimul de jos liber
+  g += `<rect x="${x0}" y="780" width="${cw}" height="72" rx="10" class="m-bld"/><text x="${x0 + cw / 2}" y="824" class="m-bl" text-anchor="middle">Bloc A1c</text>`;
+  g += col(866, R(0, 9)) + col(930, [0, 1, ...R(4, 9)]); // 10 locuri; drum; 2 jos, pauză, 6 sus
   g += `</g>`;
   g += `</g>`;
   return `<svg class="map" viewBox="0 0 ${HE + DX} ${WV}" role="group" aria-label="Harta parcării pentru vizitatori"><defs><pattern id="m-hatch" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" class="m-hatch-l"/></pattern></defs><g transform="translate(0 ${WV}) rotate(-90)">${g}</g></svg>`;
@@ -467,7 +464,7 @@ async function pagePublic(token) {
   }
   const { data: info } = await sb.rpc('visitor_link_info', { p_token: token });
   if (!info) return wrap(`<div class="card stack"><h2>Linkul nu mai este valabil</h2><p class="muted">Cere un link nou de la persoana la care vii în vizită.</p></div>`);
-  const d = nowMin(), e = new Date(d.getTime() + 3 * 3600000), max = new Date(Date.now() + 30 * 86400000);
+  const d = nowMin(), e = new Date(d.getTime() + 1 * 3600000), max = new Date(Date.now() + 30 * 86400000);
   return wrap(`<form class="card stack" id="pub-form"><h2>Rezervă un loc pentru vizitatori</h2><p class="muted">Vii în vizită la <b>${esc(info.unit)}</b>. Completează datele și primești un loc.</p>
     <div class="form-grid">
       <label class="f">Numele tău<input id="pb-name" required maxlength="80" autocomplete="name"></label>
@@ -513,7 +510,7 @@ function nextFree(spot, start, durMs) {
   return s;
 }
 function openPk() {
-  const s = nowMin(), e = new Date(s.getTime() + 3 * 3600000);
+  const s = nowMin(), e = new Date(s.getTime() + 1 * 3600000); // implicit 1 oră
   // implicit „Câteva ore”; dacă ora de plecare e mai mică decât cea de sosire, înseamnă a doua zi
   S.pk = { mode: 'ore', date: dateInput(s), from: hhmm(s), endDate: dateInput(e), to: hhmm(e), plate: '', guest: '', unit: S.units[0]?.code };
   showPk();
@@ -531,7 +528,7 @@ function pkStatusHTML() {
   if (e <= new Date()) return '<p class="err">Intervalul ales e deja în trecut.</p>';
   if (inPast(s)) return '<p class="err">Ora sosirii a trecut. Alege ora de acum sau mai târziu.</p>';
   if (!freeSpotsIn(s, e).length) return '<div class="note" style="background:var(--bad-soft)"><span><b style="color:var(--bad)">Toate locurile sunt rezervate</b> în intervalul ales. Alege altă oră.</span></div>';
-  return `<div class="note" style="background:var(--ok-soft)"><span>Cost estimat: <b>${lei(costParcare((e - s) / 3600000))}</b> ${TVA_TXT}.</span></div>`;
+  return '';
 }
 async function pkModalHTML() {
   await tarif();
@@ -1207,15 +1204,14 @@ function pageProfile() {
      <div class="row between" style="gap:8px"><b style="overflow-wrap:anywhere">${esc(me.email)}</b><button type="button" class="btn quiet sm" data-act="em-open">Schimbă e-mailul</button></div>
      ${S.session?.user?.new_email ? `<div class="note" style="background:var(--gold-soft)">${ic('mail')}<span>Am trimis un link de confirmare la <b>${esc(S.session.user.new_email)}</b>. E-mailul se schimbă după ce apeși pe link.</span></div>` : ''}</div>
     <div class="row"><button class="btn" type="submit">Salvează</button><span class="muted small">Numele și telefonul se schimbă imediat.</span></div></form>
-   ${isStandalone() ? '' : `<a class="card row login-install" href="#instalare" style="justify-content:flex-start">${ic('install')}<span>Instalează aplicația pe telefon</span></a>`}
-   <div class="card stack"><h3>Apartament și acces</h3>
+   ${isAdmin() ? '' : `<div class="card stack"><h3>Apartament și acces</h3>
     ${S.units.map(u => `<div class="form-grid"><label class="f">Unitate<input value="${esc(u.code)}" disabled></label><label class="f">Relația cu unitatea<input value="${esc(REL[u.relation] || '')}" disabled></label></div>`).join('') || '<p class="muted small">Nicio unitate legată.</p>'}
     <label class="f">Acces în aplicație<input value="${ACC[me.access] || me.access}" disabled></label>
-    <p class="muted small">Le poate schimba doar administrația. Dacă ceva nu e corect, deschide un tichet.</p></div>
+    <p class="muted small">Le poate schimba doar administrația. Dacă ceva nu e corect, deschide un tichet.</p></div>`}
   </div><div class="stack" style="gap:16px">
-   <div class="card stack"><h3>Notificări pe email</h3>
+   ${isAdmin() ? '' : `<div class="card stack"><h3>Notificări pe email</h3>
     ${[['anunturi', 'Primesc anunțurile și pe email'], ['tichete', 'Răspunsuri la tichetele mele'], ['parcare', 'Confirmări de rezervare'], ['documente', 'Documente noi']].map(([k, l]) => `<label class="sw" for="nt-${k}"><span>${l}</span><input type="checkbox" id="nt-${k}" class="nt-sw" data-k="${k}" ${nt[k] ? 'checked' : ''}></label>`).join('')}
-    <p class="muted small">Preferința se salvează acum; emailurile automate pornesc odată cu trimiterea pe email din aplicație.</p></div>
+    <p class="muted small">Preferința se salvează acum; emailurile automate pornesc odată cu trimiterea pe email din aplicație.</p></div>`}
    <div class="card stack"><h3>Parolă</h3><p class="muted small">Îți alegi o parolă nouă aici, fără email.</p><div class="row"><button class="btn quiet" data-act="pw">Schimbă parola</button><button class="btn quiet" data-act="logout">${ic('out')} Deconectare</button></div></div>
   </div></div>`;
 }
@@ -1741,7 +1737,7 @@ async function render() {
   const pages = { instalare: pageInstall, unitati: pageMyUnits, acasa: pageHome, parcare: pageParking, istoric: pageHistory, vehicule: pageVehicles, paza: pageGuard, tichete: pageTickets, anunturi: pageAnn, documente: pageDocs, contacte: pageContacts, profil: pageProfile, utilizatori: pageUsers, raport: pageReport, rezervari: pageReservations };
   let fn = pages[S.route] || pageHome;
   if (S.route === 'paza' && !isGuard()) fn = pageHome;
-  if (isAdmin() && ['unitati', 'vehicule', 'istoric', 'paza', 'parcare'].includes(S.route)) { location.replace('#tichete'); return; }
+  if (isAdmin() && ['unitati', 'vehicule', 'istoric', 'paza', 'parcare', 'contacte'].includes(S.route)) { location.replace('#tichete'); return; }
   if (S.route === 'istoric') { location.replace('#parcare'); return; } // rezervările mele sunt acum pe pagina Parcare vizitatori
   if (isTenantOnly() && ['unitati', 'documente'].includes(S.route)) { location.replace('#parcare'); return; }
   if (!isStaff() && (S.route === 'acasa' || !pages[S.route])) { location.replace('#' + menu()[0][0]); return; }
