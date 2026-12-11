@@ -494,21 +494,17 @@ body:has(.login){margin:0}
 @media (min-width:600px) and (min-height:760px){.login-side{padding-right:0;padding-top:30px}.login-side .brand{flex-direction:column;text-align:center;justify-content:center;gap:6px}.login-side .brand img{width:140px!important}.login-side .brand .t1{font-size:17px}.login-side .brand .t2{font-size:24px}}
 .inst-public .login-main .card{box-shadow:none;border:1px solid var(--line);padding:14px;width:auto}
 .inst-public .login-main .grid{grid-template-columns:1fr}
-/* Parcare vizitatori: pe calculator totul pe un ecran, fără scroll */
-.pk-layout{display:flex;flex-direction:column;gap:16px}
-.pk-side{display:flex;flex-direction:column;gap:16px}
+/* Parcare vizitatori: harta sus, dedesubt locurile libere + linkul, apoi rezervările mele */
+.pk-row{display:flex;flex-direction:column;gap:16px}
+.pk-hist{margin-top:8px}
+.pk-hist h2{font-size:30px}
 @media (min-width:1000px){
-  .content:has(.pk-layout){padding-top:16px;padding-bottom:16px;gap:12px}
-  .pk-head h1{font-size:34px}
-  .pk-layout{display:grid;grid-template-columns:minmax(280px,340px) 1fr;gap:16px;align-items:start}
-  .pk-side .pkhero{flex-direction:column;align-items:stretch;gap:10px;padding:14px 16px}
-  .pk-side .pkcount .n{font-size:48px}.pk-side .pkcount .n .of{font-size:24px}.pk-side .pkcount .l{font-size:17px}
-  .pk-side .pkbtn{width:100%}
-  .pk-side .card.stack{gap:8px;padding:14px 16px}
-  .pk-side h3{font-size:20px}
-  .pk-side .linkbox code{font-size:12px}
+  .pk-head h1{font-size:36px}
   .pk-map{padding:10px}
-  .pk-map .map{min-width:0;max-width:100%;max-height:calc(100vh - 150px);width:100%;margin:0 auto}
+  .pk-map .map{min-width:0;max-width:100%;max-height:52vh;width:100%;margin:0 auto}
+  .pk-row{display:grid;grid-template-columns:minmax(280px,1fr) 1.4fr;gap:16px;align-items:stretch}
+  .pk-row .pkhero{flex-direction:column;align-items:stretch;justify-content:center;gap:12px}
+  .pk-row .pkbtn{width:100%}
 }
 body{margin:0}
 .tel{user-select:all;white-space:nowrap}
