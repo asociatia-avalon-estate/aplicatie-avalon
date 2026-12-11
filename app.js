@@ -48,13 +48,13 @@ async function viewAs(role) {
     if (back) { const { error } = await sb.auth.setSession(back); if (error) { localStorage.removeItem('avDemoBack'); throw new Error('Sesiunea de admin a expirat. Intră din nou în contul tău.'); } }
     if (!role) { localStorage.removeItem('avDemoBack'); toast('Ai revenit în contul tău.'); location.hash = '#acasa'; return; }
     const { data, error } = await sb.functions.invoke('demo-view', { body: { role } });
-    if (error || !data?.token_hash) throw new Error(data?.error || 'Nu am putut deschide contul demo.');
+    if (error || !data?.token_hash) { let m = ''; try { m = (await error?.context?.json())?.error || ''; } catch {} throw new Error(m || 'Nu am putut deschide contul demo.'); }
     const { data: { session: cur } } = await sb.auth.getSession();
     localStorage.setItem('avDemoBack', JSON.stringify({ access_token: cur.access_token, refresh_token: cur.refresh_token }));
     const r = await sb.auth.verifyOtp({ token_hash: data.token_hash, type: 'magiclink' });
     if (r.error) { localStorage.removeItem('avDemoBack'); throw r.error; }
     location.hash = '#acasa';
-  } catch (e) { toast(errMsg(e)); if (sel) sel.disabled = false; }
+  } catch (e) { console.error('viewAs', e); toast(errMsg(e)); if (sel) sel.disabled = false; }
 }
 const plateNorm = p => String(p || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 
@@ -207,7 +207,7 @@ async function onLoginSubmit(e) {
     const el = document.getElementById('lg-err'); if (el) el.textContent = errMsg(err);
   }
 }
-const needsPassword = () => S.mustSetPassword || !S.session?.user?.user_metadata?.has_password;
+const needsPassword = () => !/^demo\.[a-z]+@asociatieavalon\.ro$/.test(S.session?.user?.email || '') && (S.mustSetPassword || !S.session?.user?.user_metadata?.has_password);
 function setPasswordView() {
   return `<div class="login"><div class="card"><div style="align-self:flex-end;margin-bottom:-8px">${langBtn()}</div>
     ${brand(52)}
