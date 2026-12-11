@@ -89,6 +89,7 @@ const ICON = {
   globe: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20',
   home: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z',
   install: 'M12 3v12M7 10l5 5 5-5M5 21h14',
+  mobile: 'M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM11 18h2',
   ticket: 'M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-3a2 2 0 0 0 0-4zM10 5v14',
   parking: 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM9 17V7h4a3 3 0 0 1 0 6H9',
   doc: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h6',
@@ -179,10 +180,10 @@ function loginView() {
     <button class="linkbtn" type="button" data-act="login-signup">Altă adresă / cod nou</button>`;
   return `<div class="login"><div class="card"><div style="align-self:flex-end;margin-bottom:-8px">${langBtn()}</div>
     ${brand(52)}
+    ${installBadges()}
     <div><h2>${head[0]}</h2>${head[1] ? `<p class="muted small">${head[1]}</p>` : ''}</div>
     <form id="login-form" class="stack">${form}<p class="err" id="lg-err" role="alert"></p></form>
     ${alt}
-    ${isStandalone() ? '' : `<a class="login-install" href="#instalare">${ic('install')}<span>Instalează aplicația pe telefon</span></a>`}
     <p class="muted small">Probleme la intrare? Scrie-ne la aplicatie.avalonestate@gmail.com.</p>
   </div></div>`;
 }
@@ -1104,22 +1105,24 @@ function askConfirm({ title, html = '', ok = 'Confirmă', danger = false }) {
 }
 
 /* contul meu */
+// butoanele de instalare (stil „insignă de magazin”, dar în culorile aplicației – nu sunt logo-urile oficiale Google/Apple)
+const installBadges = () => isStandalone() ? '' : `<div class="inst-badges"><span class="muted small">Instalează aplicația pe telefon</span><div class="inst-row">
+  <button type="button" class="inst-badge" data-act="inst-android">${ic('mobile')}<span><small>Instalează pe</small><b data-notr>Android</b></span></button>
+  <a class="inst-badge" href="#instalare/ios">${ic('mobile')}<span><small>Instalează pe</small><b data-notr>iPhone</b></span></a></div></div>`;
 function pageInstall() {
   const step = (n, html) => `<li class="inst-step"><span class="inst-n">${n}</span><span>${html}</span></li>`;
+  const only = S.route === 'instalare' ? S.param : null; // ios | android | null (amândouă)
   const ios = isIOS(), and = /android/i.test(navigator.userAgent);
   // pașii de instalare sunt în engleză (așa apar butoanele pe majoritatea telefoanelor); restul paginii e în română
   const iosSteps = `<ol class="inst-steps" data-notr lang="en">${step(1, 'Open this page in <b>Safari</b>.')}${step(2, `Tap the <b>Share</b> button <span class="inst-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 15V3M8 7l4-4 4 4M5 11v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-9"/></svg></span> at the bottom of the screen.`)}${step(3, 'Scroll down and tap <b>Add to Home Screen</b>.')}${step(4, 'Tap <b>Add</b> in the top right corner.')}</ol>`;
   const andSteps = `<ol class="inst-steps" data-notr lang="en">${step(1, 'Open this page in <b>Chrome</b>.')}${step(2, 'Tap the <b>⋮</b> menu in the top right corner.')}${step(3, 'Tap <b>Install app</b> (or <b>Add to Home screen</b>).')}${step(4, 'Tap <b>Install</b> to confirm.')}</ol>`;
-  const pcSteps = `<ol class="inst-steps" data-notr lang="en">${step(1, 'Open this page in <b>Chrome</b> or <b>Edge</b>.')}${step(2, 'Click the <b>Install</b> icon in the address bar (or menu <b>⋮</b> → <b>Install</b>).')}${step(3, 'Click <b>Install</b> to confirm.')}</ol>`;
   return `<div class="head"><div class="stack" style="gap:4px"><h1>Instalează aplicația</h1><p class="muted">Pune aplicația asociației pe ecranul telefonului, cu iconiță, ca pe orice aplicație. Nu trebuie App Store sau Google Play și nu ocupă aproape deloc spațiu. Se actualizează singură.</p></div></div>
   ${isStandalone() ? `<div class="card"><p><b>Aplicația e deja instalată</b> pe acest dispozitiv.</p></div>` : `
   ${installEvt ? `<div class="card stack"><h3>Instalare cu un clic</h3><p class="muted">Telefonul tău permite instalarea directă.</p><button class="btn" data-act="pwa-install" style="align-self:flex-start">${ic('install')} Instalează aplicația</button></div>` : ''}
-  <div class="grid g2">
-   <div class="card stack ${ios ? 'inst-mine' : ''}"><h3>iPhone / iPad</h3>${iosSteps}</div>
-   <div class="card stack ${and ? 'inst-mine' : ''}"><h3>Android</h3>${andSteps}</div>
-  </div>
-  ${!ios && !and ? `<div class="card stack inst-mine"><h3>Calculator</h3>${pcSteps}</div>` : ''}`}
-  <div class="card stack"><h3>Trimite linkul</h3><p class="muted">Instalarea se face din browser, de pe linkul aplicației:</p><div class="row" style="gap:8px;flex-wrap:wrap"><b data-notr style="overflow-wrap:anywhere">${esc(location.origin)}</b><button class="btn quiet sm" data-act="copy" data-t="${esc(location.origin)}">${ic('copy')} Copiază</button></div></div>`;
+  <div class="${only ? 'stack' : 'grid g2'}">
+   ${only !== 'android' ? `<div class="card stack ${ios && !only ? 'inst-mine' : ''}"><h3 data-notr>iPhone / iPad</h3>${iosSteps}</div>` : ''}
+   ${only !== 'ios' ? `<div class="card stack ${and && !only ? 'inst-mine' : ''}"><h3 data-notr>Android</h3>${andSteps}</div>` : ''}
+  </div>`}`;
 }
 function pageProfile() {
   const me = S.me, nt = me.notif || {}, ACC = { locatar: 'Locatar', admin: 'Admin', paza: 'Pază' };
@@ -1750,6 +1753,7 @@ document.addEventListener('click', async e => {
   }
   if (a === 'copy') { try { await navigator.clipboard.writeText(b.dataset.t); toast('Link copiat. Trimite-l vizitatorului.'); } catch { prompt('Copiază linkul:', b.dataset.t); } return; }
   if (a === 'pub-again') { S.pubDone = null; render(); return; }
+  if (a === 'inst-android') { if (installEvt) { installEvt.prompt(); const r = await installEvt.userChoice.catch(() => null); if (r?.outcome === 'accepted') { installEvt = null; render(); } } else location.hash = '#instalare/android'; return; }
   if (a === 'pwa-install' && installEvt) { installEvt.prompt(); const r = await installEvt.userChoice.catch(() => null); if (r?.outcome === 'accepted') installEvt = null; render(); return; }
   if (a === 'pk-new') { openPk(); return; }
   if (a === 'pk-close') { S.pk = null; document.getElementById('pk-wrap')?.remove(); return; }
