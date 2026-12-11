@@ -118,9 +118,11 @@ function menu() {
   if (a === 'paza') return [['paza', 'Vizitatori azi', 'gate'], ['tichete', 'Tichete', 'ticket'], ['contacte', 'Contacte', 'contacts'], ['profil', 'Contul meu', 'user']];
   if (a === 'contabilitate') return [['tichete', 'Tichete', 'ticket'], ['raport', 'Raport parcări', 'chart'], ['contacte', 'Contacte', 'contacts'], ['profil', 'Contul meu', 'user']];
   if (a === 'handyman' || a === 'facility') return [['tichete', 'Tichete', 'ticket'], ['contacte', 'Contacte', 'contacts'], ['profil', 'Contul meu', 'user']];
-  const m = [['acasa', 'Acasă', 'home'], ['anunturi', 'Anunțuri', 'mega'], ['tichete', 'Tichete', 'ticket'], ...(isAdmin() ? [['utilizatori', 'Utilizatori', 'users']] : [])];
+  // fără „Acasă” pentru utilizator și admin: adminul pornește din Tichete, utilizatorul din Parcare
+  const m = isAdmin() ? [['tichete', 'Tichete', 'ticket'], ['anunturi', 'Anunțuri', 'mega'], ['utilizatori', 'Utilizatori', 'users']] : [['anunturi', 'Anunțuri', 'mega'], ['tichete', 'Tichete', 'ticket']];
   if (isAdmin()) m.push(['raport', 'Raport parcări', 'chart'], ['rezervari', 'Rezervări parcare', 'history']);
-  if (!isAdmin()) m.push(['parcare', 'Parcare vizitatori', 'parking'], ['istoric', 'Rezervările mele', 'history'], ['vehicule', 'Vehiculele mele', 'car']);
+  if (!isAdmin()) m.unshift(['parcare', 'Parcare vizitatori', 'parking']);
+  if (!isAdmin()) m.push(['istoric', 'Rezervările mele', 'history'], ['vehicule', 'Vehiculele mele', 'car']);
   if (!isAdmin() && (S.units.length || S.anexe?.length)) m.push(['unitati', 'Unitățile mele', 'users']);
   m.push(['documente', 'Documente', 'doc'], ['contacte', 'Contacte', 'contacts'], ['profil', 'Contul meu', 'user']);
   return m;
@@ -270,7 +272,7 @@ async function loadMe() {
 function shell(inner, wide = false) {
   const m = menu();
   const nav = m.map(([r, l, i]) => `<a href="#${r}" ${S.route === r ? 'aria-current="page"' : ''}>${ic(i)}<span>${l}</span></a>`).join('');
-  const tabs = isStaff() ? m.slice(0, 4) : isAdmin() ? [['acasa', 'Acasă', 'home'], ['tichete', 'Tichete', 'ticket'], ['utilizatori', 'Utilizatori', 'users'], ['raport', 'Raport', 'chart']] : [['acasa', 'Acasă', 'home'], ['parcare', 'Parcare', 'parking'], ['tichete', 'Tichete', 'ticket'], ['anunturi', 'Anunțuri', 'mega']];
+  const tabs = isStaff() ? m.slice(0, 4) : isAdmin() ? [['tichete', 'Tichete', 'ticket'], ['utilizatori', 'Utilizatori', 'users'], ['raport', 'Raport', 'chart'], ['rezervari', 'Rezervări', 'history']] : [['parcare', 'Parcare', 'parking'], ['tichete', 'Tichete', 'ticket'], ['anunturi', 'Anunțuri', 'mega'], ['vehicule', 'Vehicule', 'car']];
   const tabHTML = tabs.map(([r, l, i]) => `<a href="#${r}" ${S.route === r ? 'aria-current="page"' : ''}>${ic(i)}<span>${l}</span></a>`).join('') + `<button type="button" data-act="more">${ic('menu')}<span>Mai mult</span></button>`;
   return `<div class="app">
     <aside class="side">${brand(46)}<nav class="nav" aria-label="Meniu">${nav}</nav>
@@ -1637,7 +1639,8 @@ async function render() {
   const pages = { unitati: pageMyUnits, acasa: pageHome, parcare: pageParking, istoric: pageHistory, vehicule: pageVehicles, paza: pageGuard, tichete: pageTickets, anunturi: pageAnn, documente: pageDocs, contacte: pageContacts, profil: pageProfile, utilizatori: pageUsers, raport: pageReport, rezervari: pageReservations };
   let fn = pages[S.route] || pageHome;
   if (S.route === 'paza' && !isGuard()) fn = pageHome;
-  if (isAdmin() && ['unitati', 'vehicule', 'istoric', 'paza', 'parcare'].includes(S.route)) { location.replace('#acasa'); return; }
+  if (isAdmin() && ['unitati', 'vehicule', 'istoric', 'paza', 'parcare'].includes(S.route)) { location.replace('#tichete'); return; }
+  if (!isStaff() && (S.route === 'acasa' || !pages[S.route])) { location.replace('#' + menu()[0][0]); return; }
   if (isStaff()) { const ok = menu().map(x => x[0]); if (!ok.includes(S.route)) { location.replace('#' + ok[0]); return; } }
   if (!root.querySelector('.app')) root.innerHTML = shell(loading());
   else { const c = root.querySelector('.content'); if (c && !c.dataset.keep) c.innerHTML = loading(); }
