@@ -1127,13 +1127,13 @@ function pageInstall() {
   // pașii de instalare sunt în engleză (așa apar butoanele pe majoritatea telefoanelor); restul paginii e în română
   const iosSteps = `<ol class="inst-steps" data-notr lang="en">${step(1, `Tap the <b>Share</b> button <span class="inst-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 15V3M8 7l4-4 4 4M5 11v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-9"/></svg></span> at the bottom of the screen.`)}${step(2, 'Scroll down and tap <b>Add to Home Screen</b>.')}${step(3, 'Tap <b>Add</b> in the top right corner.')}</ol>`;
   const andSteps = `<ol class="inst-steps" data-notr lang="en">${step(1, 'Tap the <b>⋮</b> menu in the top right corner.')}${step(2, 'Tap <b>Install app</b> (or <b>Add to Home screen</b>).')}${step(3, 'Tap <b>Install</b> to confirm.')}</ol>`;
-  return `<div class="head"><div class="stack" style="gap:4px"><h1>Instalează aplicația</h1></div></div>
-  ${isStandalone() ? `<div class="card"><p><b>Aplicația e deja instalată</b> pe acest dispozitiv.</p></div>` : `
+  const body = `${isStandalone() ? `<div class="card"><p><b>Aplicația e deja instalată</b> pe acest dispozitiv.</p></div>` : `
   ${window.__bip && only !== 'ios' ? `<div class="card stack"><h3>Instalare cu un clic</h3><p class="muted">Telefonul tău permite instalarea directă.</p><button class="btn" data-act="pwa-install" style="align-self:flex-start">${ic('install')} Instalează aplicația</button></div>` : ''}
   <div class="${only ? 'stack' : 'grid g2'}">
    ${only !== 'android' ? `<div class="card stack ${ios && !only ? 'inst-mine' : ''}">${only ? '' : '<h3 data-notr>iPhone / iPad</h3>'}${iosSteps}</div>` : ''}
    ${only !== 'ios' ? `<div class="card stack ${and && !only ? 'inst-mine' : ''}">${only ? '' : '<h3 data-notr>Android</h3>'}${andSteps}</div>` : ''}
   </div>`}`;
+  return S.session ? `<div class="head"><div class="stack" style="gap:4px"><h1>Instalează aplicația</h1></div></div>${body}` : body;
 }
 function pageProfile() {
   const me = S.me, nt = me.notif || {}, ACC = { locatar: 'Locatar', admin: 'Admin', paza: 'Pază' };
@@ -1667,7 +1667,7 @@ let renderSeq = 0;
 async function render() {
   const seq = ++renderSeq;
   if (S.route.startsWith('v-')) { S.param = S.route.slice(2); await tarif().catch(() => {}); const h = await pagePublic(S.param); if (seq !== renderSeq) return; root.innerHTML = h; bind(); return; }
-  if (!S.session && S.route === 'instalare') { root.innerHTML = `<div class="login inst-public"><div class="card stack">${brand(52)}<a class="linkbtn" href="#" style="align-self:flex-start">← Înapoi la intrare</a>${pageInstall()}</div></div>`; bind(); return; }
+  if (!S.session && S.route === 'instalare') { root.innerHTML = `<div class="login inst-public"><div class="card login-card"><div class="login-lang">${langBtn()}</div><div class="login-side">${brand(52)}</div><div class="login-main"><h2>Instalează aplicația</h2>${pageInstall()}<a class="linkbtn" href="#">← Înapoi la intrare</a></div></div></div>`; bind(); return; }
   if (!S.session) { root.innerHTML = loginView(); bind(); return; }
   if (needsPassword()) { root.innerHTML = setPasswordView(); bind(); return; }
   if (!S.me) {
