@@ -2,7 +2,7 @@
 // Date și login: Supabase. Cheia de mai jos e cheia PUBLICĂ (sigură în browser);
 // accesul la date e controlat în baza de date prin Row Level Security.
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
-import { startI18n, setLang, isEN } from './i18n.js?v=2';
+import { startI18n, setLang, isEN } from './i18n.js?v=3';
 
 // buton RO / EN (limba se ține minte în browser)
 const langBtn = () => `<div class="langbtn" role="group" aria-label="Limba / Language" data-notr>${ic('globe')}<button type="button" data-act="setlang" data-l="ro" aria-pressed="${!isEN()}">RO</button><button type="button" data-act="setlang" data-l="en" aria-pressed="${isEN()}">EN</button></div>`;
@@ -1280,7 +1280,7 @@ const REQST = { in_asteptare: ['În așteptare', 'warn'], aprobat: ['Aprobată',
 const relTxt = r => (REL[r] || '').toLowerCase();
 async function pageMyUnits() {
   const mine = [...S.units, ...(S.anexe || [])];
-  const head = `<div class="head"><div class="stack" style="gap:4px"><h1>Unitățile mele</h1><p class="muted">Apartamentul, locurile de parcare și boxele tale. Poți adăuga un chiriaș sau un membru de familie: cererea ajunge la administrație, iar până la aprobare o poți modifica sau anula.</p></div></div>`;
+  const head = `<div class="head"><div class="stack" style="gap:4px"><h1>Unitățile mele</h1><p class="muted">${[...S.units, ...(S.anexe || [])].some(u => u.relation !== 'chirias') ? 'Apartamentul, locurile de parcare și boxele tale. Poți adăuga un chiriaș sau un membru de familie: cererea ajunge la administrație, iar până la aprobare o poți modifica sau anula.' : 'Unitățile în care stai cu chirie, adăugate de proprietar.'}</p></div></div>`;
   if (!mine.length) return head + `<div class="card"><p class="muted">Nu ai nicio unitate legată. Dacă e o greșeală, scrie-ne dintr-un tichet.</p></div>`;
   const codes = mine.map(u => u.code);
   const [{ data: mem, error }, { data: req, error: e2 }] = await Promise.all([
@@ -1296,7 +1296,7 @@ async function pageMyUnits() {
     const ppl = act.filter(m => m.unit_code === u.code).sort((a, b) => (a.person_id === S.me.id ? -1 : b.person_id === S.me.id ? 1 : 0)), rq = pend.filter(r => (r.units || []).includes(u.code));
     const owner = u.relation === 'proprietar', res = !isAnexa(u.code) && !['parcare', 'boxa', 'bicicleta'].includes(u.kind);
     return `<div class="card stack" style="gap:10px"><div class="row between" style="flex-wrap:wrap;gap:8px"><span class="stack" style="gap:2px"><b data-notr style="font-size:18px">${esc(u.code)}</b><span class="muted small">${esc(KINDL[u.kind] || 'Unitate')} · tu: ${esc(relTxt(u.relation))}</span></span>
-      ${owner || res ? `<button class="btn ghost sm" data-act="mu-add" data-u="${esc(u.code)}">${ic('plus')} ${owner ? 'Adaugă chiriaș sau membru de familie' : 'Adaugă membru de familie'}</button>` : ''}</div>
+      ${owner || (res && u.relation !== 'chirias') ? `<button class="btn ghost sm" data-act="mu-add" data-u="${esc(u.code)}">${ic('plus')} ${owner ? 'Adaugă chiriaș sau membru de familie' : 'Adaugă membru de familie'}</button>` : ''}</div>
      <div class="list">${ppl.map(m => { const p = m.people, me = p.id === S.me.id; return `<div class="item">${ic('user')}<span class="grow stack" style="gap:2px"><span><b>${esc(fullName(p))}</b>${me ? ' <span class="chip ok">tu</span>' : ''}</span><span class="muted small">${esc(REL[m.relation] || '')}${p.email && !me ? ' · ' + esc(p.email) : ''}</span></span>
        ${!me && owner && ['membru_familie', 'chirias'].includes(m.relation) ? `<button class="btn quiet sm" data-act="mem-remove" data-id="${p.id}" data-u="${esc(u.code)}">Scoate</button>` : ''}</div>`; }).join('')}
       ${rq.map(r => `<div class="item" style="background:var(--warn-soft, #fff6e0)">${ic('user')}<span class="grow stack" style="gap:2px"><span><b>${esc(r.first_name + ' ' + r.last_name)}</b> <span class="chip warn">În așteptare</span></span><span class="muted small">${esc(REL[r.relation] || '')} · ${esc(r.email)}${(r.units || []).length > 1 ? ' · și pe ' + esc(r.units.filter(c => c !== u.code).join(', ')) : ''}${r.edits ? ' · modificată ' + fmtDT(r.updated_at) : ' · trimisă ' + fmtDT(r.created_at)}</span></span>
@@ -1308,7 +1308,7 @@ async function pageMyUnits() {
 }
 function muModal(unit, rid) {
   const r = rid ? (S.cache.myReq || []).find(x => x.id === rid) : null; if (rid && !r) return;
-  const mine = [...S.units, ...(S.anexe || [])], canTen = mine.filter(u => u.relation === 'proprietar'), canFam = S.units;
+  const mine = [...S.units, ...(S.anexe || [])], canTen = mine.filter(u => u.relation === 'proprietar'), canFam = S.units.filter(u => u.relation !== 'chirias'); // chiriașul nu adaugă membri de familie
   const sel0 = new Set(r ? r.units : [unit]);
   const rel0 = r?.relation || (canTen.some(u => u.code === unit) ? 'chirias' : 'membru_familie');
   openModal(`<form class="modal" id="mu-form" role="dialog" aria-modal="true" aria-labelledby="mu-h"><div class="row between"><h2 id="mu-h">${r ? 'Modifică cererea' : 'Adaugă o persoană'}</h2><button type="button" class="btn quiet sm" data-act="m-close" aria-label="Închide">${ic('x')}</button></div>
