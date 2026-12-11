@@ -443,7 +443,7 @@ table.users .ucell{max-width:190px}
 
 /* hartă: locuri libere cu hașură, mașini doar contur (mai fin) */
 .map .m-hatch-l{stroke:var(--accent);stroke-width:1.4;opacity:.6}
-.map .sp.free rect{fill:url(#m-hatch);stroke:var(--accent);stroke-width:1.6;opacity:1}
+.map .sp.free rect{fill:#fff;stroke:var(--accent);stroke-width:1.6;opacity:1}
 .map .sp.busy rect{fill:#fff;stroke:var(--accent);stroke-width:1.2;opacity:1}
 .map .sp.busy .car rect{fill:none;stroke:var(--bad);stroke-width:1.6;opacity:1}
 .map .sp.busy .car path{fill:none;stroke:var(--bad);stroke-width:1.2;opacity:.9}
