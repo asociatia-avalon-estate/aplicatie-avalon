@@ -31,6 +31,31 @@ const isAcc = () => S.me?.access === 'contabilitate' || isAdmin();
 const ROLE_L = { admin: 'Administrație', handyman: 'Handyman', facility: 'Facility Manager', contabilitate: 'Contabilitate', paza: 'Pază' };
 const telLink = t => t ? `<a href="tel:${esc(String(t).replace(/[^+0-9]/g, ''))}">${esc(t)}</a>` : '';
 const fullName = p => `${p?.first_name || ''} ${p?.last_name || ''}`.trim() || p?.email || '–';
+/* „Vezi ca…”: adminul intră temporar într-un cont DEMO (fictiv) și vede aplicația exact ca acel rol */
+const DEMO_ROLES = [['locatar', 'Utilizator'], ['paza', 'Pază'], ['facility', 'Facility Manager'], ['contabilitate', 'Contabilitate'], ['handyman', 'Handyman']];
+const demoBack = () => { try { return JSON.parse(localStorage.getItem('avDemoBack') || 'null'); } catch { return null; } };
+const inDemo = () => !!demoBack() && /^demo\./.test(S.me?.email || '');
+function viewAsHTML() {
+  const back = inDemo();
+  if (!back && !isAdmin()) return '';
+  const cur = back ? S.me.access : '';
+  return `<label class="viewas" title="Vezi aplicația exact cum o vede alt rol (conturi demo, date fictive)">${ic('users')}<select id="viewas" aria-label="Vezi aplicația ca"><option value="">${back ? '← Înapoi la contul meu' : 'Vezi ca: Admin (eu)'}</option>${DEMO_ROLES.map(([v, l]) => `<option value="${v}" ${cur === v ? 'selected' : ''}>Vezi ca: ${l}</option>`).join('')}</select></label>`;
+}
+async function viewAs(role) {
+  const sel = document.getElementById('viewas'); if (sel) sel.disabled = true;
+  try {
+    const back = demoBack();
+    if (back) { const { error } = await sb.auth.setSession(back); if (error) { localStorage.removeItem('avDemoBack'); throw new Error('Sesiunea de admin a expirat. Intră din nou în contul tău.'); } }
+    if (!role) { localStorage.removeItem('avDemoBack'); toast('Ai revenit în contul tău.'); location.hash = '#acasa'; return; }
+    const { data, error } = await sb.functions.invoke('demo-view', { body: { role } });
+    if (error || !data?.token_hash) throw new Error(data?.error || 'Nu am putut deschide contul demo.');
+    const { data: { session: cur } } = await sb.auth.getSession();
+    localStorage.setItem('avDemoBack', JSON.stringify({ access_token: cur.access_token, refresh_token: cur.refresh_token }));
+    const r = await sb.auth.verifyOtp({ token_hash: data.token_hash, type: 'magiclink' });
+    if (r.error) { localStorage.removeItem('avDemoBack'); throw r.error; }
+    location.hash = '#acasa';
+  } catch (e) { toast(errMsg(e)); if (sel) sel.disabled = false; }
+}
 const plateNorm = p => String(p || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 
 function toast(msg) {
@@ -94,9 +119,9 @@ function menu() {
   if (a === 'contabilitate') return [['tichete', 'Tichete', 'ticket'], ['raport', 'Raport parcări', 'chart'], ['rezervari', 'Rezervări parcare', 'history'], ['contacte', 'Contacte', 'contacts'], ['profil', 'Contul meu', 'user']];
   if (a === 'handyman' || a === 'facility') return [['tichete', 'Tichete', 'ticket'], ['contacte', 'Contacte', 'contacts'], ['profil', 'Contul meu', 'user']];
   const m = [['acasa', 'Acasă', 'home'], ['anunturi', 'Anunțuri', 'mega'], ['tichete', 'Tichete', 'ticket'], ...(isAdmin() ? [['utilizatori', 'Utilizatori', 'users']] : [])];
-  if (isAdmin()) m.push(['raport', 'Raport parcări', 'chart'], ['rezervari', 'Rezervări parcare', 'history'], ['paza', 'Pază', 'gate']);
-  if (!isAdmin() || S.units.length) m.push(['parcare', 'Parcare vizitatori', 'parking'], ['istoric', 'Rezervările mele', 'history'], ['vehicule', 'Vehiculele mele', 'car']);
-  if (S.units.length || S.anexe?.length) m.push(['unitati', 'Unitățile mele', 'users']);
+  if (isAdmin()) m.push(['raport', 'Raport parcări', 'chart'], ['rezervari', 'Rezervări parcare', 'history']);
+  if (!isAdmin()) m.push(['parcare', 'Parcare vizitatori', 'parking'], ['istoric', 'Rezervările mele', 'history'], ['vehicule', 'Vehiculele mele', 'car']);
+  if (!isAdmin() && (S.units.length || S.anexe?.length)) m.push(['unitati', 'Unitățile mele', 'users']);
   m.push(['documente', 'Documente', 'doc'], ['contacte', 'Contacte', 'contacts'], ['profil', 'Contul meu', 'user']);
   return m;
 }
@@ -252,7 +277,8 @@ function shell(inner, wide = false) {
       <div class="role"><span class="small">${esc(fullName(S.me))}</span><span class="small muted">${esc(S.units.map(u => u.code).join(', ') || '')}</span><button class="btn quiet sm" data-act="logout" data-en="Sign out">${ic('out')} Ieșire</button></div>
     </aside>
     <div class="main">
-      <header class="top">${brand(38)}<span class="demo-pill">Versiune de test</span>${langBtn()}</header>
+      <header class="top">${brand(38)}<span class="demo-pill">Versiune de test</span>${viewAsHTML()}${langBtn()}</header>
+      ${inDemo() ? `<div class="demobar">${ic('users')}<span>Vezi aplicația ca <b>${esc((DEMO_ROLES.find(x => x[0] === S.me.access) || [, S.me.access])[1])}</b> · cont demo, date fictive</span><button class="btn sm" data-act="viewas-back">Înapoi la contul meu</button></div>` : ''}
       <main class="content ${wide ? 'wide' : ''}">${inner}</main>
     </div>
     <nav class="tabbar" aria-label="Meniu rapid">${tabHTML}</nav>
@@ -1611,6 +1637,7 @@ async function render() {
   const pages = { unitati: pageMyUnits, acasa: pageHome, parcare: pageParking, istoric: pageHistory, vehicule: pageVehicles, paza: pageGuard, tichete: pageTickets, anunturi: pageAnn, documente: pageDocs, contacte: pageContacts, profil: pageProfile, utilizatori: pageUsers, raport: pageReport, rezervari: pageReservations };
   let fn = pages[S.route] || pageHome;
   if (S.route === 'paza' && !isGuard()) fn = pageHome;
+  if (isAdmin() && ['unitati', 'vehicule', 'istoric', 'paza', 'parcare'].includes(S.route)) { location.replace('#acasa'); return; }
   if (isStaff()) { const ok = menu().map(x => x[0]); if (!ok.includes(S.route)) { location.replace('#' + ok[0]); return; } }
   if (!root.querySelector('.app')) root.innerHTML = shell(loading());
   else { const c = root.querySelector('.content'); if (c && !c.dataset.keep) c.innerHTML = loading(); }
@@ -1644,6 +1671,7 @@ function bind() {
   on('login-form', 'submit', onLoginSubmit);
   on('pw-form', 'submit', onSetPassword);
   on('ph-form', 'submit', onPhone);
+  on('viewas', 'change', e => viewAs(e.target.value));
   on('veh-form', 'submit', onVehAdd);
   on('pub-form', 'submit', onPubSubmit);
   on('vl-unit', 'change', e => { S.cache.linkUnit = e.target.value; render(); });
@@ -1674,6 +1702,7 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const a = b.dataset.act;
   if (await pagesClick(a, b)) return;
+  if (a === 'viewas-back' || (a === 'logout' && inDemo())) { viewAs(''); return; }
   if (a === 'logout') { await sb.auth.signOut(); S.me = null; S.units = []; S.cache = {}; location.hash = ''; return; }
   if (a === 'setlang') { setLang(b.dataset.l); return; }
   if (a === 'login-code') { S.loginStep = 'email'; render(); }
