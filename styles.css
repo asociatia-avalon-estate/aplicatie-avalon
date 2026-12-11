@@ -457,7 +457,6 @@ table.users .ucell{max-width:190px}
 .inst-mine{outline:2px solid var(--accent);outline-offset:-2px}
 .login-install{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 14px;border:1px dashed var(--accent);border-radius:12px;color:var(--accent);text-decoration:none;font-weight:600}
 .login-install .ico{width:20px;height:20px}
-.inst-public .card{max-width:860px;width:100%}
 /* ecranul de intrare: compact, fără scroll; pe calculator două coloane */
 .login{padding:16px}
 .login .card.login-card{position:relative;width:min(420px,100%);display:grid;grid-template-columns:1fr;gap:14px;padding:18px 20px}
@@ -493,3 +492,5 @@ table.users .ucell{max-width:190px}
 body:has(.login){margin:0}
 @media (min-width:600px){.login .card.login-card{width:min(440px,100%);padding:18px 24px}}
 @media (min-width:600px) and (min-height:760px){.login-side{padding-right:0;padding-top:30px}.login-side .brand{flex-direction:column;text-align:center;justify-content:center;gap:6px}.login-side .brand img{width:140px!important}.login-side .brand .t1{font-size:17px}.login-side .brand .t2{font-size:24px}}
+.inst-public .login-main .card{box-shadow:none;border:1px solid var(--line);padding:14px;width:auto}
+.inst-public .login-main .grid{grid-template-columns:1fr}
