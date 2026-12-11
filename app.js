@@ -1464,7 +1464,9 @@ async function pageGuard() {
   const mk = (r, k) => (marks || []).filter(m => m.reservation_id === r.id && m.kind === k).sort((a, b) => b.at.localeCompare(a.at))[0];
   const units = [...new Set((data || []).map(r => r.unit_code).filter(Boolean))], { data: ct } = units.length ? await sb.rpc('contacte', { p_units: units }) : { data: [] };
   const owners = u => (ct || []).filter(c => c.unit_code === u).sort((a, b) => (a.relatie === 'proprietar' ? 0 : 1) - (b.relatie === 'proprietar' ? 0 : 1));
-  const ownTxt = u => owners(u).slice(0, 3).map(c => `${esc(c.nume)}${c.relatie && c.relatie !== 'proprietar' ? ` <span class="muted">(${esc((REL[c.relatie] || '').toLowerCase())})</span>` : ''}${c.phone ? ' · ' + telLink(c.phone) : ''}`).join('<br>');
+  // o singură persoană de contact: cine a făcut rezervarea (dacă e din unitate), altfel proprietarul
+  const host = r => (ct || []).find(c => c.unit_code === r.unit_code && c.person_id === r.created_by) || owners(r.unit_code)[0];
+  const hostTxt = r => { const c = host(r); return c ? `${esc(c.nume)}${c.phone ? ' · ' + telLink(c.phone) : ''}` : ''; };
   const st = r => { const i = r.entered_at || mk(r, 'in')?.at, o = r.exited_at || mk(r, 'out')?.at;
     if (o && new Date(o) <= now) return 'iesit'; if (i) return now > new Date(r.ends_at) ? 'depasit' : 'inauntru';
     if (now < new Date(new Date(r.starts_at).getTime() - 3600000)) return 'urmeaza'; if (now <= new Date(r.ends_at)) return 'poate'; return 'absent'; };
@@ -1473,7 +1475,7 @@ async function pageGuard() {
   const card = r => { const s = st(r), gi = mk(r, 'in'), go = mk(r, 'out');
     return `<article class="gcard ${s}"><div class="gspot">P</div><div class="grow stack" style="gap:6px;min-width:0">
      <div class="row" style="gap:10px">${plateHTML(r.plate)}<span class="chip ${GST[s][1]}">${GST[s][0]}</span>${s === 'depasit' ? `<span class="chip bad">+${Math.round((now - new Date(r.ends_at)) / 60000)} min</span>` : ''}</div>
-     <div class="gline"><b>${timeTxt(r)}</b> · ${esc(r.unit_code)}</div><div class="small">Vizitator: ${esc(r.guest_name || '—')}${r.guest_phone ? ' · ' + telLink(r.guest_phone) : ''}</div>${owners(r.unit_code).length ? `<div class="small muted">La: ${ownTxt(r.unit_code)}</div>` : ''}
+     <div class="gline"><b>${timeTxt(r)}</b> · ${esc(r.unit_code)}</div><div class="small">Vizitator: ${esc(r.guest_name || '—')}${r.guest_phone ? ' · ' + telLink(r.guest_phone) : ''}</div>${host(r) ? `<div class="small muted">La: ${hostTxt(r)}</div>` : ''}
      <div class="gmarks"><span><i>barieră</i> Intrare: <b>${r.entered_at ? hhmm(r.entered_at) : '—'}</b> · Ieșire: <b>${r.exited_at ? hhmm(r.exited_at) : '—'}</b></span>${gi || go ? `<span class="gnote"><i>pază</i> ${gi ? `intrare <b>${hhmm(gi.at)}</b>` : ''}${gi && go ? ' · ' : ''}${go ? `ieșire <b>${hhmm(go.at)}</b>` : ''} <span class="muted">(observație)</span> <button class="btn ghost sm gfix" data-act="g-fix" data-id="${r.id}">✎ Corectează</button></span>` : ''}</div></div>
      <div class="gacts">${s === 'poate' ? `<button class="btn ghost" data-act="g-mark" data-k="in" data-id="${r.id}">Intrare manuală</button><span class="ghint">doar dacă bariera nu l-a recunoscut</span>` : ''}${s === 'inauntru' || s === 'depasit' ? `<button class="btn ghost" data-act="g-mark" data-k="out" data-id="${r.id}">Ieșire manuală</button><span class="ghint">doar dacă bariera nu a înregistrat ieșirea</span>` : ''}</div></article>`; };
   const grp = k => list.filter(r => k.includes(st(r)));
