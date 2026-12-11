@@ -187,6 +187,7 @@ const EN = {
 "Apartamentul, locurile de parcare și boxele tale. Poți adăuga un chiriaș sau un membru de familie: cererea ajunge la administrație, iar până la aprobare o poți modifica sau anula.": "Your apartment, parking spaces and storage units. You can add a tenant or a family member: the request goes to the administration, and until it is approved you can edit or cancel it.",
 "Nu ai nicio unitate legată. Dacă e o greșeală, scrie-ne dintr-un tichet.": "You have no units linked. If this is a mistake, write to us in a ticket.",
 "Adaugă chiriaș": "Add tenant",
+"Adaugă chiriaș sau membru de familie": "Add tenant or family member",
 "Adaugă membru de familie": "Add family member",
 "Modifică": "Edit",
 "Scoate": "Remove",
