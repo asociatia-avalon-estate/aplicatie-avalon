@@ -373,7 +373,7 @@ function mapSVG({ busy = new Set(), sel = null, interactive = true } = {}) {
   g += `<path class="m-dir m-dir-sm" d="M${RX - 14} 46 V60 M${RX - 18} 56 L${RX - 14} 60 L${RX - 10} 56"/><path class="m-dir m-dir-sm" d="M${RX + 14} 60 V46 M${RX + 10} 50 L${RX + 14} 46 L${RX + 18} 50"/>`;
   g += `<rect x="8" y="30" width="86" height="44" rx="8" class="m-gate"/><text x="51" y="59" class="m-bl" text-anchor="middle" style="font-size:20px">Pază</text>`;
   // Gatehouse: mai lat și mai scurt (nu atinge drumul care urcă de la barieră)
-  g += `<rect x="282" y="6" width="${W - 286}" height="92" rx="8" class="m-gate"/><text transform="translate(${(282 + W - 4) / 2} 52) rotate(90)" class="m-bl" text-anchor="middle" dominant-baseline="central" style="font-size:18px">Gatehouse</text>`;
+  g += `<rect x="252" y="6" width="${W - 256}" height="96" rx="8" class="m-gate"/><text transform="translate(${(252 + W - 4) / 2} 54) rotate(90)" class="m-bl" text-anchor="middle" dominant-baseline="central" style="font-size:16px">Gatehouse</text>`;
   const arr = (x, y, dir) => `<path class="m-dir m-dir-sm" d="M${x} ${y - 7} V${y + 7} M${x - 4} ${dir > 0 ? y + 3 : y - 3} L${x} ${dir > 0 ? y + 7 : y - 7} L${x + 4} ${dir > 0 ? y + 3 : y - 3}"/>`;
   [240, 330, 520, 625, 760, 930].forEach(y => { g += arr(AX + AW / 4, y, 1) + arr(AX + 3 * AW / 4, y, -1); });
   // limitatoare de viteză 10 km/h pe aleea principală (semn rotund, contur roșu, fond alb)
