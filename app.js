@@ -29,7 +29,8 @@ const STAFF = ['handyman', 'facility', 'contabilitate', 'paza'];
 const isStaff = () => STAFF.includes(S.me?.access);
 const isAcc = () => S.me?.access === 'contabilitate' || isAdmin();
 const ROLE_L = { admin: 'Administrație', handyman: 'Handyman', facility: 'Facility Manager', contabilitate: 'Contabilitate', paza: 'Pază' };
-const telLink = t => t ? `<a href="tel:${esc(String(t).replace(/[^+0-9]/g, ''))}">${esc(t)}</a>` : '';
+// telefon afișat ca text simplu (nu link), doar cifre, ca să poată fi copiat ușor
+const telLink = t => t ? `<span class="tel" data-notr>${esc(String(t).replace(/[^+0-9]/g, ''))}</span>` : '';
 const fullName = p => `${p?.first_name || ''} ${p?.last_name || ''}`.trim() || p?.email || '–';
 /* aplicație instalabilă (PWA): fără App Store / Google Play */
 const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
