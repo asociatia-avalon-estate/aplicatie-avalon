@@ -34,10 +34,17 @@ const fullName = p => `${p?.first_name || ''} ${p?.last_name || ''}`.trim() || p
 /* aplicație instalabilă (PWA): fără App Store / Google Play */
 const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-let installEvt = null;
-addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (S.route === 'instalare') render(); });
-addEventListener('appinstalled', () => { installEvt = null; toast('Aplicația a fost instalată.'); });
-if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+// evenimentul de instalare e prins devreme în index.html (window.__bip), înainte să se încarce aplicația – altfel se poate pierde
+addEventListener('bip-ready', () => { if (S.route === 'instalare') render(); });
+addEventListener('appinstalled', () => { window.__bip = null; toast('Aplicația a fost instalată.'); });
+// instalare directă (Android / Chrome): dacă telefonul nu e încă gata, așteptăm câteva secunde, apoi arătăm pașii
+async function installNow() {
+  if (!window.__bip) await new Promise(r => { const t = setTimeout(r, 3500); addEventListener('bip-ready', () => { clearTimeout(t); r(); }, { once: true }); });
+  const e = window.__bip; if (!e) return false;
+  e.prompt(); const r = await e.userChoice.catch(() => null);
+  if (r?.outcome === 'accepted') window.__bip = null;
+  return true;
+}
 /* „Vezi ca…”: adminul intră temporar într-un cont DEMO (fictiv) și vede aplicația exact ca acel rol */
 const DEMO_ROLES = [['locatar', 'Utilizator (proprietar)', 'utilizator'], ['chirias', 'Chiriaș', 'chirias'], ['paza', 'Pază', 'paza'], ['facility', 'Facility Manager', 'facility'], ['contabilitate', 'Contabilitate', 'contabilitate'], ['handyman', 'Handyman', 'handyman']];
 const demoRole = () => DEMO_ROLES.find(x => (S.me?.email || '') === `demo.${x[2]}@asociatieavalon.ro`);
@@ -1122,7 +1129,7 @@ function pageInstall() {
   const andSteps = `<ol class="inst-steps" data-notr lang="en">${step(1, 'Tap the <b>⋮</b> menu in the top right corner.')}${step(2, 'Tap <b>Install app</b> (or <b>Add to Home screen</b>).')}${step(3, 'Tap <b>Install</b> to confirm.')}</ol>`;
   return `<div class="head"><div class="stack" style="gap:4px"><h1>Instalează aplicația</h1></div></div>
   ${isStandalone() ? `<div class="card"><p><b>Aplicația e deja instalată</b> pe acest dispozitiv.</p></div>` : `
-  ${installEvt && only !== 'ios' ? `<div class="card stack"><h3>Instalare cu un clic</h3><p class="muted">Telefonul tău permite instalarea directă.</p><button class="btn" data-act="pwa-install" style="align-self:flex-start">${ic('install')} Instalează aplicația</button></div>` : ''}
+  ${window.__bip && only !== 'ios' ? `<div class="card stack"><h3>Instalare cu un clic</h3><p class="muted">Telefonul tău permite instalarea directă.</p><button class="btn" data-act="pwa-install" style="align-self:flex-start">${ic('install')} Instalează aplicația</button></div>` : ''}
   <div class="${only ? 'stack' : 'grid g2'}">
    ${only !== 'android' ? `<div class="card stack ${ios && !only ? 'inst-mine' : ''}"><h3 data-notr>iPhone / iPad</h3>${iosSteps}</div>` : ''}
    ${only !== 'ios' ? `<div class="card stack ${and && !only ? 'inst-mine' : ''}"><h3 data-notr>Android</h3>${andSteps}</div>` : ''}
@@ -1757,8 +1764,7 @@ document.addEventListener('click', async e => {
   }
   if (a === 'copy') { try { await navigator.clipboard.writeText(b.dataset.t); toast('Link copiat. Trimite-l vizitatorului.'); } catch { prompt('Copiază linkul:', b.dataset.t); } return; }
   if (a === 'pub-again') { S.pubDone = null; render(); return; }
-  if (a === 'inst-android') { if (installEvt) { installEvt.prompt(); const r = await installEvt.userChoice.catch(() => null); if (r?.outcome === 'accepted') { installEvt = null; render(); } } else location.hash = '#instalare/android'; return; }
-  if (a === 'pwa-install' && installEvt) { installEvt.prompt(); const r = await installEvt.userChoice.catch(() => null); if (r?.outcome === 'accepted') installEvt = null; render(); return; }
+  if (a === 'inst-android' || a === 'pwa-install') { b.disabled = true; const ok = await installNow(); b.disabled = false; if (!ok) location.hash = '#instalare/android'; else render(); return; }
   if (a === 'pk-new') { openPk(); return; }
   if (a === 'pk-close') { S.pk = null; document.getElementById('pk-wrap')?.remove(); return; }
   if (a === 'pk-mode') { readPk(); S.pk.mode = b.dataset.m; if (S.pk.mode === 'zile' && S.pk.endDate === S.pk.date) { const d = new Date(S.pk.date + 'T00:00'); d.setDate(d.getDate() + 1); S.pk.endDate = dateInput(d); } showPk(); return; }
