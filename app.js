@@ -161,7 +161,7 @@ function loginView() {
     <label class="f">Parola<input id="lg-pass" type="password" autocomplete="current-password" required></label>
     <button class="btn" type="submit" ${S.busy ? 'disabled' : ''}>${S.busy ? 'Se verifică…' : 'Intră'}</button>
     <button class="linkbtn" type="button" data-act="login-code">Ai uitat parola?</button>`;
-    alt = `<div class="login-or"><span>sau</span></div><div class="login-alt"><p>Nu ai cont încă?</p><button class="btn ghost big" type="button" data-act="login-signup">${ic('plus')} Creează cont</button></div>`;
+    alt = `<div class="login-or"><span>sau</span></div><button class="btn ghost" type="button" data-act="login-signup">${ic('plus')} Creează cont nou</button>`;
   } else if (step === 'email' || step === 'signup') {
     form = `
     <label class="f">Email<input id="lg-email" type="email" autocomplete="email" required value="${esc(S.loginEmail)}"></label>
@@ -178,13 +178,16 @@ function loginView() {
     <label class="f">Codul primit<input id="lg-code" class="code-input" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required></label>
     <button class="btn" type="submit" ${S.busy ? 'disabled' : ''}>${S.busy ? 'Se verifică…' : 'Continuă'}</button>
     <button class="linkbtn" type="button" data-act="login-signup">Altă adresă / cod nou</button>`;
-  return `<div class="login"><div class="card"><div style="align-self:flex-end;margin-bottom:-8px">${langBtn()}</div>
-    ${brand(52)}
+  // pe calculator: două coloane (sigla + instalare | formular); pe telefon: o coloană compactă, instalarea jos
+  return `<div class="login"><div class="card login-card"><div class="login-lang">${langBtn()}</div>
+    <div class="login-side">${brand(52)}</div>
+    <div class="login-main">
+     <div><h2>${head[0]}</h2>${head[1] ? `<p class="muted small">${head[1]}</p>` : ''}</div>
+     <form id="login-form" class="stack">${form}<p class="err" id="lg-err" role="alert"></p></form>
+     ${alt}
+     <p class="muted small login-help">Probleme la intrare? Scrie-ne la aplicatie.avalonestate@gmail.com.</p>
+    </div>
     ${installBadges()}
-    <div><h2>${head[0]}</h2>${head[1] ? `<p class="muted small">${head[1]}</p>` : ''}</div>
-    <form id="login-form" class="stack">${form}<p class="err" id="lg-err" role="alert"></p></form>
-    ${alt}
-    <p class="muted small">Probleme la intrare? Scrie-ne la aplicatie.avalonestate@gmail.com.</p>
   </div></div>`;
 }
 async function onLoginSubmit(e) {
@@ -1106,17 +1109,17 @@ function askConfirm({ title, html = '', ok = 'Confirmă', danger = false }) {
 
 /* contul meu */
 // butoanele de instalare (stil „insignă de magazin”, dar în culorile aplicației – nu sunt logo-urile oficiale Google/Apple)
-const installBadges = () => isStandalone() ? '' : `<div class="inst-badges"><span class="muted small">Instalează aplicația pe telefon</span><div class="inst-row">
-  <button type="button" class="inst-badge" data-act="inst-android">${ic('mobile')}<span><small>Instalează pe</small><b data-notr>Android</b></span></button>
-  <a class="inst-badge" href="#instalare/ios">${ic('mobile')}<span><small>Instalează pe</small><b data-notr>iPhone</b></span></a></div></div>`;
+const installBadges = () => isStandalone() ? '' : `<div class="inst-badges"><span class="small muted">Instalează aplicația pe telefon:</span><div class="inst-row">
+  <button type="button" class="inst-badge" data-act="inst-android">${ic('mobile')}<b data-notr>Android</b></button>
+  <a class="inst-badge" href="#instalare/ios">${ic('mobile')}<b data-notr>iPhone</b></a></div></div>`;
 function pageInstall() {
   const step = (n, html) => `<li class="inst-step"><span class="inst-n">${n}</span><span>${html}</span></li>`;
   const only = S.route === 'instalare' ? S.param : null; // ios | android | null (amândouă)
   const ios = isIOS(), and = /android/i.test(navigator.userAgent);
   // pașii de instalare sunt în engleză (așa apar butoanele pe majoritatea telefoanelor); restul paginii e în română
-  const iosSteps = `<ol class="inst-steps" data-notr lang="en">${step(1, 'Open this page in <b>Safari</b>.')}${step(2, `Tap the <b>Share</b> button <span class="inst-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 15V3M8 7l4-4 4 4M5 11v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-9"/></svg></span> at the bottom of the screen.`)}${step(3, 'Scroll down and tap <b>Add to Home Screen</b>.')}${step(4, 'Tap <b>Add</b> in the top right corner.')}</ol>`;
-  const andSteps = `<ol class="inst-steps" data-notr lang="en">${step(1, 'Open this page in <b>Chrome</b>.')}${step(2, 'Tap the <b>⋮</b> menu in the top right corner.')}${step(3, 'Tap <b>Install app</b> (or <b>Add to Home screen</b>).')}${step(4, 'Tap <b>Install</b> to confirm.')}</ol>`;
-  return `<div class="head"><div class="stack" style="gap:4px"><h1>Instalează aplicația</h1><p class="muted">Pune aplicația asociației pe ecranul telefonului, cu iconiță, ca pe orice aplicație. Nu trebuie App Store sau Google Play și nu ocupă aproape deloc spațiu. Se actualizează singură.</p></div></div>
+  const iosSteps = `<ol class="inst-steps" data-notr lang="en">${step(1, `Tap the <b>Share</b> button <span class="inst-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 15V3M8 7l4-4 4 4M5 11v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-9"/></svg></span> at the bottom of the screen.`)}${step(2, 'Scroll down and tap <b>Add to Home Screen</b>.')}${step(3, 'Tap <b>Add</b> in the top right corner.')}</ol>`;
+  const andSteps = `<ol class="inst-steps" data-notr lang="en">${step(1, 'Tap the <b>⋮</b> menu in the top right corner.')}${step(2, 'Tap <b>Install app</b> (or <b>Add to Home screen</b>).')}${step(3, 'Tap <b>Install</b> to confirm.')}</ol>`;
+  return `<div class="head"><div class="stack" style="gap:4px"><h1>Instalează aplicația</h1></div></div>
   ${isStandalone() ? `<div class="card"><p><b>Aplicația e deja instalată</b> pe acest dispozitiv.</p></div>` : `
   ${installEvt && only !== 'ios' ? `<div class="card stack"><h3>Instalare cu un clic</h3><p class="muted">Telefonul tău permite instalarea directă.</p><button class="btn" data-act="pwa-install" style="align-self:flex-start">${ic('install')} Instalează aplicația</button></div>` : ''}
   <div class="${only ? 'stack' : 'grid g2'}">
