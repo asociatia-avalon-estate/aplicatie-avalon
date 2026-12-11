@@ -357,8 +357,10 @@ function busyPick(n, seed = '') {
 }
 function mapSVG({ busy = new Set(), sel = null, interactive = true } = {}) {
   // W = lățimea zonei de bază (pe ecran: înălțimea); WV = cu rândul de 7 locuri deasupra Gatehouse; DX = strada mutată mai la stânga; HE = harta extinsă până la Bloc A1c
-  const WV = 404, DX = 26, HE = 1000;
-  const W = 360, AX = 298, AW = 58, CX = AX + AW / 2, x0 = 8, cw = AX - x0 - 8, H = 660, sw = 32, sg = 4, sh = 50, TOPY = 88;
+  const WV = 416, DX = 26, HE = 1000;
+  const W = 360, AX = 298, AW = 58, CX = AX + AW / 2, x0 = 8, cw = AX - x0 - 8, H = 660, sw = 26, sg = 3, sh = 50, TOPY = 88;
+  // toate locurile au aceeași mărime; pe coloană încap 10 (rândul 0 = jos, 9 = lângă alee)
+  const P = sw + sg, SLOT0 = 2; // locurile de vizitatori ocupă rândurile 2–9 (lipite de alee)
   let g = '';
   const RX = 155, RY = 70, JY = 200;
   g += `<rect x="0" y="0" width="${WV}" height="22" class="m-street"/><text x="${x0}" y="16" class="m-cap">Stradă</text>`;
@@ -366,11 +368,12 @@ function mapSVG({ busy = new Set(), sel = null, interactive = true } = {}) {
   g += `<path class="m-roadline" style="stroke-width:${AW}px" d="M${RX} ${-DX} V${RY} L${CX} ${JY} V${HE}"/>`;
   g += `<path class="m-lane" d="M${RX} 46 V${RY} L${CX} ${JY} V${HE - 6}"/>`;
   // 7 locuri deasupra Gatehouse (nu se folosesc)
-  for (let i = 0; i < 7; i++) g += `<g class="sp off" role="img" aria-label="Loc care nu se rezervă"><rect x="${W + 4}" y="${4 + i * 14}" width="34" height="12" rx="3"/></g>`;
+  for (let i = 0; i < 7; i++) g += `<g class="sp off" role="img" aria-label="Loc care nu se rezervă"><rect x="${W + 4}" y="${4 + i * P}" width="${sh}" height="${sw}" rx="5"/></g>`;
   g += `<line x1="${RX - 27}" y1="32" x2="${RX + 27}" y2="32" class="m-bar"/><circle cx="${RX - 27}" cy="32" r="3" class="m-post"/><circle cx="${RX + 27}" cy="32" r="3" class="m-post"/><text x="${RX}" y="16" class="m-cap m-cap-on" text-anchor="middle">Acces complex</text>`;
   g += `<path class="m-dir m-dir-sm" d="M${RX - 14} 46 V60 M${RX - 18} 56 L${RX - 14} 60 L${RX - 10} 56"/><path class="m-dir m-dir-sm" d="M${RX + 14} 60 V46 M${RX + 10} 50 L${RX + 14} 46 L${RX + 18} 50"/>`;
   g += `<rect x="8" y="30" width="86" height="44" rx="8" class="m-gate"/><text x="51" y="59" class="m-bl" text-anchor="middle" style="font-size:20px">Pază</text>`;
-  g += `<rect x="200" y="4" width="${W - 204}" height="62" rx="8" class="m-gate"/><text x="${(200 + W - 4) / 2}" y="43" class="m-bl" text-anchor="middle">Gatehouse</text>`;
+  // Gatehouse: mai lat și mai scurt (nu atinge drumul care urcă de la barieră)
+  g += `<rect x="296" y="4" width="${W - 300}" height="148" rx="8" class="m-gate"/><text transform="translate(${(296 + W - 4) / 2} 78) rotate(90)" class="m-bl" text-anchor="middle" dominant-baseline="central">Gatehouse</text>`;
   const arr = (x, y, dir) => `<path class="m-dir m-dir-sm" d="M${x} ${y - 7} V${y + 7} M${x - 4} ${dir > 0 ? y + 3 : y - 3} L${x} ${dir > 0 ? y + 7 : y - 7} L${x + 4} ${dir > 0 ? y + 3 : y - 3}"/>`;
   [240, 330, 520, 625, 760, 930].forEach(y => { g += arr(AX + AW / 4, y, 1) + arr(AX + 3 * AW / 4, y, -1); });
   // limitatoare de viteză 10 km/h pe aleea principală (semn rotund, contur roșu, fond alb)
@@ -387,20 +390,21 @@ function mapSVG({ busy = new Set(), sel = null, interactive = true } = {}) {
   const ay = sh + 336, ah = 34;
   g += `<rect x="${x0}" y="${ay}" width="${AX - x0}" height="${ah}" class="m-aisle"/><line x1="${x0 + 6}" y1="${ay + ah / 2}" x2="${AX - 6}" y2="${ay + ah / 2}" class="m-dash"/>`;
   MAP_SPOTS.forEach((s, i) => {
-    const top = i < LEFT_N, col = top ? i : i - LEFT_N, x = x0 + col * (sw + sg), y = top ? ay - sh - 2 : ay + ah + 2;
+    const top = i < LEFT_N, col = top ? i : i - LEFT_N, x = x0 + (col + SLOT0) * P, y = top ? ay - sh - 2 : ay + ah + 2;
     if (OFF_SPOTS.has(s)) { g += offSp(x, y); return; }
     const st = busy.has(s) ? 'busy' : 'free';
     g += `<g class="sp ${st}" role="img" aria-label="${st === 'busy' ? 'Loc ocupat' : 'Loc liber pentru vizitatori'}"><rect x="${x}" y="${y}" width="${sw}" height="${sh}" rx="6"/>${st === 'busy' ? carSVG(x, y, sw, sh) : ''}</g>`;
   });
   // locul de lângă V7 e al PK și nu se folosește (doar desenat)
-  g += offSp(x0 + LEFT_N * (sw + sg), ay - sh - 2);
+  g += offSp(x0 + (LEFT_N + SLOT0) * P, ay - sh - 2);
   const by = ay + ah + sh + 16;
   g += `<rect x="${x0}" y="${by}" width="${cw}" height="72" rx="10" class="m-bld"/><text x="${x0 + cw / 2}" y="${by + 44}" class="m-bl" text-anchor="middle">Bloc A1b</text></g></g>`;
   // extinderea spre Bloc A1c: coloane de locuri care nu se folosesc (gri) + blocul
-  const col = (y, n, skip = []) => { const pitch = 288 / n; let r = ''; for (let i = 0; i < n; i++) if (!skip.includes(i)) r += `<g class="sp off" role="img" aria-label="Loc care nu se rezervă"><rect x="${x0 + i * pitch}" y="${y}" width="${pitch - 4}" height="${sh}" rx="5"/></g>`; return r; };
-  g += col(656, 9) + col(716, 8);
+  const col = (y, slots) => slots.map(i => `<g class="sp off" role="img" aria-label="Loc care nu se rezervă"><rect x="${x0 + i * P}" y="${y}" width="${sw}" height="${sh}" rx="6"/></g>`).join('');
+  const R = (a, b) => Array.from({ length: b - a + 1 }, (_, k) => a + k);
+  g += col(656, R(1, 9)) + col(716, R(2, 9)); // 9 locuri; 8 locuri cu ultimul de jos liber
   g += `<rect x="${x0}" y="780" width="${cw}" height="72" rx="10" class="m-bld"/><text x="${x0 + cw / 2}" y="824" class="m-bl" text-anchor="middle">Bloc A1c</text>`;
-  g += col(866, 10) + col(930, 10, [2, 3]); // 2 locuri jos, pauză, 6 sus
+  g += col(866, R(0, 9)) + col(930, [0, 1, ...R(4, 9)]); // 10 locuri; 2 jos, pauză, 6 sus
   g += `</g>`;
   return `<svg class="map" viewBox="0 0 ${HE + DX} ${WV}" role="group" aria-label="Harta parcării pentru vizitatori"><defs><pattern id="m-hatch" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" class="m-hatch-l"/></pattern></defs><g transform="translate(0 ${WV}) rotate(-90)">${g}</g></svg>`;
 }
