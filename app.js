@@ -1469,8 +1469,7 @@ async function pageGuard() {
     if (o && new Date(o) <= now) return 'iesit'; if (i) return now > new Date(r.ends_at) ? 'depasit' : 'inauntru';
     if (now < new Date(new Date(r.starts_at).getTime() - 3600000)) return 'urmeaza'; if (now <= new Date(r.ends_at)) return 'poate'; return 'absent'; };
   const GST = { depasit: ['A depășit intervalul', 'bad'], inauntru: ['În parcare', 'ok'], poate: ['Poate intra acum', 'gold'], urmeaza: ['Urmează', 'line'], iesit: ['A ieșit', 'line'], absent: ['Nu a venit', 'line'] };
-  const q = plateNorm(S.cache.gq || ''), qn = norm(S.cache.gq || '');
-  const list = (data || []).filter(r => !q || r.plate.includes(q) || norm(`${r.unit_code} ${r.guest_name || ''}`).includes(qn));
+  const list = data || [];
   const card = r => { const s = st(r), gi = mk(r, 'in'), go = mk(r, 'out');
     return `<article class="gcard ${s}"><div class="gspot">P</div><div class="grow stack" style="gap:6px;min-width:0">
      <div class="row" style="gap:10px">${plateHTML(r.plate)}<span class="chip ${GST[s][1]}">${GST[s][0]}</span>${s === 'depasit' ? `<span class="chip bad">+${Math.round((now - new Date(r.ends_at)) / 60000)} min</span>` : ''}</div>
@@ -1482,8 +1481,6 @@ async function pageGuard() {
   const inside = (data || []).filter(r => ['inauntru', 'depasit'].includes(st(r))).length;
   S.cache.gmarks = marks || []; S.cache.gres = data || [];
   return `<div class="head"><div class="stack" style="gap:4px"><h1>Vizitatori azi</h1><p class="muted">${fmtDate(now)} · ora ${hhmm(now)} · ${inside} din ${SPOTS_N} locuri ocupate. Dacă bariera nu recunoaște numărul, verifică aici rezervarea și ridică bariera manual.</p></div><span class="chip ok">${ic('gate')} Barieră legată (Metrici)</span></div>
-  <label class="gsearch gbig" for="g-q">${ic('search')}<input id="g-q" type="search" inputmode="text" autocapitalize="characters" placeholder="Scrie numărul mașinii, ex. B 55" value="${esc(S.cache.gq || '')}" autocomplete="off"></label>
-  ${q && !list.length ? `<div class="note" style="background:var(--bad-soft)"><span><b style="color:var(--bad)">Nicio rezervare azi pentru „${esc(S.cache.gq)}”.</b> Nu ridica bariera. Vizitatorul poate cere locatarului să facă o rezervare.</span></div>` : ''}
   ${sec(['depasit'], 'Au depășit intervalul')}${sec(['poate'], 'Pot intra acum')}${sec(['inauntru'], 'În parcare')}${sec(['urmeaza'], 'Mai târziu azi')}${sec(['iesit', 'absent'], 'Încheiate')}
   ${!(data || []).length ? '<p class="muted">Nicio rezervare de vizitator azi.</p>' : ''}
   <p class="muted small">Lista se actualizează singură la 30 de secunde. Intrările și ieșirile vin de la barieră; marcajele pazei sunt observații, folosite doar unde bariera nu a înregistrat trecerea.</p>`;
