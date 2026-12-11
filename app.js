@@ -90,6 +90,8 @@ const ICON = {
   home: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z',
   install: 'M12 3v12M7 10l5 5 5-5M5 21h14',
   mobile: 'M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM11 18h2',
+  mobdl: 'M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM12 7v7M9 11l3 3 3-3M9.5 18h5',
+  mobnotch: 'M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM10 4.5h4M10.5 19h3',
   ticket: 'M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-3a2 2 0 0 0 0-4zM10 5v14',
   parking: 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM9 17V7h4a3 3 0 0 1 0 6H9',
   doc: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h6',
@@ -185,7 +187,6 @@ function loginView() {
      <div><h2>${head[0]}</h2>${head[1] ? `<p class="muted small">${head[1]}</p>` : ''}</div>
      <form id="login-form" class="stack">${form}<p class="err" id="lg-err" role="alert"></p></form>
      ${alt}
-     <p class="muted small login-help">Probleme la intrare? Scrie-ne la aplicatie.avalonestate@gmail.com.</p>
     </div>
     ${installBadges()}
   </div></div>`;
@@ -1109,9 +1110,9 @@ function askConfirm({ title, html = '', ok = 'Confirmă', danger = false }) {
 
 /* contul meu */
 // butoanele de instalare (stil „insignă de magazin”, dar în culorile aplicației – nu sunt logo-urile oficiale Google/Apple)
-const installBadges = () => isStandalone() ? '' : `<div class="inst-badges"><span class="small muted">Instalează aplicația pe telefon:</span><div class="inst-row">
-  <button type="button" class="inst-badge" data-act="inst-android">${ic('mobile')}<b data-notr>Android</b></button>
-  <a class="inst-badge" href="#instalare/ios">${ic('mobile')}<b data-notr>iPhone</b></a></div></div>`;
+const installBadges = () => isStandalone() ? '' : `<div class="inst-badges"><span class="small muted">Aplicația pe telefon</span><div class="inst-row">
+  <button type="button" class="inst-badge" data-act="inst-android">${ic('mobdl')}<span><small>Instalează pe</small><b data-notr>Android</b></span></button>
+  <a class="inst-badge" href="#instalare/ios">${ic('mobnotch')}<span><small>Instalează pe</small><b data-notr>iPhone</b></span></a></div></div>`;
 function pageInstall() {
   const step = (n, html) => `<li class="inst-step"><span class="inst-n">${n}</span><span>${html}</span></li>`;
   const only = S.route === 'instalare' ? S.param : null; // ios | android | null (amândouă)
