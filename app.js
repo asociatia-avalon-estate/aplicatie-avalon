@@ -1131,8 +1131,8 @@ function pageInstall() {
   ${isStandalone() ? `<div class="card"><p><b>Aplicația e deja instalată</b> pe acest dispozitiv.</p></div>` : `
   ${window.__bip && only !== 'ios' ? `<div class="card stack"><h3>Instalare cu un clic</h3><p class="muted">Telefonul tău permite instalarea directă.</p><button class="btn" data-act="pwa-install" style="align-self:flex-start">${ic('install')} Instalează aplicația</button></div>` : ''}
   <div class="${only ? 'stack' : 'grid g2'}">
-   ${only !== 'android' ? `<div class="card stack ${ios && !only ? 'inst-mine' : ''}"><h3 data-notr>iPhone / iPad</h3>${iosSteps}</div>` : ''}
-   ${only !== 'ios' ? `<div class="card stack ${and && !only ? 'inst-mine' : ''}"><h3 data-notr>Android</h3>${andSteps}</div>` : ''}
+   ${only !== 'android' ? `<div class="card stack ${ios && !only ? 'inst-mine' : ''}">${only ? '' : '<h3 data-notr>iPhone / iPad</h3>'}${iosSteps}</div>` : ''}
+   ${only !== 'ios' ? `<div class="card stack ${and && !only ? 'inst-mine' : ''}">${only ? '' : '<h3 data-notr>Android</h3>'}${andSteps}</div>` : ''}
   </div>`}`;
 }
 function pageProfile() {
