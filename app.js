@@ -45,7 +45,7 @@ async function viewAs(role) {
   const sel = document.getElementById('viewas'); if (sel) sel.disabled = true;
   try {
     const back = demoBack();
-    if (back) { const { error } = await sb.auth.setSession(back); if (error) { localStorage.removeItem('avDemoBack'); throw new Error('Sesiunea de admin a expirat. Intră din nou în contul tău.'); } }
+    if (back) { let error = null; try { ({ error } = await sb.auth.setSession(back)); } catch (x) { error = x; } if (error) { localStorage.removeItem('avDemoBack'); throw new Error('Sesiunea de admin a expirat. Intră din nou în contul tău.'); } }
     if (!role) { localStorage.removeItem('avDemoBack'); toast('Ai revenit în contul tău.'); location.hash = '#acasa'; return; }
     const { data, error } = await sb.functions.invoke('demo-view', { body: { role } });
     if (error || !data?.token_hash) { let m = ''; try { m = (await error?.context?.json())?.error || ''; } catch {} throw new Error(m || 'Nu am putut deschide contul demo.'); }
