@@ -116,7 +116,7 @@ const REL = { proprietar: 'Proprietar', chirias: 'Chiriaș', membru_familie: 'Me
 function menu() {
   const a = S.me?.access;
   if (a === 'paza') return [['paza', 'Vizitatori azi', 'gate'], ['tichete', 'Tichete', 'ticket'], ['contacte', 'Contacte', 'contacts'], ['profil', 'Contul meu', 'user']];
-  if (a === 'contabilitate') return [['tichete', 'Tichete', 'ticket'], ['raport', 'Raport parcări', 'chart'], ['rezervari', 'Rezervări parcare', 'history'], ['contacte', 'Contacte', 'contacts'], ['profil', 'Contul meu', 'user']];
+  if (a === 'contabilitate') return [['tichete', 'Tichete', 'ticket'], ['raport', 'Raport parcări', 'chart'], ['contacte', 'Contacte', 'contacts'], ['profil', 'Contul meu', 'user']];
   if (a === 'handyman' || a === 'facility') return [['tichete', 'Tichete', 'ticket'], ['contacte', 'Contacte', 'contacts'], ['profil', 'Contul meu', 'user']];
   const m = [['acasa', 'Acasă', 'home'], ['anunturi', 'Anunțuri', 'mega'], ['tichete', 'Tichete', 'ticket'], ...(isAdmin() ? [['utilizatori', 'Utilizatori', 'users']] : [])];
   if (isAdmin()) m.push(['raport', 'Raport parcări', 'chart'], ['rezervari', 'Rezervări parcare', 'history']);
