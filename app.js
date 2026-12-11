@@ -476,16 +476,18 @@ async function pagePublic(token) {
     <button class="btn" type="submit" ${S.busy ? 'disabled' : ''}>${S.busy ? 'Se rezervă…' : 'Rezervă'}</button>
     <p class="muted small">Datele tale sunt folosite doar pentru accesul în parcare.</p></form>`);
 }
-const tooFar = s => s.getTime() > Date.now() + 30 * 86400000; // rezervări cu cel mult 30 de zile înainte
+// rezervări cu cel mult 30 de zile înainte: datele de după limită nu se pot alege (fără mesaj)
+const maxDay = () => dateInput(new Date(Date.now() + 30 * 86400000));
+const clampDay = el => { if (el && el.value && el.value > el.max) el.value = el.max; };
 async function onPubSubmit(e) {
   e.preventDefault();
+  ['pb-date', 'pb-end'].forEach(i => clampDay(document.getElementById(i)));
   const v = id => document.getElementById(id).value.trim(), err = document.getElementById('pb-err'); err.textContent = '';
   const s = new Date(`${v('pb-date')}T${v('pb-from')}`), en = new Date(`${v('pb-end') || v('pb-date')}T${v('pb-to')}`), plate = plateNorm(v('pb-plate'));
   if (plate.length < 4) { err.textContent = 'Scrie numărul mașinii, de exemplu B 123 ABC.'; return; }
   if (v('pb-phone').replace(/\D/g, '').length < 9) { err.textContent = 'Scrie numărul de telefon, de exemplu 0722 123 456.'; return; }
   if (inPast(s)) { err.textContent = 'Ora sosirii a trecut. Alege ora de acum sau mai târziu.'; return; }
   if (!(s < en)) { err.textContent = 'Plecarea trebuie să fie după sosire.'; return; }
-  if (tooFar(s)) { err.textContent = 'Poți rezerva cu cel mult 30 de zile înainte.'; return; }
   if (en - s > 7 * 86400000) { err.textContent = 'Poți rezerva maximum 7 zile.'; return; }
   S.busy = true;
   const { data, error } = await sb.rpc('visitor_book', { p_token: S.param, p_plate: plate, p_name: v('pb-name'), p_phone: v('pb-phone'), p_starts: s.toISOString(), p_ends: en.toISOString() });
@@ -520,7 +522,6 @@ function pkStatusHTML() {
   const p = S.pk, { s, e } = pkRange();
   if (!(p.from && p.to) || !(s < e)) return '<p class="err">Plecarea trebuie să fie după sosire.</p>';
   if (e - s > 7 * 86400000) return '<p class="err">Poți rezerva maximum 7 zile.</p>';
-  if (tooFar(s)) return '<p class="err">Poți rezerva cu cel mult 30 de zile înainte.</p>';
   if (e <= new Date()) return '<p class="err">Intervalul ales e deja în trecut.</p>';
   if (inPast(s)) return '<p class="err">Ora sosirii a trecut. Alege ora de acum sau mai târziu.</p>';
   if (!freeSpotsIn(s, e).length) return '<div class="note" style="background:var(--bad-soft)"><span><b style="color:var(--bad)">Toate locurile sunt rezervate</b> în intervalul ales. Alege altă oră.</span></div>';
@@ -559,7 +560,7 @@ async function showPk() {
 }
 function readPk() {
   const p = S.pk, g = id => document.getElementById(id); if (!p || !g('pm-date')) return;
-  p.date = g('pm-date').value || p.date; p.from = g('pm-from').value; p.to = g('pm-to').value;
+  clampDay(g('pm-date')); p.date = g('pm-date').value || p.date; p.from = g('pm-from').value; p.to = g('pm-to').value;
   if (g('pm-end')) p.endDate = g('pm-end').value || p.date; p.plate = g('pm-plate').value; p.guest = g('pm-guest').value;
   if (g('pm-unit')) p.unit = g('pm-unit').value;
 }
@@ -569,7 +570,6 @@ async function onPkSubmit(e) {
   err.textContent = '';
   if (inPast(s)) { err.textContent = 'Ora sosirii a trecut. Alege ora de acum sau mai târziu.'; return; }
   if (!(s < en)) { err.textContent = 'Plecarea trebuie să fie după sosire.'; return; }
-  if (tooFar(s)) { err.textContent = 'Poți rezerva cu cel mult 30 de zile înainte.'; return; }
   if (plate.length < 4) { err.textContent = 'Alege sau scrie numărul mașinii.'; return; }
   // nu există locuri dedicate: se ia primul loc de vizitatori liber în intervalul ales
   const spot = freeSpotsIn(s, en)[0];
