@@ -135,7 +135,7 @@ const REL = { proprietar: 'Proprietar', chirias: 'Chiriaș', membru_familie: 'Me
 const isTenantOnly = () => { const all = [...(S.units || []), ...(S.anexe || [])]; return all.length > 0 && all.every(u => u.relation === 'chirias'); };
 function menu() {
   const a = S.me?.access;
-  if (a === 'paza') return [['paza', 'Vizitatori azi', 'gate'], ['tichete', 'Tichete', 'ticket'], ['contacte', 'Contacte', 'contacts'], ['profil', 'Contul meu', 'user']];
+  if (a === 'paza') return [['paza', 'Vizitatori azi', 'gate'], ['tichete', 'Tichete', 'ticket']];
   if (a === 'contabilitate') return [['tichete', 'Tichete', 'ticket'], ['raport', 'Raport parcări', 'chart'], ['contacte', 'Contacte', 'contacts'], ['profil', 'Contul meu', 'user']];
   if (a === 'handyman' || a === 'facility') return [['tichete', 'Tichete', 'ticket'], ['contacte', 'Contacte', 'contacts'], ['profil', 'Contul meu', 'user']];
   // fără „Acasă”: adminul pornește din Tichete, utilizatorul din Parcare
