@@ -132,6 +132,7 @@ const PERSON_ST = { neinvitat: 'Neinvitat încă', invitat: 'Invitat', inregistr
 const REL = { proprietar: 'Proprietar', chirias: 'Chiriaș', membru_familie: 'Membru de familie', fara_apartament: '–' };
 
 /* ---------- navigare ---------- */
+const isTenantOnly = () => { const all = [...(S.units || []), ...(S.anexe || [])]; return all.length > 0 && all.every(u => u.relation === 'chirias'); };
 function menu() {
   const a = S.me?.access;
   if (a === 'paza') return [['paza', 'Vizitatori azi', 'gate'], ['tichete', 'Tichete', 'ticket'], ['contacte', 'Contacte', 'contacts'], ['profil', 'Contul meu', 'user']];
@@ -140,8 +141,9 @@ function menu() {
   // fără „Acasă”: adminul pornește din Tichete, utilizatorul din Parcare
   if (isAdmin()) return [['tichete', 'Tichete', 'ticket'], ['utilizatori', 'Utilizatori', 'users'], ['raport', 'Raport parcări', 'chart'], ['rezervari', 'Rezervări parcare', 'history'], ['anunturi', 'Anunțuri', 'mega'], ['documente', 'Documente', 'doc'], ['contacte', 'Contacte', 'contacts'], ['profil', 'Contul meu', 'user']];
   const m = [['parcare', 'Parcare vizitatori', 'parking'], ['istoric', 'Rezervările mele', 'history'], ['vehicule', 'Vehiculele mele', 'car']];
-  if (S.units.length || S.anexe?.length) m.push(['unitati', 'Unitățile mele', 'users']);
-  m.push(['tichete', 'Tichete', 'ticket'], ['anunturi', 'Anunțuri', 'mega'], ['documente', 'Documente', 'doc'], ['contacte', 'Contacte', 'contacts'], ['profil', 'Contul meu', 'user']);
+  // chiriașul (doar chiriaș în toate unitățile) nu vede „Unitățile mele” și „Documente”
+  if ((S.units.length || S.anexe?.length) && !isTenantOnly()) m.push(['unitati', 'Unitățile mele', 'users']);
+  m.push(['tichete', 'Tichete', 'ticket'], ['anunturi', 'Anunțuri', 'mega'], ...(isTenantOnly() ? [] : [['documente', 'Documente', 'doc']]), ['contacte', 'Contacte', 'contacts'], ['profil', 'Contul meu', 'user']);
   return m;
 }
 function parseHash() {
@@ -1683,6 +1685,7 @@ async function render() {
   let fn = pages[S.route] || pageHome;
   if (S.route === 'paza' && !isGuard()) fn = pageHome;
   if (isAdmin() && ['unitati', 'vehicule', 'istoric', 'paza', 'parcare'].includes(S.route)) { location.replace('#tichete'); return; }
+  if (isTenantOnly() && ['unitati', 'documente'].includes(S.route)) { location.replace('#parcare'); return; }
   if (!isStaff() && (S.route === 'acasa' || !pages[S.route])) { location.replace('#' + menu()[0][0]); return; }
   if (isStaff()) { const ok = menu().map(x => x[0]); if (!ok.includes(S.route)) { location.replace('#' + ok[0]); return; } }
   if (!root.querySelector('.app')) root.innerHTML = shell(loading());
