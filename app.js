@@ -32,13 +32,14 @@ const ROLE_L = { admin: 'Administrație', handyman: 'Handyman', facility: 'Facil
 const telLink = t => t ? `<a href="tel:${esc(String(t).replace(/[^+0-9]/g, ''))}">${esc(t)}</a>` : '';
 const fullName = p => `${p?.first_name || ''} ${p?.last_name || ''}`.trim() || p?.email || '–';
 /* „Vezi ca…”: adminul intră temporar într-un cont DEMO (fictiv) și vede aplicația exact ca acel rol */
-const DEMO_ROLES = [['locatar', 'Utilizator'], ['paza', 'Pază'], ['facility', 'Facility Manager'], ['contabilitate', 'Contabilitate'], ['handyman', 'Handyman']];
+const DEMO_ROLES = [['locatar', 'Utilizator (proprietar)', 'utilizator'], ['chirias', 'Chiriaș', 'chirias'], ['paza', 'Pază', 'paza'], ['facility', 'Facility Manager', 'facility'], ['contabilitate', 'Contabilitate', 'contabilitate'], ['handyman', 'Handyman', 'handyman']];
+const demoRole = () => DEMO_ROLES.find(x => (S.me?.email || '') === `demo.${x[2]}@asociatieavalon.ro`);
 const demoBack = () => { try { return JSON.parse(localStorage.getItem('avDemoBack') || 'null'); } catch { return null; } };
 const inDemo = () => !!demoBack() && /^demo\./.test(S.me?.email || '');
 function viewAsHTML() {
   const back = inDemo();
   if (!back && !isAdmin()) return '';
-  const cur = back ? S.me.access : '';
+  const cur = back ? (demoRole()?.[0] || '') : '';
   return `<label class="viewas" title="Vezi aplicația exact cum o vede alt rol (conturi demo, date fictive)">${ic('users')}<select id="viewas" aria-label="Vezi aplicația ca"><option value="">${back ? '← Înapoi la contul meu' : 'Vezi ca: Admin (eu)'}</option>${DEMO_ROLES.map(([v, l]) => `<option value="${v}" ${cur === v ? 'selected' : ''}>Vezi ca: ${l}</option>`).join('')}</select></label>`;
 }
 async function viewAs(role) {
@@ -278,7 +279,7 @@ function shell(inner, wide = false) {
     </aside>
     <div class="main">
       <header class="top">${brand(38)}<span class="demo-pill">Versiune de test</span>${viewAsHTML()}${langBtn()}</header>
-      ${inDemo() ? `<div class="demobar">${ic('users')}<span>Vezi aplicația ca <b>${esc((DEMO_ROLES.find(x => x[0] === S.me.access) || [, S.me.access])[1])}</b> · cont demo, date fictive</span><button class="btn sm" data-act="viewas-back">Înapoi la contul meu</button></div>` : ''}
+      ${inDemo() ? `<div class="demobar">${ic('users')}<span>Vezi aplicația ca <b>${esc(demoRole()?.[1] || S.me.access)}</b> · cont demo, date fictive</span><button class="btn sm" data-act="viewas-back">Înapoi la contul meu</button></div>` : ''}
       <main class="content ${wide ? 'wide' : ''}">${inner}</main>
     </div>
     <nav class="tabbar" aria-label="Meniu rapid">${tabHTML}</nav>
