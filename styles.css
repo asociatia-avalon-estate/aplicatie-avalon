@@ -486,3 +486,13 @@ table.users .ucell{max-width:190px}
   .inst-badges{grid-area:inst;border-top:0;padding-top:0}
 }
 @media (max-height:700px) and (max-width:819px){.login-side .brand img{width:96px!important}.login .card.login-card{gap:10px}}
+.login-main .err:empty{display:none}
+@media (max-width:819px){
+  .login-side{padding-right:96px}
+  .login-side .brand{flex-direction:row;text-align:left;justify-content:flex-start;gap:10px}
+  .login-side .brand img{width:76px!important}
+  .login-side .brand .t1{font-size:13px}.login-side .brand .t2{font-size:19px}
+}
+@media (max-width:819px){.login{padding:10px}.login .card.login-card{padding:14px 16px;gap:12px}.login-main{gap:10px}}
+.login{box-sizing:border-box;min-height:100vh;min-height:100dvh}
+body:has(.login){margin:0}
