@@ -365,7 +365,7 @@ function mapSVG({ busy = new Set(), sel = null, interactive = true } = {}) {
   g += offSp(x0 + LEFT_N * (sw + sg), ay - sh - 2);
   const by = ay + ah + sh + 16;
   g += `<rect x="${x0}" y="${by}" width="${cw}" height="72" rx="10" class="m-bld"/><text x="${x0 + cw / 2}" y="${by + 44}" class="m-bl" text-anchor="middle">Bloc A1b</text></g></g>`;
-  return `<svg class="map" viewBox="0 0 ${H} ${W}" role="group" aria-label="Harta parcării pentru vizitatori"><g transform="translate(0 ${W}) rotate(-90)">${g}</g></svg>`;
+  return `<svg class="map" viewBox="0 0 ${H} ${W}" role="group" aria-label="Harta parcării pentru vizitatori"><defs><pattern id="m-hatch" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" class="m-hatch-l"/></pattern></defs><g transform="translate(0 ${W}) rotate(-90)">${g}</g></svg>`;
 }
 
 async function pageParking() {
