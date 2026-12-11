@@ -2,7 +2,7 @@
 // Date și login: Supabase. Cheia de mai jos e cheia PUBLICĂ (sigură în browser);
 // accesul la date e controlat în baza de date prin Row Level Security.
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
-import { startI18n, setLang, isEN } from './i18n.js?v=4';
+import { startI18n, setLang, isEN } from './i18n.js?v=5';
 
 // buton RO / EN (limba se ține minte în browser)
 const langBtn = () => `<div class="langbtn" role="group" aria-label="Limba / Language" data-notr>${ic('globe')}<button type="button" data-act="setlang" data-l="ro" aria-pressed="${!isEN()}">RO</button><button type="button" data-act="setlang" data-l="en" aria-pressed="${isEN()}">EN</button></div>`;
@@ -424,6 +424,7 @@ async function pageParking() {
   <div class="pk-row">
   <div class="card pkhero">
     <div class="pkcount"><span class="n">${free}<span class="of">/${SPOTS_N}</span></span><span class="l">${free === 1 ? 'loc liber acum' : 'locuri libere acum'}</span></div>
+    <p class="pk-note">Vizitatorul poate parca pe orice loc liber marcat cu verde pe hartă. Locurile nu sunt dedicate.</p>
     ${can ? `<button class="btn big pkbtn" type="button" data-act="pk-new">${ic('parking')} Rezervă loc de parcare</button>` : '<p class="err">Nu ai nicio unitate legată de cont, deci nu poți rezerva încă.</p>'}
   </div>
   ${can ? await visitorLinkCard() : ''}</div>
