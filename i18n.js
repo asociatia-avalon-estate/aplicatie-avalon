@@ -1,6 +1,12 @@
 // Traducerea în engleză a interfeței (doar textele aplicației; ce scriu oamenii rămâne cum e scris).
 // Cheile sunt textele românești, cu cifrele înlocuite de # (ex. „Poți rezerva maximum # zile.”).
 const EN = {
+"Varianta în engleză (se traduce automat pe măsură ce scrii; o poți corecta)": "English version (translated automatically as you type; you can correct it)",
+"Tradu din nou": "Translate again",
+"Titlu în engleză": "Title in English",
+"Mesaj în engleză": "Message in English",
+"Se traduce…": "Translating…",
+"Traducerea nu a mers acum. Poți scrie varianta în engleză de mână sau încerca din nou.": "Translation didn't work just now. You can write the English version by hand or try again.",
 "# locuri (V#–V#), între blocurile A#a și A#b. Atinge un loc pe hartă ca să rezervi. Și locurile ocupate acum se pot rezerva pentru mai târziu.": "# spots (V#–V#), between blocks A#a and A#b. Tap a spot on the map to book. Spots taken now can also be booked for later.",
 "# ore": "# h",
 "# oră": "# hour",
