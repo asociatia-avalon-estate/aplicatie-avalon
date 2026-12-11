@@ -455,3 +455,6 @@ table.users .ucell{max-width:190px}
 .inst-ico{display:inline-flex;vertical-align:-4px}
 .inst-ico svg{width:20px;height:20px;fill:none;stroke:#007aff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .inst-mine{outline:2px solid var(--accent);outline-offset:-2px}
+.login-install{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 14px;border:1px dashed var(--accent);border-radius:12px;color:var(--accent);text-decoration:none;font-weight:600}
+.login-install .ico{width:20px;height:20px}
+.inst-public .card{max-width:860px;width:100%}
