@@ -465,18 +465,21 @@ table.users .ucell{max-width:190px}
 .login-side .brand img{width:120px!important}
 .login-side .brand .t1{font-size:15px}.login-side .brand .t2{font-size:20px}
 .login-main{display:flex;flex-direction:column;gap:12px}
-.login-main h2{margin:0;font-size:26px}
+.login-main h2{margin:0;font-size:22px}
 .login-main form.stack{gap:10px}
 .login-main .f input{padding:7px 10px;font-size:16px}
 .login-main .linkbtn{padding:0}
 .login-main .login-or{margin:-2px 0}
 .login-help{margin:0;text-align:center;font-size:13px}
-/* butoanele de instalare: contur, în culorile aplicației */
+/* butoanele de instalare: verde plin, iconițe albe (iconițe generice de telefon, nu logo-uri de mărci) */
 .inst-badges{display:flex;flex-direction:column;align-items:center;gap:6px;padding-top:12px;border-top:1px solid var(--line)}
 .inst-row{display:flex;gap:8px;justify-content:center;width:100%}
-.inst-badge{flex:1 1 0;max-width:150px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:6px 12px;border-radius:99px;background:#fff;color:var(--accent);border:1.5px solid var(--accent);text-decoration:none;cursor:pointer;font:inherit;font-size:15px}
-.inst-badge .ico{width:18px;height:18px}
-.inst-badge:hover{background:var(--accent-soft)}
+.inst-badge{flex:1 1 0;max-width:170px;display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:11px;background:var(--accent);color:#fff;border:0;text-decoration:none;cursor:pointer;font:inherit;text-align:left}
+.inst-badge .ico{width:24px;height:24px;stroke:#fff}
+.inst-badge span{display:flex;flex-direction:column;line-height:1.1}
+.inst-badge small{font-size:11px;opacity:.85}
+.inst-badge b{font-size:17px}
+.inst-badge:hover{filter:brightness(1.1)}
 @media (min-width:820px){
   .login .card.login-card{width:min(860px,100%);grid-template-columns:1fr 1.15fr;grid-template-areas:"side main" "inst main";column-gap:36px;padding:28px 32px}
   .login-side{grid-area:side;display:flex;align-items:center;justify-content:center;background:var(--accent-soft);border-radius:16px;padding:24px}
