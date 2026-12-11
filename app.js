@@ -399,13 +399,15 @@ async function pageParking() {
   const nBusy = Math.min(active.length, SPOTS_N), free = SPOTS_N - nBusy;
   const busy = busyPick(nBusy, active.map(o => o.starts_at + o.spot_code).sort().join('|'));
   const can = S.units.length > 0;
-  return `<div class="head"><h1>Parcare vizitatori</h1><a class="btn quiet" href="#istoric">Rezervările mele</a></div>
+  // pe calculator: în stânga numărul de locuri + butonul + linkul, în dreapta harta (totul încape pe ecran)
+  return `<div class="head pk-head"><h1>Parcare vizitatori</h1><a class="btn quiet" href="#istoric">Rezervările mele</a></div>
+  <div class="pk-layout"><div class="pk-side">
   <div class="card pkhero">
     <div class="pkcount"><span class="n">${free}<span class="of">/${SPOTS_N}</span></span><span class="l">${free === 1 ? 'loc liber acum' : 'locuri libere acum'}</span></div>
     ${can ? `<button class="btn big pkbtn" type="button" data-act="pk-new">${ic('parking')} Rezervă loc de parcare</button>` : '<p class="err">Nu ai nicio unitate legată de cont, deci nu poți rezerva încă.</p>'}
   </div>
-  <div class="card"><div class="mapscroll">${mapSVG({ busy, interactive: false })}</div></div>
-  ${can ? await visitorLinkCard() : ''}`;
+  ${can ? await visitorLinkCard() : ''}</div>
+  <div class="card pk-map"><div class="mapscroll">${mapSVG({ busy, interactive: false })}</div></div></div>`;
 }
 
 /* link pentru vizitatori: vizitatorul își face singur rezervarea, fără cont */
