@@ -141,7 +141,7 @@ function menu() {
   if (a === 'handyman' || a === 'facility') return [['tichete', 'Tichete', 'ticket']];
   // fără „Acasă”: adminul pornește din Tichete, utilizatorul din Parcare
   if (isAdmin()) return [['tichete', 'Tichete', 'ticket'], ['utilizatori', 'Utilizatori', 'users'], ['raport', 'Raport parcări', 'chart'], ['rezervari', 'Rezervări parcare', 'history'], ['anunturi', 'Anunțuri', 'mega'], ['documente', 'Documente', 'doc'], ['contacte', 'Contacte', 'contacts'], ['profil', 'Contul meu', 'user']];
-  const m = [['parcare', 'Parcare vizitatori', 'parking'], ['istoric', 'Rezervările mele', 'history'], ['vehicule', 'Vehiculele mele', 'car']];
+  const m = [['parcare', 'Parcare vizitatori', 'parking'], ['vehicule', 'Vehiculele mele', 'car']];
   // chiriașul (doar chiriaș în toate unitățile) nu vede „Unitățile mele” și „Documente”
   if ((S.units.length || S.anexe?.length) && !isTenantOnly()) m.push(['unitati', 'Unitățile mele', 'users']);
   m.push(['tichete', 'Tichete', 'ticket'], ['anunturi', 'Anunțuri', 'mega'], ...(isTenantOnly() ? [] : [['documente', 'Documente', 'doc']]), ['contacte', 'Contacte', 'contacts'], ['profil', 'Contul meu', 'user']);
@@ -402,15 +402,16 @@ async function pageParking() {
   const nBusy = Math.min(active.length, SPOTS_N), free = SPOTS_N - nBusy;
   const busy = busyPick(nBusy, active.map(o => o.starts_at + o.spot_code).sort().join('|'));
   const can = S.units.length > 0;
-  // pe calculator: în stânga numărul de locuri + butonul + linkul, în dreapta harta (totul încape pe ecran)
-  return `<div class="head pk-head"><h1>Parcare vizitatori</h1><a class="btn quiet" href="#istoric">Rezervările mele</a></div>
-  <div class="pk-layout"><div class="pk-side">
+  // sus harta, dedesubt locurile libere + butonul și linkul pentru vizitatori, apoi rezervările mele (nu mai e pagină separată)
+  return `<div class="head pk-head"><h1>Parcare vizitatori</h1></div>
+  <div class="card pk-map"><div class="mapscroll">${mapSVG({ busy, interactive: false })}</div></div>
+  <div class="pk-row">
   <div class="card pkhero">
     <div class="pkcount"><span class="n">${free}<span class="of">/${SPOTS_N}</span></span><span class="l">${free === 1 ? 'loc liber acum' : 'locuri libere acum'}</span></div>
     ${can ? `<button class="btn big pkbtn" type="button" data-act="pk-new">${ic('parking')} Rezervă loc de parcare</button>` : '<p class="err">Nu ai nicio unitate legată de cont, deci nu poți rezerva încă.</p>'}
   </div>
   ${can ? await visitorLinkCard() : ''}</div>
-  <div class="card pk-map"><div class="mapscroll">${mapSVG({ busy, interactive: false })}</div></div></div>`;
+  ${can ? await pageHistory(true) : ''}`;
 }
 
 /* link pentru vizitatori: vizitatorul își face singur rezervarea, fără cont */
@@ -555,11 +556,11 @@ async function onPkSubmit(e) {
   if (error) { err.textContent = errMsg(error); return; }
   S.pk = null; S.cache.myPlates = null; document.getElementById('pk-wrap')?.remove();
   toast(`Rezervare făcută pentru ${plate}. Vizitatorul poate parca pe orice loc liber de vizitatori.`);
-  location.hash = '#istoric'; if (S.route === 'istoric') render();
+  if (S.route === 'parcare') render(); else location.hash = '#parcare';
 }
 
 /* istoric rezervări */
-async function pageHistory() {
+async function pageHistory(embed = false) {
   const t = await tarif();
   const codes = S.units.map(u => u.code);
   if (!codes.length) return '<div class="head"><h1>Rezervările mele</h1></div><p class="muted">Nu ai nicio unitate legată.</p>';
@@ -583,7 +584,7 @@ async function pageHistory() {
   const tot = (l, label, est) => { const h = l.reduce((a, r) => a + H(r), 0), c = l.reduce((a, r) => a + cost(r), 0); return `<div class="tot"><span><b>${label}</b> <span class="muted small">· ${l.length} ${l.length === 1 ? 'rezervare' : 'rezervări'}</span></span><span class="row" style="gap:16px"><span>${hTxt(h)}</span><b style="font-size:20px">${est ? '≈ ' : ''}${lei(c)}</b></span></div>`; };
   const LUNI = ['ianuarie', 'februarie', 'martie', 'aprilie', 'mai', 'iunie', 'iulie', 'august', 'septembrie', 'octombrie', 'noiembrie', 'decembrie'];
   const byMonth = {}; past.forEach(r => { const d = new Date(r.starts_at), k = `${LUNI[d.getMonth()]} ${d.getFullYear()}`; (byMonth[k] ||= []).push(r); });
-  return `<div class="head"><div class="stack" style="gap:4px"><h1>Rezervările mele</h1><p class="muted">Rezervările viitoare și cele trecute, cu orele și costul (${t.lei_pe_ora ?? 5} lei/oră ${TVA_TXT}, maximum ${(t.lei_pe_ora ?? 5) * (t.ore_plafon ?? 10)} lei pentru fiecare 24 de ore). Se taxează orele reale de la barieră, de la intrare până la ieșire; până intră mașina se arată orele rezervate. Dacă vizitatorul nu vine, nu se plătește nimic. Suma apare pe întreținere.</p></div><a class="btn" href="#parcare">${ic('plus')} Rezervare nouă</a></div>
+  return `${embed ? '<div class="stack pk-hist" style="gap:4px"><h2>Rezervările mele</h2><p class="muted small">' : '<div class="head"><div class="stack" style="gap:4px"><h1>Rezervările mele</h1><p class="muted">'}Rezervările viitoare și cele trecute, cu orele și costul (${t.lei_pe_ora ?? 5} lei/oră ${TVA_TXT}, maximum ${(t.lei_pe_ora ?? 5) * (t.ore_plafon ?? 10)} lei pentru fiecare 24 de ore). Se taxează orele reale de la barieră, de la intrare până la ieșire; până intră mașina se arată orele rezervate. Dacă vizitatorul nu vine, nu se plătește nimic. Suma apare pe întreținere.</p></div>${embed ? '' : `<a class="btn" href="#parcare">${ic('plus')} Rezervare nouă</a></div>`}
   <div class="card stack"><h3>Urmează (${up.length})</h3><div class="list">${up.map(r => row(r, isAdmin())).join('') || '<p class="muted">Nicio rezervare viitoare.</p>'}</div>${up.length ? tot(up, 'Total estimat', true) : ''}</div>
   <div class="card stack"><h3>Trecute (${past.length})</h3>${Object.keys(byMonth).length ? Object.entries(byMonth).map(([m, l]) => `<h4 class="muted" style="margin:6px 0 0;text-transform:capitalize">${m}</h4><div class="list">${l.map(r => row(r, false)).join('')}</div>${tot(l, 'Total ' + m, false)}`).join('') : '<p class="muted">Încă nimic.</p>'}</div>`;
 }
@@ -1685,6 +1686,7 @@ async function render() {
   let fn = pages[S.route] || pageHome;
   if (S.route === 'paza' && !isGuard()) fn = pageHome;
   if (isAdmin() && ['unitati', 'vehicule', 'istoric', 'paza', 'parcare'].includes(S.route)) { location.replace('#tichete'); return; }
+  if (S.route === 'istoric') { location.replace('#parcare'); return; } // rezervările mele sunt acum pe pagina Parcare vizitatori
   if (isTenantOnly() && ['unitati', 'documente'].includes(S.route)) { location.replace('#parcare'); return; }
   if (!isStaff() && (S.route === 'acasa' || !pages[S.route])) { location.replace('#' + menu()[0][0]); return; }
   if (isStaff()) { const ok = menu().map(x => x[0]); if (!ok.includes(S.route)) { location.replace('#' + ok[0]); return; } }
