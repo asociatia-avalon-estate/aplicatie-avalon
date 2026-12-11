@@ -363,7 +363,7 @@ function mapSVG({ busy = new Set(), sel = null, interactive = true } = {}) {
   const P = sw + sg, SLOT0 = 2; // locurile de vizitatori ocupă rândurile 2–9 (lipite de alee)
   let g = '';
   const RX = 155, RY = 70, JY = 200;
-  g += `<rect x="0" y="0" width="${WV}" height="22" class="m-street"/><text x="${x0}" y="16" class="m-cap">Stradă</text>`;
+  g += `<rect x="0" y="0" width="${WV}" height="22" class="m-street"/>`;
   g += `<g transform="translate(0 ${DX})">`;
   g += `<path class="m-roadline" style="stroke-width:${AW}px" d="M${RX} ${-DX} V${RY} L${CX} ${JY} V${HE}"/>`;
   g += `<path class="m-lane" d="M${RX} 46 V${RY} L${CX} ${JY} V${HE - 6}"/>`;
