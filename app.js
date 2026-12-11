@@ -118,13 +118,11 @@ function menu() {
   if (a === 'paza') return [['paza', 'Vizitatori azi', 'gate'], ['tichete', 'Tichete', 'ticket'], ['contacte', 'Contacte', 'contacts'], ['profil', 'Contul meu', 'user']];
   if (a === 'contabilitate') return [['tichete', 'Tichete', 'ticket'], ['raport', 'Raport parcări', 'chart'], ['contacte', 'Contacte', 'contacts'], ['profil', 'Contul meu', 'user']];
   if (a === 'handyman' || a === 'facility') return [['tichete', 'Tichete', 'ticket'], ['contacte', 'Contacte', 'contacts'], ['profil', 'Contul meu', 'user']];
-  // fără „Acasă” pentru utilizator și admin: adminul pornește din Tichete, utilizatorul din Parcare
-  const m = isAdmin() ? [['tichete', 'Tichete', 'ticket'], ['anunturi', 'Anunțuri', 'mega'], ['utilizatori', 'Utilizatori', 'users']] : [['anunturi', 'Anunțuri', 'mega'], ['tichete', 'Tichete', 'ticket']];
-  if (isAdmin()) m.push(['raport', 'Raport parcări', 'chart'], ['rezervari', 'Rezervări parcare', 'history']);
-  if (!isAdmin()) m.unshift(['parcare', 'Parcare vizitatori', 'parking']);
-  if (!isAdmin()) m.push(['istoric', 'Rezervările mele', 'history'], ['vehicule', 'Vehiculele mele', 'car']);
-  if (!isAdmin() && (S.units.length || S.anexe?.length)) m.push(['unitati', 'Unitățile mele', 'users']);
-  m.push(['documente', 'Documente', 'doc'], ['contacte', 'Contacte', 'contacts'], ['profil', 'Contul meu', 'user']);
+  // fără „Acasă”: adminul pornește din Tichete, utilizatorul din Parcare
+  if (isAdmin()) return [['tichete', 'Tichete', 'ticket'], ['utilizatori', 'Utilizatori', 'users'], ['raport', 'Raport parcări', 'chart'], ['rezervari', 'Rezervări parcare', 'history'], ['anunturi', 'Anunțuri', 'mega'], ['documente', 'Documente', 'doc'], ['contacte', 'Contacte', 'contacts'], ['profil', 'Contul meu', 'user']];
+  const m = [['parcare', 'Parcare vizitatori', 'parking'], ['istoric', 'Rezervările mele', 'history'], ['vehicule', 'Vehiculele mele', 'car']];
+  if (S.units.length || S.anexe?.length) m.push(['unitati', 'Unitățile mele', 'users']);
+  m.push(['tichete', 'Tichete', 'ticket'], ['anunturi', 'Anunțuri', 'mega'], ['documente', 'Documente', 'doc'], ['contacte', 'Contacte', 'contacts'], ['profil', 'Contul meu', 'user']);
   return m;
 }
 function parseHash() {
