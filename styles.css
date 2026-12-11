@@ -458,3 +458,12 @@ table.users .ucell{max-width:190px}
 .login-install{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 14px;border:1px dashed var(--accent);border-radius:12px;color:var(--accent);text-decoration:none;font-weight:600}
 .login-install .ico{width:20px;height:20px}
 .inst-public .card{max-width:860px;width:100%}
+/* butoane de instalare pe ecranul de intrare (în culorile aplicației) */
+.inst-badges{display:flex;flex-direction:column;align-items:center;gap:8px}
+.inst-row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;width:100%}
+.inst-badge{flex:1 1 0;min-width:140px;max-width:190px;display:flex;align-items:center;gap:10px;padding:8px 14px;border-radius:12px;background:var(--accent);color:#fff;border:0;text-decoration:none;cursor:pointer;font:inherit;text-align:left}
+.inst-badge .ico{width:26px;height:26px;flex:none;stroke:#fff}
+.inst-badge span{display:flex;flex-direction:column;line-height:1.1}
+.inst-badge small{font-size:12px;opacity:.85}
+.inst-badge b{font-size:19px;letter-spacing:.2px}
+.inst-badge:hover{filter:brightness(1.08)}
