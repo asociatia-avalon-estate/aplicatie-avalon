@@ -475,6 +475,7 @@ async function pagePublic(token) {
     <button class="btn" type="submit" ${S.busy ? 'disabled' : ''}>${S.busy ? 'Se rezervă…' : 'Rezervă'}</button>
     <p class="muted small">Datele tale sunt folosite doar pentru accesul în parcare.</p></form>`);
 }
+const tooFar = s => s.getTime() > Date.now() + 30 * 86400000; // rezervări cu cel mult 30 de zile înainte
 async function onPubSubmit(e) {
   e.preventDefault();
   const v = id => document.getElementById(id).value.trim(), err = document.getElementById('pb-err'); err.textContent = '';
@@ -483,6 +484,7 @@ async function onPubSubmit(e) {
   if (v('pb-phone').replace(/\D/g, '').length < 9) { err.textContent = 'Scrie numărul de telefon, de exemplu 0722 123 456.'; return; }
   if (inPast(s)) { err.textContent = 'Ora sosirii a trecut. Alege ora de acum sau mai târziu.'; return; }
   if (!(s < en)) { err.textContent = 'Plecarea trebuie să fie după sosire.'; return; }
+  if (tooFar(s)) { err.textContent = 'Poți rezerva cu cel mult 30 de zile înainte.'; return; }
   if (en - s > 7 * 86400000) { err.textContent = 'Poți rezerva maximum 7 zile.'; return; }
   S.busy = true;
   const { data, error } = await sb.rpc('visitor_book', { p_token: S.param, p_plate: plate, p_name: v('pb-name'), p_phone: v('pb-phone'), p_starts: s.toISOString(), p_ends: en.toISOString() });
@@ -503,19 +505,21 @@ function nextFree(spot, start, durMs) {
 }
 function openPk() {
   const s = nowMin(), e = new Date(s.getTime() + 3 * 3600000);
-  const multi = dateInput(e) !== dateInput(s); // seara târziu: intervalul trece de miezul nopții
-  S.pk = { mode: multi ? 'zile' : 'ore', date: dateInput(s), from: hhmm(s), endDate: dateInput(e), to: hhmm(e), plate: '', guest: '', unit: S.units[0]?.code };
+  // implicit „Câteva ore”; dacă ora de plecare e mai mică decât cea de sosire, înseamnă a doua zi
+  S.pk = { mode: 'ore', date: dateInput(s), from: hhmm(s), endDate: dateInput(e), to: hhmm(e), plate: '', guest: '', unit: S.units[0]?.code };
   showPk();
 }
 const freeSpotsIn = (s, e) => ALL_SPOTS.filter(sp => !(S.cache.occ || []).some(o => o.spot_code === sp && clashes(o, s, e)));
 function pkRange() {
   const p = S.pk, s = new Date(`${p.date}T${p.from || '00:00'}`), e = new Date(`${p.mode === 'zile' ? (p.endDate || p.date) : p.date}T${p.to || '00:00'}`);
+  if (p.mode !== 'zile' && p.from && p.to && e <= s) e.setDate(e.getDate() + 1); // peste miezul nopții, în aceeași rezervare de câteva ore
   return { s, e };
 }
 function pkStatusHTML() {
   const p = S.pk, { s, e } = pkRange();
   if (!(p.from && p.to) || !(s < e)) return '<p class="err">Plecarea trebuie să fie după sosire.</p>';
   if (e - s > 7 * 86400000) return '<p class="err">Poți rezerva maximum 7 zile.</p>';
+  if (tooFar(s)) return '<p class="err">Poți rezerva cu cel mult 30 de zile înainte.</p>';
   if (e <= new Date()) return '<p class="err">Intervalul ales e deja în trecut.</p>';
   if (inPast(s)) return '<p class="err">Ora sosirii a trecut. Alege ora de acum sau mai târziu.</p>';
   if (!freeSpotsIn(s, e).length) return '<div class="note" style="background:var(--bad-soft)"><span><b style="color:var(--bad)">Toate locurile sunt rezervate</b> în intervalul ales. Alege altă oră.</span></div>';
@@ -564,6 +568,7 @@ async function onPkSubmit(e) {
   err.textContent = '';
   if (inPast(s)) { err.textContent = 'Ora sosirii a trecut. Alege ora de acum sau mai târziu.'; return; }
   if (!(s < en)) { err.textContent = 'Plecarea trebuie să fie după sosire.'; return; }
+  if (tooFar(s)) { err.textContent = 'Poți rezerva cu cel mult 30 de zile înainte.'; return; }
   if (plate.length < 4) { err.textContent = 'Alege sau scrie numărul mașinii.'; return; }
   // nu există locuri dedicate: se ia primul loc de vizitatori liber în intervalul ales
   const spot = freeSpotsIn(s, en)[0];
@@ -1791,9 +1796,9 @@ document.addEventListener('click', async e => {
   if (a === 'pk-new') { openPk(); return; }
   if (a === 'pk-close') { S.pk = null; document.getElementById('pk-wrap')?.remove(); return; }
   if (a === 'pk-mode') { readPk(); S.pk.mode = b.dataset.m; if (S.pk.mode === 'zile' && S.pk.endDate === S.pk.date) { const d = new Date(S.pk.date + 'T00:00'); d.setDate(d.getDate() + 1); S.pk.endDate = dateInput(d); } showPk(); return; }
-  if (a === 'pk-dur') { readPk(); const st = new Date(`${S.pk.date}T${S.pk.from}`), en = new Date(st.getTime() + (+b.dataset.h) * 3600000); if (dateInput(en) !== S.pk.date) { S.pk.mode = 'zile'; S.pk.endDate = dateInput(en); } S.pk.to = hhmm(en); showPk(); return; }
+  if (a === 'pk-dur') { readPk(); const st = new Date(`${S.pk.date}T${S.pk.from}`), en = new Date(st.getTime() + (+b.dataset.h) * 3600000); S.pk.endDate = dateInput(en); S.pk.to = hhmm(en); showPk(); return; }
   if (a === 'pk-plate') { readPk(); S.pk.plate = b.dataset.p; showPk(); return; }
-  if (a === 'pk-next') { readPk(); const { s: s0, e: e0 } = pkRange(), dur = e0 - s0, ns = new Date(b.dataset.k), ne = new Date(ns.getTime() + dur); S.pk.date = dateInput(ns); S.pk.from = hhmm(ns); S.pk.endDate = dateInput(ne); S.pk.to = hhmm(ne); if (S.pk.endDate !== S.pk.date) S.pk.mode = 'zile'; showPk(); return; }
+  if (a === 'pk-next') { readPk(); const { s: s0, e: e0 } = pkRange(), dur = e0 - s0, ns = new Date(b.dataset.k), ne = new Date(ns.getTime() + dur); S.pk.date = dateInput(ns); S.pk.from = hhmm(ns); S.pk.endDate = dateInput(ne); S.pk.to = hhmm(ne); if (S.pk.endDate !== S.pk.date && dur >= 86400000) S.pk.mode = 'zile'; showPk(); return; }
   if (a === 'veh-del') {
     if (!await askConfirm({ title: 'Ștergi mașina?', html: `<div>${plateHTML(b.dataset.p || '')}</div><p>Numărul se scoate și din barieră, deci mașina nu va mai putea intra în complex. O poți adăuga din nou oricând.</p>`, ok: 'Șterge mașina', danger: true })) return;
     const { error } = await sb.from('vehicles').delete().eq('id', b.dataset.id);
