@@ -380,11 +380,15 @@ function mapSVG({ busy = new Set(), sel = null, interactive = true } = {}) {
   const sign = y => `<g class="m-sign" role="img" aria-label="Limită de viteză 10 km/h"><circle cx="${CX}" cy="${y}" r="12"/><text x="${CX}" y="${y}" dominant-baseline="central" text-anchor="middle" transform="rotate(90 ${CX} ${y})">10</text></g>`;
   g += sign(285) + sign(572) + sign(850);
   g += `<text class="m-lbl" transform="translate(${AX + 10} 415) rotate(90)" text-anchor="middle">Aleea principală</text>`;
+  // drumuri înguste spre grupurile de locuri (aceeași culoare ca aleea dintre locurile de vizitatori)
+  const RW = 22, S = 34; // S = cât s-a îngustat zona dintre Pază și Bloc A1a
+  const road = y => `<rect x="${x0}" y="${y}" width="${AX - x0 + 2}" height="${RW}" class="m-aisle"/>`;
+  g += road(196);
   g += `<g transform="translate(0 ${TOPY - 40})">`;
   const offSp = (x, y) => `<g class="sp off" role="img" aria-label="Loc care nu se rezervă"><rect x="${x}" y="${y}" width="${sw}" height="${sh}" rx="6"/></g>`;
   const offRow = (y, n) => { let r = ''; for (let i = 0; i < n; i++) r += offSp(x0 + i * (sw + sg), y); return r; };
   g += offRow(94, 4);
-  g += `<g transform="translate(0 38)">`;
+  g += `<g transform="translate(0 ${38 - S})">`;
   g += offRow(170, 6);
   g += `<rect x="${x0}" y="232" width="${cw}" height="72" rx="10" class="m-bld"/><text x="${x0 + cw / 2}" y="276" class="m-bl" text-anchor="middle">Bloc A1a</text>`;
   const ay = sh + 336, ah = 34;
@@ -402,9 +406,11 @@ function mapSVG({ busy = new Set(), sel = null, interactive = true } = {}) {
   // extinderea spre Bloc A1c: coloane de locuri care nu se folosesc (gri) + blocul
   const col = (y, slots) => slots.map(i => `<g class="sp off" role="img" aria-label="Loc care nu se rezervă"><rect x="${x0 + i * P}" y="${y}" width="${sw}" height="${sh}" rx="6"/></g>`).join('');
   const R = (a, b) => Array.from({ length: b - a + 1 }, (_, k) => a + k);
-  g += col(656, R(1, 9)) + col(716, R(2, 9)); // 9 locuri; 8 locuri cu ultimul de jos liber
-  g += `<rect x="${x0}" y="780" width="${cw}" height="72" rx="10" class="m-bld"/><text x="${x0 + cw / 2}" y="824" class="m-bl" text-anchor="middle">Bloc A1c</text>`;
-  g += col(866, R(0, 9)) + col(930, [0, 1, ...R(4, 9)]); // 10 locuri; 2 jos, pauză, 6 sus
+  g += `<g transform="translate(0 ${-S})">`;
+  g += col(656, R(1, 9)) + road(710) + col(736, R(2, 9)); // 9 locuri; drum; 8 locuri cu ultimul de jos liber
+  g += `<rect x="${x0}" y="800" width="${cw}" height="72" rx="10" class="m-bld"/><text x="${x0 + cw / 2}" y="844" class="m-bl" text-anchor="middle">Bloc A1c</text>`;
+  g += col(886, R(0, 9)) + road(940) + col(966, [0, 1, ...R(4, 9)]); // 10 locuri; drum; 2 jos, pauză, 6 sus
+  g += `</g>`;
   g += `</g>`;
   return `<svg class="map" viewBox="0 0 ${HE + DX} ${WV}" role="group" aria-label="Harta parcării pentru vizitatori"><defs><pattern id="m-hatch" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" class="m-hatch-l"/></pattern></defs><g transform="translate(0 ${WV}) rotate(-90)">${g}</g></svg>`;
 }
