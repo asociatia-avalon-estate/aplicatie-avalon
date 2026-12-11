@@ -2,7 +2,7 @@
 // Date și login: Supabase. Cheia de mai jos e cheia PUBLICĂ (sigură în browser);
 // accesul la date e controlat în baza de date prin Row Level Security.
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
-import { startI18n, setLang, isEN } from './i18n.js?v=3';
+import { startI18n, setLang, isEN } from './i18n.js?v=4';
 
 // buton RO / EN (limba se ține minte în browser)
 const langBtn = () => `<div class="langbtn" role="group" aria-label="Limba / Language" data-notr>${ic('globe')}<button type="button" data-act="setlang" data-l="ro" aria-pressed="${!isEN()}">RO</button><button type="button" data-act="setlang" data-l="en" aria-pressed="${isEN()}">EN</button></div>`;
@@ -339,7 +339,8 @@ const clashes = (o, s, e) => new Date(o.starts_at).getTime() < e.getTime() && s.
 // ore taxate: din momentul intrării la barieră până la ieșire (sau acum, dacă e încă în parcare); fără intrare → orele rezervate (estimare) sau 0 dacă n-a venit
 function resHours(r, now = new Date()) {
   if (r.entered_at) return { h: Math.max(0, (new Date(r.exited_at || now) - new Date(r.entered_at)) / 3600000), real: true };
-  if (new Date(r.ends_at) <= now && ['trimis', 'sters'].includes(r.metrici_state)) return { h: 0, real: true, noShow: true };
+  // vizitatorul n-a venit: rezervarea nu se poate anula, deci se plătesc orele rezervate
+  if (new Date(r.ends_at) <= now && ['trimis', 'sters'].includes(r.metrici_state)) return { h: (new Date(r.ends_at) - new Date(r.starts_at)) / 3600000, real: true, noShow: true };
   return { h: (new Date(r.ends_at) - new Date(r.starts_at)) / 3600000, real: false };
 }
 
@@ -570,7 +571,7 @@ async function pageHistory(embed = false) {
   const cost = r => costParcare(H(r), t);
   const gate = r => { const x = resHours(r, now);
     if (r.metrici_state === 'nu_e_cazul' && !r.entered_at) return '';
-    if (x.noShow) return ' · <b>nu a venit</b> (0 lei)';
+    if (x.noShow) return ' · <b>nu a venit</b> (se plătesc orele rezervate)';
     if (r.entered_at && !r.exited_at) return ` · <b style="color:var(--ok)">în parcare acum</b> (intrat ${hhmm(r.entered_at)})`;
     if (r.entered_at) return ` · intrat ${hhmm(r.entered_at)}, ieșit ${dateInput(new Date(r.entered_at)) === dateInput(new Date(r.exited_at)) ? hhmm(r.exited_at) : fmtDT(r.exited_at)}`;
     if (r.metrici_state === 'trimis') return ' · numărul e în barieră';
@@ -579,12 +580,12 @@ async function pageHistory(embed = false) {
     return ''; };
   const up = data.filter(r => new Date(r.ends_at) > now).reverse(), past = data.filter(r => new Date(r.ends_at) <= now);
   const row = (r, canCancel) => `<div class="item"><span class="grow stack" style="gap:2px"><span>${fmtDT(r.starts_at)} → ${dateInput(new Date(r.starts_at)) === dateInput(new Date(r.ends_at)) ? hhmm(r.ends_at) : fmtDT(r.ends_at)}</span><span class="muted small">${esc(r.guest_name || 'Vizitator')}${r.source === 'link' ? ' · rezervat prin link' : ''} · ${esc(r.unit_code)}${gate(r)}</span></span>${plateHTML(r.plate)}
-    <span class="hcost"><span class="small muted">${resHours(r, now).real ? 'la barieră ' : 'rezervat '}${hTxt(H(r))}</span><b>${resHours(r, now).real && !(r.entered_at && !r.exited_at) ? '' : '≈ '}${lei(cost(r))}</b></span>
+    <span class="hcost"><span class="small muted">${resHours(r, now).real && !resHours(r, now).noShow ? 'la barieră ' : 'rezervat '}${hTxt(H(r))}</span><b>${resHours(r, now).real && !(r.entered_at && !r.exited_at) ? '' : '≈ '}${lei(cost(r))}</b></span>
     ${canCancel ? `<button class="btn quiet sm" data-act="res-cancel" data-id="${r.id}">Anulează</button>` : ''}</div>`;
   const tot = (l, label, est) => { const h = l.reduce((a, r) => a + H(r), 0), c = l.reduce((a, r) => a + cost(r), 0); return `<div class="tot"><span><b>${label}</b> <span class="muted small">· ${l.length} ${l.length === 1 ? 'rezervare' : 'rezervări'}</span></span><span class="row" style="gap:16px"><span>${hTxt(h)}</span><b style="font-size:20px">${est ? '≈ ' : ''}${lei(c)}</b></span></div>`; };
   const LUNI = ['ianuarie', 'februarie', 'martie', 'aprilie', 'mai', 'iunie', 'iulie', 'august', 'septembrie', 'octombrie', 'noiembrie', 'decembrie'];
   const byMonth = {}; past.forEach(r => { const d = new Date(r.starts_at), k = `${LUNI[d.getMonth()]} ${d.getFullYear()}`; (byMonth[k] ||= []).push(r); });
-  return `${embed ? '<div class="stack pk-hist" style="gap:4px"><h2>Rezervările mele</h2><p class="muted small">' : '<div class="head"><div class="stack" style="gap:4px"><h1>Rezervările mele</h1><p class="muted">'}Rezervările viitoare și cele trecute, cu orele și costul (${t.lei_pe_ora ?? 5} lei/oră ${TVA_TXT}, maximum ${(t.lei_pe_ora ?? 5) * (t.ore_plafon ?? 10)} lei pentru fiecare 24 de ore). Se taxează orele reale de la barieră, de la intrare până la ieșire; până intră mașina se arată orele rezervate. Dacă vizitatorul nu vine, nu se plătește nimic. Suma apare pe întreținere.</p></div>${embed ? '' : `<a class="btn" href="#parcare">${ic('plus')} Rezervare nouă</a></div>`}
+  return `${embed ? '<div class="stack pk-hist" style="gap:4px"><h2>Rezervările mele</h2><p class="muted small">' : '<div class="head"><div class="stack" style="gap:4px"><h1>Rezervările mele</h1><p class="muted">'}Rezervările viitoare și cele trecute, cu orele și costul (${t.lei_pe_ora ?? 5} lei/oră ${TVA_TXT}, maximum ${(t.lei_pe_ora ?? 5) * (t.ore_plafon ?? 10)} lei pentru fiecare 24 de ore). Se taxează orele reale de la barieră, de la intrare până la ieșire; până intră mașina se arată orele rezervate. Dacă vizitatorul nu vine, se plătesc orele rezervate. Suma apare pe întreținere.</p></div>${embed ? '' : `<a class="btn" href="#parcare">${ic('plus')} Rezervare nouă</a></div>`}
   <div class="card stack"><h3>Urmează (${up.length})</h3><div class="list">${up.map(r => row(r, isAdmin())).join('') || '<p class="muted">Nicio rezervare viitoare.</p>'}</div>${up.length ? tot(up, 'Total estimat', true) : ''}</div>
   <div class="card stack"><h3>Trecute (${past.length})</h3>${Object.keys(byMonth).length ? Object.entries(byMonth).map(([m, l]) => `<h4 class="muted" style="margin:6px 0 0;text-transform:capitalize">${m}</h4><div class="list">${l.map(r => row(r, false)).join('')}</div>${tot(l, 'Total ' + m, false)}`).join('') : '<p class="muted">Încă nimic.</p>'}</div>`;
 }
@@ -1536,7 +1537,7 @@ async function pageReport() {
    <label class="f">Tarif (lei / oră, nu se aplică TVA)<input type="number" id="rep-rate" min="0" step="0.5" ${isAdmin() ? '' : 'readonly'} value="${t.lei_pe_ora ?? 5}"></label>
    <label class="f">Ore taxate maxim la 24 h<input type="number" id="rep-cap" min="1" max="24" step="1" ${isAdmin() ? '' : 'readonly'} value="${t.ore_plafon ?? 10}"></label>
    <div class="f"><span>&nbsp;</span>${isAdmin() ? '<button class="btn quiet" data-act="tarif-save">Salvează tariful</button>' : ''}</div></div>
-   <p class="muted small">Regula: fiecare oră începută, maximum ${(t.lei_pe_ora ?? 5) * (t.ore_plafon ?? 10)} lei pentru fiecare 24 de ore; după 24 h taxarea reîncepe. Vizitatorul care nu a venit: 0 lei.</p></div>
+   <p class="muted small">Regula: fiecare oră începută, maximum ${(t.lei_pe_ora ?? 5) * (t.ore_plafon ?? 10)} lei pentru fiecare 24 de ore; după 24 h taxarea reîncepe. Vizitatorul care nu a venit: se plătesc orele rezervate.</p></div>
   <div class="grid g3 stats">
    <div class="card stat"><span class="muted small">Vizite în ${LUNI[mm - 1]} ${y}</span><span class="n">${tot.v}</span></div>
    <div class="card stat"><span class="muted small">Ore în parcare (barieră)</span><span class="n">${fh(tot.h)}</span></div>
