@@ -1,6 +1,17 @@
 // Traducerea în engleză a interfeței (doar textele aplicației; ce scriu oamenii rămâne cum e scris).
 // Cheile sunt textele românești, cu cifrele înlocuite de # (ex. „Poți rezerva maximum # zile.”).
 const EN = {
+"Apartamentul, locurile de parcare și boxele tale. Poți adăuga sau scoate un chiriaș ori un membru de familie: cererea ajunge la administrație, iar până la aprobare o poți modifica sau anula.": "Your flat, parking spaces and storage units. You can add or remove a tenant or a family member: the request goes to the administration, and until it is approved you can change or cancel it.",
+"Scoatere în așteptare": "Removal pending",
+"Scoatere:": "Removal:",
+"Scoatere": "Removal",
+"Adăugare": "Addition",
+"Persoana a fost scoasă de pe unitate.": "The person was removed from the unit.",
+"Chiriași și membri de familie adăugați sau scoși de proprietari de pe unitățile lor. Dacă locatarul modifică o cerere, se actualizează aici, în aceeași cerere.": "Tenants and family members added or removed by owners on their units. If a resident changes a request, it is updated here, in the same request.",
+"Aprobă scoaterea": "Approve removal",
+"Scoatere aprobată. Persoana nu mai apare pe unitate.": "Removal approved. The person no longer appears on the unit.",
+"Cererea de scoatere a fost trimisă la administrație.": "The removal request was sent to the administration.",
+"Trimiți administrației cererea de a scoate persoana de pe # Persoana rămâne până la aprobare.": "Send the administration a request to remove this person from #? They stay until it is approved.",
 "Varianta în engleză (se traduce automat pe măsură ce scrii; o poți corecta)": "English version (translated automatically as you type; you can correct it)",
 "Tradu din nou": "Translate again",
 "Titlu în engleză": "Title in English",
