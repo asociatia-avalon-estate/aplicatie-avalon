@@ -623,6 +623,7 @@ const EN = {
 "Unitatea": "The unit",
 "Unitatea nu există. Alege din listă.": "The unit doesn't exist. Choose from the list.",
 "Unitatea ta nu are încă un loc de parcare în evidență. Dacă ai loc de parcare, scrie administrației.": "Your unit has no parking space on record yet. If you have one, write to the administration.",
+"Unitatea ta nu are încă un loc de parcare în evidență. Dacă ai loc de parcare, scrie administrației la": "Your unit has no parking space on record yet. If you have one, write to the administration at",
 "Urgent": "Urgent",
 "Urmează": "Upcoming",
 "Următoarea rezervare": "Next booking",
