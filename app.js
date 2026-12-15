@@ -598,6 +598,7 @@ async function pageHistory(embed = false) {
     if (x.noShow) return ' · <b>nu a venit</b> (se plătesc orele rezervate)';
     if (r.entered_at && !r.exited_at) return ` · <b style="color:var(--ok)">în parcare acum</b> (intrat ${hhmm(r.entered_at)})`;
     if (r.entered_at) return ` · intrat ${hhmm(r.entered_at)}, ieșit ${dateInput(new Date(r.entered_at)) === dateInput(new Date(r.exited_at)) ? hhmm(r.exited_at) : fmtDT(r.exited_at)}`;
+    if (r.barrier_read_at) return ` · citit la barieră ${hhmm(r.barrier_read_at)}, intrarea nu e confirmată`;
     if (r.metrici_state === 'trimis') return ' · numărul e în barieră';
     if (r.metrici_state === 'de_trimis') return ' · se trimite la barieră…';
     if (r.metrici_state === 'eroare') return ' · <span class="err">nu a ajuns la barieră, reîncercăm</span>';
@@ -1538,8 +1539,8 @@ async function pageGuard() {
     return `<article class="gcard ${s}"><div class="gspot">P</div><div class="grow stack" style="gap:6px;min-width:0">
      <div class="row" style="gap:10px">${plateHTML(r.plate)}<span class="chip ${GST[s][1]}">${GST[s][0]}</span>${s === 'depasit' ? `<span class="chip bad">+${Math.round((now - new Date(r.ends_at)) / 60000)} min</span>` : ''}</div>
      <div class="gline"><b>${timeTxt(r)}</b> · ${esc(r.unit_code)}</div><div class="small">Vizitator: ${esc(r.guest_name || '—')}${r.guest_phone ? ' · ' + telLink(r.guest_phone) : ''}</div>${host(r) ? `<div class="small muted">La: ${hostTxt(r)}</div>` : ''}
-     <div class="gmarks"><span><i>barieră</i> Intrare: <b>${r.entered_at ? hhmm(r.entered_at) : '—'}</b> · Ieșire: <b>${r.exited_at ? hhmm(r.exited_at) : '—'}</b></span>${gi || go ? `<span class="gnote"><i>pază</i> ${gi ? `intrare <b>${hhmm(gi.at)}</b>` : ''}${gi && go ? ' · ' : ''}${go ? `ieșire <b>${hhmm(go.at)}</b>` : ''} <span class="muted">(observație)</span> <button class="btn ghost sm gfix" data-act="g-fix" data-id="${r.id}">✎ Corectează</button></span>` : ''}</div></div>
-     <div class="gacts">${s === 'poate' ? `<button class="btn ghost" data-act="g-mark" data-k="in" data-id="${r.id}">Intrare manuală</button><span class="ghint">doar dacă bariera nu l-a recunoscut</span>` : ''}${s === 'inauntru' || s === 'depasit' ? `<button class="btn ghost" data-act="g-mark" data-k="out" data-id="${r.id}">Ieșire manuală</button><span class="ghint">doar dacă bariera nu a înregistrat ieșirea</span>` : ''}</div></article>`; };
+     <div class="gmarks"><span><i>barieră</i> Intrare: <b>${r.entered_at ? hhmm(r.entered_at) : r.barrier_read_at ? 'citit ' + hhmm(r.barrier_read_at) + ', neconfirmat' : '—'}</b> · Ieșire: <b>${r.exited_at ? hhmm(r.exited_at) : '—'}</b></span>${gi || go ? `<span class="gnote"><i>pază</i> ${gi ? `intrare <b>${hhmm(gi.at)}</b>` : ''}${gi && go ? ' · ' : ''}${go ? `ieșire <b>${hhmm(go.at)}</b>` : ''} <span class="muted">(observație)</span> <button class="btn ghost sm gfix" data-act="g-fix" data-id="${r.id}">✎ Corectează</button></span>` : ''}</div></div>
+     <div class="gacts">${s === 'poate' ? `<button class="btn" data-act="g-mark" data-k="in" data-id="${r.id}">A intrat</button><span class="ghint">${r.barrier_read_at ? `bariera a citit numărul la ${hhmm(r.barrier_read_at)}, dar nu s-a ridicat: apasă după ce îl lași să intre` : 'apasă doar dacă bariera nu l-a recunoscut și îl lași să intre'}</span>` : ''}${s === 'inauntru' || s === 'depasit' ? `<button class="btn ghost" data-act="g-mark" data-k="out" data-id="${r.id}">A ieșit</button><span class="ghint">doar dacă bariera nu a înregistrat ieșirea</span>` : ''}</div></article>`; };
   const grp = k => list.filter(r => k.includes(st(r)));
   const sec = (k, title) => { const g = grp(k); return g.length ? `<section class="stack" style="gap:8px"><h2 class="gh gh-${k[0]}">${title} <span class="muted">(${g.length})</span></h2><div class="glist">${g.map(card).join('')}</div></section>` : ''; };
   const inside = (data || []).filter(r => ['inauntru', 'depasit'].includes(st(r))).length;
@@ -1547,7 +1548,7 @@ async function pageGuard() {
   return `<div class="head"><div class="stack" style="gap:4px"><h1>Vizitatori azi</h1><p class="muted">${fmtDate(now)} · ora ${hhmm(now)} · ${inside} din ${SPOTS_N} locuri ocupate. Dacă bariera nu recunoaște numărul, verifică aici rezervarea și ridică bariera manual.</p></div><span class="chip ok">${ic('gate')} Barieră legată (Metrici)</span></div>
   ${sec(['depasit'], 'Au depășit intervalul')}${sec(['poate'], 'Pot intra acum')}${sec(['inauntru'], 'În parcare')}${sec(['urmeaza'], 'Mai târziu azi')}${sec(['iesit', 'absent'], 'Încheiate')}
   ${!(data || []).length ? '<p class="muted">Nicio rezervare de vizitator azi.</p>' : ''}
-  <p class="muted small">Lista se actualizează singură la 30 de secunde. Intrările și ieșirile vin de la barieră; marcajele pazei sunt observații, folosite doar unde bariera nu a înregistrat trecerea.</p>`;
+  <p class="muted small">Lista se actualizează singură la 30 de secunde. Intrările și ieșirile vin de la barieră. Când bariera citește numărul dar nu se ridică și îl lași să intre, apasă „A intrat”: altfel intrarea nu se socotește.</p>`;
 }
 function guardModal(kind, id) {
   const r = (S.cache.gres || []).find(x => x.id === id); if (!r) return;
@@ -1562,7 +1563,7 @@ function guardModal(kind, id) {
   const inn = kind === 'in';
   openModal(`<form class="modal" id="gm-form" role="dialog" aria-modal="true" aria-labelledby="gm-h"><h2 id="gm-h">${inn ? 'Confirmă intrarea' : 'Confirmă ieșirea'}</h2>
    <div class="row" style="gap:12px"><span class="gspot" style="font-size:36px">P</span><div class="stack" style="gap:4px">${plateHTML(r.plate)}<span class="small muted">${esc(r.unit_code)} · rezervat ${timeTxt(r)}</span></div></div>
-   <p class="muted small">${inn ? 'Marchează intrarea doar dacă bariera nu a recunoscut numărul. Modifică ora dacă mașina a intrat mai devreme.' : 'Marchează ieșirea doar dacă bariera nu a înregistrat-o. Modifică ora dacă mașina a ieșit mai devreme.'} Marcajul se salvează ca observație.</p>
+   <p class="muted small">${inn ? 'Confirmă că mașina a intrat (bariera nu a ridicat-o singură). Fără confirmare, o citire a numărului nu se socotește intrare. Modifică ora dacă mașina a intrat mai devreme.' : 'Marchează ieșirea doar dacă bariera nu a înregistrat-o. Modifică ora dacă mașina a ieșit mai devreme.'} Marcajul se salvează ca observație.</p>
    <div class="form-grid"><label class="f">Data<input type="date" id="gm-date" value="${dateInput(n)}" max="${dateInput(n)}"></label><label class="f">Ora ${inn ? 'intrării' : 'ieșirii'}<input type="time" id="gm-time" value="${hhmm(n)}"></label></div>
    <p class="err" id="gm-err"></p>
    <div class="row" style="justify-content:flex-end"><button type="button" class="btn quiet" data-act="m-close">Renunță</button><button class="btn" type="submit">${inn ? 'Confirmă intrarea' : 'Confirmă ieșirea'}</button></div></form>`, w => w.querySelector('#gm-form').addEventListener('submit', async ev => {
