@@ -370,7 +370,7 @@ function mapSVG({ busy = new Set(), sel = null, interactive = true } = {}) {
   g += `<path class="m-lane" d="M${RX} 46 V${RY} L${CX} ${JY} V${HE - 6}"/>`;
   // 7 locuri deasupra Gatehouse (nu se folosesc)
   for (let i = 0; i < 7; i++) g += `<g class="sp off" role="img" aria-label="Loc care nu se rezervă"><rect x="${W + 4}" y="${4 + i * P}" width="${sh}" height="${sw}" rx="5"/></g>`;
-  g += `<line x1="${RX - 27}" y1="32" x2="${RX + 27}" y2="32" class="m-bar"/><circle cx="${RX - 27}" cy="32" r="3" class="m-post"/><circle cx="${RX + 27}" cy="32" r="3" class="m-post"/><text x="${RX}" y="16" class="m-cap m-cap-on" text-anchor="middle">Acces complex</text>`;
+  g += `<line x1="${RX - 27}" y1="32" x2="${RX + 27}" y2="32" class="m-bar"/><circle cx="${RX - 27}" cy="32" r="3" class="m-post"/><circle cx="${RX + 27}" cy="32" r="3" class="m-post"/><text x="${RX}" y="-15" class="m-cap m-cap-on" text-anchor="middle" dominant-baseline="central">Acces complex</text>`;
   g += `<path class="m-dir m-dir-sm" d="M${RX - 14} 46 V60 M${RX - 18} 56 L${RX - 14} 60 L${RX - 10} 56"/><path class="m-dir m-dir-sm" d="M${RX + 14} 60 V46 M${RX + 10} 50 L${RX + 14} 46 L${RX + 18} 50"/>`;
   g += `<rect x="8" y="30" width="86" height="44" rx="8" class="m-gate"/><text x="51" y="59" class="m-bl" text-anchor="middle" style="font-size:14px">Pază</text>`;
   // Gatehouse: mai lat și mai scurt (nu atinge drumul care urcă de la barieră)
@@ -378,7 +378,7 @@ function mapSVG({ busy = new Set(), sel = null, interactive = true } = {}) {
   const arr = (x, y, dir) => `<path class="m-dir m-dir-sm" d="M${x} ${y - 7} V${y + 7} M${x - 4} ${dir > 0 ? y + 3 : y - 3} L${x} ${dir > 0 ? y + 7 : y - 7} L${x + 4} ${dir > 0 ? y + 3 : y - 3}"/>`;
   [240, 330, 540].forEach(y => { g += arr(AX + AW / 4, y, 1) + arr(AX + 3 * AW / 4, y, -1); });
   // limitatoare de viteză 10 km/h pe aleea principală (semn rotund, contur roșu, fond alb)
-  const sign = y => `<g class="m-sign" role="img" aria-label="Limită de viteză 10 km/h"><circle cx="${CX}" cy="${y}" r="12"/><text x="${CX}" y="${y}" dominant-baseline="central" text-anchor="middle" transform="rotate(90 ${CX} ${y})">10</text></g>`;
+  const SX = CX + 9, sign = y => `<g class="m-sign" role="img" aria-label="Limită de viteză 10 km/h"><circle cx="${SX}" cy="${y}" r="11"/><text x="${SX}" y="${y}" dominant-baseline="central" text-anchor="middle" transform="rotate(90 ${SX} ${y})">10</text></g>`;
   g += sign(285) + sign(590);
   g += `<text class="m-lbl" transform="translate(${AX + AW - 6} 430) rotate(90)" text-anchor="middle">Aleea principală</text>`;
   const S = 34; // cât s-a îngustat zona dintre Pază și Bloc A1a
@@ -403,10 +403,10 @@ function mapSVG({ busy = new Set(), sel = null, interactive = true } = {}) {
   g += `<rect x="${x0}" y="${by}" width="${cw}" height="72" rx="10" class="m-bld"/><text x="${x0 + cw / 2}" y="${by + 44}" class="m-bl" text-anchor="middle">Bloc A1b</text></g></g>`;
   // traseul vizitatorului: de la barieră, pe banda de intrare a aleii principale, apoi pe aleea dintre A1a și A1b până la locuri
   const AYC = (TOPY - 40) + (38 - S) + ay + ah / 2, LIN = CX - AW / 4, LDX = RX - 14;
-  const route = `M${LDX} -18 V${RY + 4} L${LIN} ${JY + 6} V${AYC - 12} Q${LIN} ${AYC} ${LIN - 12} ${AYC} H${x0 + 2 * P + 4}`;
-  g += `<path class="m-route-case" d="${route}"/><path class="m-route" d="${route}" marker-end="url(#m-arrow)"/>`;
+  const route = `M${LDX} -4 V${RY + 4} L${LIN} ${JY + 6} V${AYC - 12} Q${LIN} ${AYC} ${LIN - 12} ${AYC} H${x0 + 2 * P + 4}`;
+  g += `<path class="m-route" d="${route}" marker-end="url(#m-arrow)"/>`;
   g += `</g>`;
-  return `<svg class="map" viewBox="0 0 ${HE + DX} ${WV}" role="group" aria-label="Harta parcării pentru vizitatori, cu traseul de la barieră până la locuri"><defs><pattern id="m-hatch" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" class="m-hatch-l"/></pattern><marker id="m-arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-route-head"/></marker></defs><g transform="translate(0 ${WV}) rotate(-90)">${g}</g></svg>`;
+  return `<svg class="map" viewBox="0 0 ${HE + DX} ${WV}" role="group" aria-label="Harta parcării pentru vizitatori, cu traseul de la barieră până la locuri"><defs><pattern id="m-hatch" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" class="m-hatch-l"/></pattern><marker id="m-arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.6" markerHeight="3.6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-route-head"/></marker></defs><g transform="translate(0 ${WV}) rotate(-90)">${g}</g></svg>`;
 }
 
 async function pageParking() {
