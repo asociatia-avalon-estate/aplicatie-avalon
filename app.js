@@ -371,16 +371,17 @@ function mapSVG({ busy = new Set(), sel = null, interactive = true } = {}) {
   // 7 locuri deasupra Gatehouse (nu se folosesc)
   for (let i = 0; i < 7; i++) g += `<g class="sp off" role="img" aria-label="Loc care nu se rezervă"><rect x="${W + 4}" y="${4 + i * P}" width="${sh}" height="${sw}" rx="5"/></g>`;
   g += `<line x1="${RX - 27}" y1="32" x2="${RX + 27}" y2="32" class="m-bar"/><circle cx="${RX - 27}" cy="32" r="3" class="m-post"/><circle cx="${RX + 27}" cy="32" r="3" class="m-post"/><text x="${RX}" y="-15" class="m-cap m-cap-on" text-anchor="middle" dominant-baseline="central">Acces complex</text>`;
-  g += `<path class="m-dir m-dir-sm" d="M${RX - 14} 46 V60 M${RX - 18} 56 L${RX - 14} 60 L${RX - 10} 56"/><path class="m-dir m-dir-sm" d="M${RX + 14} 60 V46 M${RX + 10} 50 L${RX + 14} 46 L${RX + 18} 50"/>`;
+  g += `<path class="m-dir m-dir-sm" d="M${RX + 14} 60 V46 M${RX + 10} 50 L${RX + 14} 46 L${RX + 18} 50"/>`;
   g += `<rect x="8" y="30" width="86" height="44" rx="8" class="m-gate"/><text x="51" y="59" class="m-bl" text-anchor="middle" style="font-size:14px">Pază</text>`;
   // Gatehouse: mai lat și mai scurt (nu atinge drumul care urcă de la barieră)
-  g += `<rect x="252" y="6" width="${W - 256}" height="96" rx="8" class="m-gate"/><text transform="translate(${(252 + W - 4) / 2} 54) rotate(90)" class="m-bl" text-anchor="middle" dominant-baseline="central" style="font-size:12px">Gatehouse</text>`;
+  g += `<rect x="252" y="6" width="${W - 256}" height="96" rx="8" class="m-gate"/><text transform="translate(${(252 + W - 4) / 2} 54) rotate(90)" class="m-bl m-gh" text-anchor="middle" dominant-baseline="central" style="font-size:12px">Gatehouse</text>`;
   const arr = (x, y, dir) => `<path class="m-dir m-dir-sm" d="M${x} ${y - 7} V${y + 7} M${x - 4} ${dir > 0 ? y + 3 : y - 3} L${x} ${dir > 0 ? y + 7 : y - 7} L${x + 4} ${dir > 0 ? y + 3 : y - 3}"/>`;
-  [240, 330, 540].forEach(y => { g += arr(AX + AW / 4, y, 1) + arr(AX + 3 * AW / 4, y, -1); });
+  // pe banda de intrare, până la aleea vizitatorilor, sensul îl arată traseul alb
+  [240, 330, 540].forEach(y => { g += (y > 470 ? arr(AX + AW / 4, y, 1) : '') + arr(AX + 3 * AW / 4, y, -1); });
   // limitatoare de viteză 10 km/h pe aleea principală (semn rotund, contur roșu, fond alb)
   const SX = CX + 9, sign = y => `<g class="m-sign" role="img" aria-label="Limită de viteză 10 km/h"><circle cx="${SX}" cy="${y}" r="11"/><text x="${SX}" y="${y}" dominant-baseline="central" text-anchor="middle" transform="rotate(90 ${SX} ${y})">10</text></g>`;
   g += sign(285) + sign(590);
-  g += `<text class="m-lbl" transform="translate(${AX + AW - 6} 430) rotate(90)" text-anchor="middle">Aleea principală</text>`;
+  g += `<text class="m-lbl" transform="translate(${AX + 3 * AW / 4} 435) rotate(90)" text-anchor="middle" dominant-baseline="central">Aleea principală</text>`;
   const S = 34; // cât s-a îngustat zona dintre Pază și Bloc A1a
   g += `<g transform="translate(0 ${TOPY - 40})">`;
   const offSp = (x, y) => `<g class="sp off" role="img" aria-label="Loc care nu se rezervă"><rect x="${x}" y="${y}" width="${sw}" height="${sh}" rx="6"/></g>`;

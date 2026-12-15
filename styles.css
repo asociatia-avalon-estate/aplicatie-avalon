@@ -660,3 +660,8 @@ p,.note span{text-wrap:pretty}
 .pk-map .m-lbl,.pk-map .m-cap{font-size:17px}
 .pk-map .m-bl{font-size:19px!important}
 @media (min-width:621px){.pk-map .map{max-height:520px}}
+/* traseul alb (fără contur), eticheta aleii pe carosabil, Gatehouse mai mic */
+.map .m-route{stroke:#fff;opacity:1}
+.map .m-route-head{fill:#fff}
+.pk-map .m-bl.m-gh{font-size:15px!important}
+.pk-map .m-lbl{font-size:15px;font-weight:600}
