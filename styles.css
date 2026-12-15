@@ -683,3 +683,28 @@ p,.note span{text-wrap:pretty}
 #nt-form{gap:18px}
 /* bara de jos: etichetele pe un singur rând („Parcarea mea”) */
 .tabbar a > span{white-space:nowrap;font-size:11.5px;letter-spacing:-.01em}
+
+/* audit mobil: ecranul de intrare – limba pe rândul ei, logo centrat, textul de lângă logo nu se mai rupe */
+@media (max-width:599px){
+  .login{padding:max(12px,env(safe-area-inset-top,0px)) 12px max(16px,env(safe-area-inset-bottom,0px))}
+  .login .card.login-card{padding:14px 18px 18px;gap:14px}
+  .login-lang{position:static;justify-self:end;margin-bottom:-8px}
+  .login-side{padding:0}
+  .login-side .brand{flex-direction:column;align-items:center;text-align:center;gap:6px}
+  .login-side .brand img{width:104px!important}
+  .login-side .brand .t1{font-size:14px;white-space:nowrap}
+  .login-side .brand .t2{font-size:22px;white-space:nowrap}
+  .login-main h2{text-align:center}
+}
+/* antetul din aplicație: comutatorul de limbă lipit în dreapta; pe ecrane foarte înguste, logo și text mai mici */
+@media (max-width:860px){.top .langbtn{margin-left:auto}}
+@media (max-width:360px){
+  .top{gap:8px}
+  .top .brand img{height:26px!important}
+  .top .brand .t1{font-size:10.5px}
+  .top .brand .t2{font-size:15px}
+  .top .langbtn{padding:2px 2px 2px 7px}
+  .top .langbtn button{padding:4px 8px;font-size:14px}
+}
+/* butoanele lungi („Adaugă chiriaș sau membru de familie”) se rup pe două rânduri în loc să iasă din ecran */
+@media (max-width:620px){.btn{max-width:100%;white-space:normal;text-wrap:balance;text-align:center}}
