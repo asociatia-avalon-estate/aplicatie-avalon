@@ -1,6 +1,8 @@
 // Traducerea în engleză a interfeței (doar textele aplicației; ce scriu oamenii rămâne cum e scris).
 // Cheile sunt textele românești, cu cifrele înlocuite de # (ex. „Poți rezerva maximum # zile.”).
 const EN = {
+"Rezervarea se mai poate anula doar cu cel puțin # ore înainte de început. Acum se plătește ca rezervată.": "A booking can only be cancelled at least # hours before it starts. It is now charged as booked.",
+"Rezervările viitoare și cele trecute, cu orele și costul (# lei/oră nu se aplică TVA, maximum # lei pentru fiecare # de ore). Se taxează orele reale de la barieră, de la intrare până la ieșire; până intră mașina se arată orele rezervate. Rezervarea se poate anula cu cel puțin # ore înainte de început; după aceea, dacă vizitatorul nu vine, se plătesc orele rezervate. Suma apare pe întreținere.": "Upcoming and past bookings, with hours and cost (# lei/hour, no VAT, maximum # lei for every # hours). You pay the real hours at the barrier, from entry to exit; until the car enters, the booked hours are shown. A booking can be cancelled at least # hours before it starts; after that, if the visitor does not come, the booked hours are charged. The amount appears on the maintenance bill.",
 "Numărul mașinii pare greșit: are prea multe caractere.": "The car number looks wrong: it has too many characters.",
 "Prioritate schimbată.": "Priority changed.",
 "Prioritate": "Priority",

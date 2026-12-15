@@ -713,3 +713,9 @@ p,.note span{text-wrap:pretty}
 .tabbar a > span,.tabbar button > span{white-space:nowrap;font-size:12px;letter-spacing:0}
 @media (max-width:340px){.tabbar a > span,.tabbar button > span{font-size:11px;letter-spacing:-.01em}}
 @media (max-width:620px){.chip{font-size:14px}}
+/* mobil, admin: „Vezi ca…” pe rândul lui în antet (altfel antetul era mai lat decât ecranul) */
+@media (max-width:620px){
+  .top:has(.viewas){flex-wrap:wrap;row-gap:6px}
+  .top .viewas{order:3;flex:1 1 100%;margin-left:0;display:flex;align-items:center;gap:8px}
+  .top .viewas select{max-width:none;flex:1;min-width:0}
+}
