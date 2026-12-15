@@ -1,10 +1,10 @@
 /* Layout: app shell, sidebar on desktop, bottom tab bar on phone. Brand taken from the Avalon Estate logo contest page. */
 :root{
-  --bg:#f2f4f1; --page:#e3e9e4; --paper:#ffffff; --ink:#15302b; --muted:#56685f; --line:#d5ddd6;
-  --accent:#1f6b52; --accent-ink:#ffffff; --accent-soft:#e3efe8;
+  --bg:#f2f5f3; --page:#f5f7f5; --paper:#ffffff; --ink:#14231f; --muted:#56645d; --line:#e1e6e2;
+  --accent:#1f6b52; --accent-ink:#ffffff; --accent-soft:#e6f1ea;
   --gold:#b9821c; --gold-soft:#f6ecd6; --road:#c4cbc6;
   --ok:#2c7a4b; --ok-soft:#e1f1e6; --warn:#a8650b; --warn-soft:#fbeed6; --bad:#b33a2b; --bad-soft:#f8e3df;
-  --shadow:0 1px 2px rgba(21,48,43,.06),0 6px 18px rgba(21,48,43,.06);
+  --shadow:0 1px 2px rgba(20,35,31,.05);
   --logo:"Amatic SC","Patrick Hand","Segoe Print","Bradley Hand",cursive;
   --display:"Helvetica Neue",Helvetica,Arial,"Liberation Sans",sans-serif;
   --body:"Helvetica Neue",Helvetica,Arial,"Liberation Sans",sans-serif;
@@ -513,3 +513,140 @@ body{margin:0}
 
 .mail-en{margin-top:18px;padding-top:14px;border-top:1px dashed #d8d8d8}.mail-en-l{font:700 11px/1 Arial,Helvetica,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#b9821c;margin-bottom:8px}.mail-en h2{font-family:Arial Black,Arial,Helvetica,sans-serif;font-size:20px;line-height:1.2;margin:0 0 10px;color:#111}.mail-en .ph{color:#999;font-size:14px}
 .bigtext.sm{min-height:110px}.an-en{padding-top:4px;border-top:1px dashed var(--line,#ddd)}
+/* hartă: traseul vizitatorului de la barieră până la locuri */
+.map .m-route-case{fill:none;stroke:#fff;stroke-width:9;stroke-linecap:round;stroke-linejoin:round;opacity:.9}
+.map .m-route{fill:none;stroke:#1d5fd1;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+.map .m-route-head{fill:#1d5fd1}
+
+/* ===== v1.0 – design minimalist, mobil întâi: text mai mare, ținte de atins ≥ 44 px, suprafețe liniștite ===== */
+body{font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+::selection{background:#cfe5d8;color:var(--ink)}
+h1{font-size:28px;letter-spacing:-.015em} h2{font-size:20px;letter-spacing:-.01em} h3{font-size:17px}
+.small{font-size:14px}
+.muted{color:var(--muted)}
+.content{gap:18px}
+.head{gap:14px}
+.head p{color:var(--muted);margin-top:2px}
+.card{border-radius:14px;box-shadow:none;padding:16px}
+.note{border-radius:12px;padding:12px 14px;line-height:1.45}
+.top{background:var(--page)}
+
+/* butoane, câmpuri, cipuri */
+.btn{min-height:44px;border-radius:12px;padding:10px 16px;font-weight:600;transition:filter .15s,background-color .15s}
+.btn.sm{min-height:36px;padding:6px 12px;font-size:14px;border-radius:10px;font-weight:500}
+.btn.quiet{border-color:var(--line);background:var(--paper)}
+.btn.quiet:hover{background:var(--bg);filter:none}
+.btn.big{min-height:52px}
+.btn:active{filter:brightness(.95)}
+label.f{font-size:14px;gap:6px;color:var(--ink);font-weight:500}
+.f input,.f select,.f textarea{background:var(--paper);border:1px solid #d3dad5;border-radius:12px;min-height:46px;padding:10px 12px;font-size:16px;font-weight:400}
+.f input:focus,.f select:focus,.f textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.f input::placeholder,.f textarea::placeholder{color:#8a958f}
+.gsearch{border-radius:12px;min-height:46px}
+.chip{font-size:13px;font-weight:500;padding:2px 10px}
+.chip.pick{min-height:36px;padding:6px 14px;font-size:14px;border-color:#d3dad5}
+.chips{gap:8px}
+.seg{border-radius:12px;background:var(--bg)}
+.seg button{min-height:40px;border-radius:9px}
+.item{padding:14px 2px}
+.linkbtn{min-height:36px}
+
+/* „Rezervările mele”: explicația costului pliată */
+.pk-how summary{cursor:pointer;color:var(--accent);font-size:15px;font-weight:600;padding:6px 0;list-style:none;display:inline-flex;align-items:center;gap:6px}
+.pk-how summary::-webkit-details-marker{display:none}
+.pk-how summary::after{content:"";width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translateY(-2px);transition:transform .2s}
+.pk-how[open] summary::after{transform:rotate(-135deg) translateY(-1px)}
+.pk-how p{max-width:62ch;padding-bottom:6px}
+
+/* textele doar pentru telefon / doar pentru calculator */
+.m-only{display:none}
+
+@media (max-width:860px){
+  /* antet compact: logo mai mic, textul pe două rânduri */
+  .top{padding-block:8px;border-bottom:1px solid var(--line)}
+  .top .brand{gap:8px}
+  .top .brand img{height:30px!important}
+  .top .brand .t1{font-size:12px;white-space:nowrap}
+  .top .brand .t2{font-size:17px}
+  .content{padding-top:18px;gap:16px}
+  h1{font-size:26px}
+  /* bara de jos: pastilă la fila activă, text lizibil */
+  .tabbar{padding-top:6px;border-top:1px solid var(--line)}
+  .tabbar a,.tabbar button{font-size:12px;gap:3px;min-height:50px;justify-content:center}
+  .tabbar .ico{width:52px;height:30px;padding:5px 16px;border-radius:99px;transition:background-color .2s}
+  .tabbar [aria-current="page"]{color:var(--accent);font-weight:600}
+  .tabbar [aria-current="page"] .ico{background:var(--accent-soft)}
+  /* foaia „Mai mult” */
+  .sheet{border-radius:20px 20px 0 0;border-top:0;padding:10px max(12px,env(safe-area-inset-left,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-right,0px));box-shadow:0 0 0 100vmax rgba(10,25,20,.38)}
+  .sheet::before{content:"";display:block;width:40px;height:4px;border-radius:4px;background:var(--line);margin:0 auto 8px}
+  .sheet .nav a{padding:13px 12px;font-size:17px;border-radius:12px}
+  .sheet .nav a .ico{width:22px;height:22px}
+  /* butonul „Ajutor”: mai discret */
+  #as-btn{background:var(--paper);color:var(--accent);border:1px solid var(--line);box-shadow:0 4px 14px rgba(20,35,31,.14);padding:10px}
+}
+
+@media (max-width:620px){
+  /* ferestrele devin foi care urcă de jos (la îndemâna degetului) */
+  .modal,.pkmodal{top:auto;bottom:0;left:0;right:0;transform:none;width:100%;max-width:none;border-radius:20px 20px 0 0;max-height:92vh;max-height:92dvh;overflow:auto}
+  .modal:not(.pkmodal){padding:18px 16px calc(16px + env(safe-area-inset-bottom,0px))}
+  .pkmodal{padding:14px 16px 0}
+  .pkmodal > .row.between:first-child{margin:-14px -16px 0;padding:14px 16px 8px}
+  .pkmodal > .row:last-child{margin:0 -16px;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px))}
+  .pkmodal > .row:last-child .btn{flex:1}
+  .pkmodal .f input,.pkmodal .f select{padding:9px 11px;font-size:16px}
+  .pkmodal .fg3{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pkmodal .fg3 > :first-child{grid-column:1/-1}
+  .modal h2{font-size:20px}
+  /* filtrele: un singur rând, se derulează orizontal */
+  .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding-inline:16px;-webkit-overflow-scrolling:touch}
+  .chips::-webkit-scrollbar{display:none}
+  .chips > *{flex:none}
+  /* rândurile cu butoane: textul are loc, butoanele trec dedesubt */
+  .item{flex-wrap:wrap}
+  .item > .grow{flex:1 1 150px}
+  .item:has(> .btn + .btn) > .btn:first-of-type{margin-left:32px}
+
+  /* contacte: „Copiază” mereu în dreapta */
+  .cline{flex-wrap:nowrap}
+  .cline a.v{flex:1;min-width:0}
+  .cline .btn{flex:none}
+  /* vehiculele: listă de carduri în loc de tabel lat */
+  .card.tablewrap:has(table.veh){overflow:visible;background:var(--paper)}
+  table.veh,table.veh tbody{display:block;min-width:0;width:100%}
+  table.veh thead{display:none}
+  table.veh tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;padding:14px 0;border-bottom:1px solid var(--line);align-items:center}
+  table.veh tr:last-child{border-bottom:0}
+  table.veh td{display:block;border:0;padding:0;font-size:15px}
+  table.veh td:nth-child(1){grid-column:1;grid-row:1}
+  table.veh td:nth-child(7){grid-column:2;grid-row:1;justify-self:end}
+  table.veh td:nth-child(2),table.veh td:nth-child(3){grid-column:1/-1}
+  table.veh td:nth-child(5){grid-column:1}
+  table.veh td.v-in{grid-column:2;grid-row:auto;justify-self:end}
+  table.veh td.v-out{display:none}
+  table.veh td.v-exp{grid-column:1/-1;color:var(--muted)}
+  table.veh td:nth-child(2) br,table.veh td:nth-child(3) br{display:none}
+  table.veh td:nth-child(2) .muted::before,table.veh td:nth-child(3) .muted:not(:empty)::before{content:" · "}
+  table.veh .plate{transform:none}
+  table.veh td[colspan]{grid-column:1/-1}
+  .m-only{display:inline}
+  .d-only{display:none}
+  /* harta parcării încape pe lățimea ecranului, fără glisare */
+  .pk-map{padding:8px}
+  .pk-map .map{min-width:0}
+}
+@media (max-width:620px){
+  .pk-map .m-lbl,.pk-map .m-cap{font-size:19px}
+  .pk-map .m-bl{font-size:22px!important}
+  .pk-map .m-route{stroke-width:7}.pk-map .m-route-case{stroke-width:12}
+}
+@media (max-width:620px){
+  table.veh td:nth-child(7) .small{display:none}
+  /* rânduri cu două butoane (ex. Modifică / Anulează): textul pe tot rândul, butoanele dedesubt */
+  .item:has(> .btn + .btn) > .grow{flex-basis:calc(100% - 44px)}
+}
+/* butonul „Ajutor” nu acoperă ferestrele deschise */
+body:has(.modal) #as-btn,body:has(.sheet) #as-btn{display:none}
+.sheet .nav a[data-act="logout"]{margin-top:6px;border-top:1px solid var(--line);border-radius:0;color:var(--muted)}
+.sheet .nav a:hover{background:var(--bg)}
+.sheet .nav a[aria-current="page"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+@media (min-width:621px){.pk-map .map{max-height:440px}}

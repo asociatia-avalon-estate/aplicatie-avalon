@@ -282,6 +282,7 @@ const EN = {
 "Expirarea trebuie să fie după „De când”.": "The expiry must be after “From”.",
 "Expirat": "Expired",
 "Expiră la": "Expires on",
+"Cum se calculează costul": "How the cost is calculated",
 "Fiecare persoană primește pe e-mail un cod de # cifre. Intră în aplicație cu „Prima dată aici”, scrie codul și își alege parola. Statusul trece pe „Înregistrat” după prima intrare.": "Each person gets a #-digit code by email. They open the app with “First time here”, enter the code and choose a password. The status changes to “Registered” after the first sign-in.",
 "Financiar": "Financial",
 "Fișier (PDF, max # MB)": "File (PDF, max # MB)",

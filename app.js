@@ -152,7 +152,7 @@ function parseHash() {
   const [r, p] = h.split('/');
   S.route = r; S.param = p ? decodeURIComponent(p) : null;
 }
-window.addEventListener('hashchange', () => { parseHash(); render(); });
+window.addEventListener('hashchange', () => { closeModal(); document.getElementById('pk-wrap')?.remove(); document.querySelector('.sheet')?.remove(); parseHash(); render(); });
 
 /* ---------- login ----------
    Pași: 'parola' (email + parolă, implicit) → sau 'email' (cer cod) → 'code' (introduc codul)
@@ -357,7 +357,8 @@ function busyPick(n, seed = '') {
 }
 function mapSVG({ busy = new Set(), sel = null, interactive = true } = {}) {
   // W = lățimea zonei de bază (pe ecran: înălțimea); WV = cu rândul de 7 locuri deasupra Gatehouse; DX = strada mutată mai la stânga; HE = harta extinsă până la Bloc A1c
-  const WV = 416, DX = 26, HE = 966;
+  // harta se oprește după Bloc A1b (zona spre A1c nu e relevantă pentru vizitatori)
+  const WV = 416, DX = 26, HE = 624;
   const W = 360, AX = 298, AW = 58, CX = AX + AW / 2, x0 = 8, cw = AX - x0 - 8, H = 660, sw = 26, sg = 3, sh = 50, TOPY = 88;
   // toate locurile au aceeași mărime; pe coloană încap 10 (rândul 0 = jos, 9 = lângă alee)
   const P = sw + sg, SLOT0 = 2; // locurile de vizitatori ocupă rândurile 2–9 (lipite de alee)
@@ -375,11 +376,11 @@ function mapSVG({ busy = new Set(), sel = null, interactive = true } = {}) {
   // Gatehouse: mai lat și mai scurt (nu atinge drumul care urcă de la barieră)
   g += `<rect x="252" y="6" width="${W - 256}" height="96" rx="8" class="m-gate"/><text transform="translate(${(252 + W - 4) / 2} 54) rotate(90)" class="m-bl" text-anchor="middle" dominant-baseline="central" style="font-size:12px">Gatehouse</text>`;
   const arr = (x, y, dir) => `<path class="m-dir m-dir-sm" d="M${x} ${y - 7} V${y + 7} M${x - 4} ${dir > 0 ? y + 3 : y - 3} L${x} ${dir > 0 ? y + 7 : y - 7} L${x + 4} ${dir > 0 ? y + 3 : y - 3}"/>`;
-  [240, 330, 520, 625, 760, 930].forEach(y => { g += arr(AX + AW / 4, y, 1) + arr(AX + 3 * AW / 4, y, -1); });
+  [240, 330, 540].forEach(y => { g += arr(AX + AW / 4, y, 1) + arr(AX + 3 * AW / 4, y, -1); });
   // limitatoare de viteză 10 km/h pe aleea principală (semn rotund, contur roșu, fond alb)
   const sign = y => `<g class="m-sign" role="img" aria-label="Limită de viteză 10 km/h"><circle cx="${CX}" cy="${y}" r="12"/><text x="${CX}" y="${y}" dominant-baseline="central" text-anchor="middle" transform="rotate(90 ${CX} ${y})">10</text></g>`;
-  g += sign(285) + sign(572) + sign(850);
-  g += `<text class="m-lbl" transform="translate(${AX + 10} 415) rotate(90)" text-anchor="middle">Aleea principală</text>`;
+  g += sign(285) + sign(590);
+  g += `<text class="m-lbl" transform="translate(${AX + AW - 6} 430) rotate(90)" text-anchor="middle">Aleea principală</text>`;
   const S = 34; // cât s-a îngustat zona dintre Pază și Bloc A1a
   g += `<g transform="translate(0 ${TOPY - 40})">`;
   const offSp = (x, y) => `<g class="sp off" role="img" aria-label="Loc care nu se rezervă"><rect x="${x}" y="${y}" width="${sw}" height="${sh}" rx="6"/></g>`;
@@ -400,16 +401,12 @@ function mapSVG({ busy = new Set(), sel = null, interactive = true } = {}) {
   g += offSp(x0 + (LEFT_N + SLOT0) * P, ay - sh - 2);
   const by = ay + ah + sh + 16;
   g += `<rect x="${x0}" y="${by}" width="${cw}" height="72" rx="10" class="m-bld"/><text x="${x0 + cw / 2}" y="${by + 44}" class="m-bl" text-anchor="middle">Bloc A1b</text></g></g>`;
-  // extinderea spre Bloc A1c: coloane de locuri care nu se folosesc (gri) + blocul
-  const col = (y, slots) => slots.map(i => `<g class="sp off" role="img" aria-label="Loc care nu se rezervă"><rect x="${x0 + i * P}" y="${y}" width="${sw}" height="${sh}" rx="6"/></g>`).join('');
-  const R = (a, b) => Array.from({ length: b - a + 1 }, (_, k) => a + k);
-  g += `<g transform="translate(0 ${-S})">`;
-  g += col(656, R(1, 9)) + col(716, R(2, 9)); // 9 locuri; 8 locuri cu ultimul de jos liber
-  g += `<rect x="${x0}" y="780" width="${cw}" height="72" rx="10" class="m-bld"/><text x="${x0 + cw / 2}" y="824" class="m-bl" text-anchor="middle">Bloc A1c</text>`;
-  g += col(866, R(0, 9)) + col(930, [0, 1, ...R(4, 9)]); // 10 locuri; drum; 2 jos, pauză, 6 sus
+  // traseul vizitatorului: de la barieră, pe banda de intrare a aleii principale, apoi pe aleea dintre A1a și A1b până la locuri
+  const AYC = (TOPY - 40) + (38 - S) + ay + ah / 2, LIN = CX - AW / 4, LDX = RX - 14;
+  const route = `M${LDX} -18 V${RY + 4} L${LIN} ${JY + 6} V${AYC - 12} Q${LIN} ${AYC} ${LIN - 12} ${AYC} H${x0 + 2 * P + 4}`;
+  g += `<path class="m-route-case" d="${route}"/><path class="m-route" d="${route}" marker-end="url(#m-arrow)"/>`;
   g += `</g>`;
-  g += `</g>`;
-  return `<svg class="map" viewBox="0 0 ${HE + DX} ${WV}" role="group" aria-label="Harta parcării pentru vizitatori"><defs><pattern id="m-hatch" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" class="m-hatch-l"/></pattern></defs><g transform="translate(0 ${WV}) rotate(-90)">${g}</g></svg>`;
+  return `<svg class="map" viewBox="0 0 ${HE + DX} ${WV}" role="group" aria-label="Harta parcării pentru vizitatori, cu traseul de la barieră până la locuri"><defs><pattern id="m-hatch" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" class="m-hatch-l"/></pattern><marker id="m-arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-route-head"/></marker></defs><g transform="translate(0 ${WV}) rotate(-90)">${g}</g></svg>`;
 }
 
 async function pageParking() {
@@ -609,7 +606,7 @@ async function pageHistory(embed = false) {
   const tot = (l, label, est) => { const h = l.reduce((a, r) => a + H(r), 0), c = l.reduce((a, r) => a + cost(r), 0); return `<div class="tot"><span><b>${label}</b> <span class="muted small">· ${l.length} ${l.length === 1 ? 'rezervare' : 'rezervări'}</span></span><span class="row" style="gap:16px"><span>${hTxt(h)}</span><b style="font-size:20px">${est ? '≈ ' : ''}${lei(c)}</b></span></div>`; };
   const LUNI = ['ianuarie', 'februarie', 'martie', 'aprilie', 'mai', 'iunie', 'iulie', 'august', 'septembrie', 'octombrie', 'noiembrie', 'decembrie'];
   const byMonth = {}; past.forEach(r => { const d = new Date(r.starts_at), k = `${LUNI[d.getMonth()]} ${d.getFullYear()}`; (byMonth[k] ||= []).push(r); });
-  return `${embed ? '<div class="stack pk-hist" style="gap:4px"><h2>Rezervările mele</h2><p class="muted small">' : '<div class="head"><div class="stack" style="gap:4px"><h1>Rezervările mele</h1><p class="muted">'}Rezervările viitoare și cele trecute, cu orele și costul (${t.lei_pe_ora ?? 5} lei/oră ${TVA_TXT}, maximum ${(t.lei_pe_ora ?? 5) * (t.ore_plafon ?? 10)} lei pentru fiecare 24 de ore). Se taxează orele reale de la barieră, de la intrare până la ieșire; până intră mașina se arată orele rezervate. Dacă vizitatorul nu vine, se plătesc orele rezervate. Suma apare pe întreținere.</p></div>${embed ? '' : `<a class="btn" href="#parcare">${ic('plus')} Rezervare nouă</a></div>`}
+  return `${embed ? '<div class="stack pk-hist" style="gap:4px"><h2>Rezervările mele</h2><details class="pk-how"><summary>Cum se calculează costul</summary><p class="muted small">' : '<div class="head"><div class="stack" style="gap:4px"><h1>Rezervările mele</h1><p class="muted">'}Rezervările viitoare și cele trecute, cu orele și costul (${t.lei_pe_ora ?? 5} lei/oră ${TVA_TXT}, maximum ${(t.lei_pe_ora ?? 5) * (t.ore_plafon ?? 10)} lei pentru fiecare 24 de ore). Se taxează orele reale de la barieră, de la intrare până la ieșire; până intră mașina se arată orele rezervate. Dacă vizitatorul nu vine, se plătesc orele rezervate. Suma apare pe întreținere.</p>${embed ? '</details>' : ''}</div>${embed ? '' : `<a class="btn" href="#parcare">${ic('plus')} Rezervare nouă</a></div>`}
   <div class="card stack"><h3>Urmează (${up.length})</h3><div class="list">${up.map(r => row(r, isAdmin())).join('') || '<p class="muted">Nicio rezervare viitoare.</p>'}</div>${up.length ? tot(up, 'Total estimat', true) : ''}</div>
   <div class="card stack"><h3>Trecute (${past.length})</h3>${Object.keys(byMonth).length ? Object.entries(byMonth).map(([m, l]) => `<h4 class="muted" style="margin:6px 0 0;text-transform:capitalize">${m}</h4><div class="list">${l.map(r => row(r, false)).join('')}</div>${tot(l, 'Total ' + m, false)}`).join('') : '<p class="muted">Încă nimic.</p>'}</div>`;
 }
@@ -627,8 +624,8 @@ async function pageVehicles() {
   const st = v => !v.active ? ['Inactiv', 'line'] : v.expires_at && new Date(v.expires_at) < new Date() ? ['Expirat', 'bad'] : v.source === 'app' ? (MS[v.metrici_state] || MS.de_adaugat) : ['Activ', 'ok'];
   const SCH = { oricand: 'Oricând', program: 'Program de lucru', weekend: 'Weekend' };
   const rows = (veh || []).map(v => { const s = st(v); return `<tr><td>${plateHTML(v.plate)}</td><td class="small">${esc(v.info || '—')}<br><span class="muted">${SCH[v.schedule] || 'Oricând'}${v.starts_at && new Date(v.starts_at) > new Date() ? ' · de la ' + fmtDate(v.starts_at) : ''}</span></td><td class="small">${esc(v.parking_accounts?.metrici_name || 'adăugat din aplicație')}<br><span class="muted">${v.parking_accounts?.location === 'Avalon-Interior' ? 'parcarea subterană' : v.parking_accounts ? 'parcarea de afară' : ''}</span></td>
-    <td style="white-space:nowrap">${v.expires_at ? fmtDate(v.expires_at) : '<span class="muted">Nu expiră</span>'}</td><td><span class="chip ${s[1]}">${s[0]}</span></td>
-    <td>${v.inside ? '<span class="chip ok"><span class="dot"></span>Da</span>' : '<span class="muted">Nu</span>'}</td>
+    <td class="v-exp" style="white-space:nowrap">${v.expires_at ? `<span class="m-only">Expiră la </span>${fmtDate(v.expires_at)}` : '<span class="muted">Nu expiră</span>'}</td><td><span class="chip ${s[1]}">${s[0]}</span></td>
+    <td class="${v.inside ? 'v-in' : 'v-out'}">${v.inside ? '<span class="chip ok"><span class="dot"></span><span class="d-only">Da</span><span class="m-only">În complex</span></span>' : '<span class="muted">Nu</span>'}</td>
     <td>${v.inside ? '<span class="small muted">nu se poate șterge cât e în complex</span>' : `<button class="btn quiet sm" data-act="veh-del" data-id="${v.id}" data-p="${esc(v.plate)}" aria-label="Șterge ${esc(v.plate)}">${ic('x')}</button>`}</td></tr>`; }).join('');
   return `<div class="head"><div class="stack" style="gap:4px"><h1>Vehiculele mele</h1><p class="muted">Mașinile tale din lista barierei.</p></div><button class="btn" data-act="veh-new">${ic('plus')} Adaugă o mașină</button></div>
   ${accounts.length ? `<div class="note" style="background:var(--accent-soft)">${ic('parking')}<span><b style="color:var(--accent)">${inside} din ${spaces} ${spaces === 1 ? 'loc ocupat' : 'locuri ocupate'}.</b> Pot sta în complex în același timp maximum ${spaces} ${spaces === 1 ? 'mașină' : 'mașini'}; poți avea mai multe înregistrate. Când toate locurile sunt ocupate, celelalte mașini adăugate din aplicație sunt oprite temporar la barieră și pornesc singure când iese o mașină. „În complex” se actualizează automat de la barieră.</span></div>` : '<div class="note"><span>Unitatea ta nu are încă un loc de parcare în evidență. Dacă ai loc de parcare, scrie administrației la <a href="mailto:administrator@asociatieavalon.ro" data-notr><b>administrator@asociatieavalon.ro</b></a>.</span></div>'}
@@ -952,7 +949,7 @@ async function pageTickets() {
   ${S.cache.newTicket ? ticketForm() : ''}${detail}
   <div class="card stack">
    <label class="gsearch" style="max-width:none" for="t-q">${ic('search')}<input id="t-q" type="search" value="${esc(S.cache.tq || '')}" placeholder="${admin || isStaff() ? 'Caută după titlu, cod, apartament sau nume' : 'Caută în tichetele tale'}" autocomplete="off"></label>
-   <div class="row">${[['deschise', 'Deschise'], ['nou', 'Noi'], ['in_lucru', 'În lucru'], ['rezolvate', 'Rezolvate / închise'], ['toate', 'Toate']].map(([k, l]) => `<button class="chip pick" aria-pressed="${f === k}" data-act="tfilter" data-k="${k}">${l}</button>`).join('')}</div>
+   <div class="row chips">${[['deschise', 'Deschise'], ['nou', 'Noi'], ['in_lucru', 'În lucru'], ['rezolvate', 'Rezolvate / închise'], ['toate', 'Toate']].map(([k, l]) => `<button class="chip pick" aria-pressed="${f === k}" data-act="tfilter" data-k="${k}">${l}</button>`).join('')}</div>
    <div class="list">${(data || []).map(tRow).join('') || '<p class="muted" style="padding:12px 4px">Niciun tichet aici.</p>'}</div>
    <p class="muted small">${(d0 || []).length}${(d0 || []).length === 300 ? '+ (se afișează cele mai recente 300 – folosește căutarea)' : ''} tichete</p></div>`;
 }
@@ -1098,7 +1095,7 @@ async function pageDocs() {
    <div class="row"><button class="btn" type="submit">Salvează</button><span class="err" id="dc-err"></span></div></form>` : ''}
   <div class="card stack">
    <label class="gsearch" style="max-width:none" for="doc-q">${ic('search')}<input id="doc-q" type="search" placeholder="Caută după nume, ex. ROI, proces-verbal, contract" value="${esc(S.cache.dq || '')}" autocomplete="off"></label>
-   <div class="row">${DCATS.map(c => `<button class="chip pick" aria-pressed="${cat === c}" data-act="dcat" data-c="${c}">${c}</button>`).join('')}</div>
+   <div class="row chips">${DCATS.map(c => `<button class="chip pick" aria-pressed="${cat === c}" data-act="dcat" data-c="${c}">${c}</button>`).join('')}</div>
    <div class="list" id="doc-list">${m.map(docRow).join('') || `<p class="muted" style="padding:12px 4px">${(data || []).length ? 'Niciun document pentru căutarea ta.' : 'Documentele din arhiva Sigtree vor fi încărcate aici în curând.'}</p>`}</div></div>`;
 }
 async function onDoc(e) {
@@ -1127,8 +1124,8 @@ async function pageContacts() {
   S.cache.contacts = data || [];
   const groups = [...new Set(S.cache.contacts.map(c => c.section))];
   const card = c => `<div class="card contact"><span class="role-l">${esc(c.role)}</span><span class="name">${esc(c.name)}</span>
-   ${c.phone ? `<span class="cline">${ic('phone')}<a class="v" href="tel:${esc(c.phone.replace(/\s/g, ''))}">${esc(c.phone)}</a><button class="btn quiet sm" data-act="copy-t" data-t="${esc(c.phone)}">Copiază</button></span>` : ''}
-   ${c.email ? `<span class="cline">${ic('mail')}<a class="v" style="overflow-wrap:anywhere" href="mailto:${esc(c.email)}">${esc(c.email)}</a><button class="btn quiet sm" data-act="copy-t" data-t="${esc(c.email)}">Copiază</button></span>` : ''}
+   ${c.phone ? `<span class="cline">${ic('phone')}<a class="v" href="tel:${esc(c.phone.replace(/\s/g, ''))}">${esc(c.phone)}</a><button class="btn quiet sm" data-act="copy-t" data-t="${esc(c.phone)}" aria-label="Copiază">${ic('copy')}<span class="d-only">Copiază</span></button></span>` : ''}
+   ${c.email ? `<span class="cline">${ic('mail')}<a class="v" style="overflow-wrap:anywhere" href="mailto:${esc(c.email)}">${esc(c.email)}</a><button class="btn quiet sm" data-act="copy-t" data-t="${esc(c.email)}" aria-label="Copiază">${ic('copy')}<span class="d-only">Copiază</span></button></span>` : ''}
    ${c.note ? `<span class="muted small">${esc(c.note)}</span>` : ''}
    ${isAdmin() ? `<div class="row" style="gap:6px;margin-top:auto;padding-top:6px"><button class="btn quiet sm" data-act="c-edit" data-id="${c.id}">Editează</button><button class="btn quiet sm" data-act="ct-del" data-id="${c.id}" aria-label="Șterge ${esc(c.role)}">${ic('trash')}</button></div>` : ''}</div>`;
   return `<div class="head"><div class="stack" style="gap:4px"><h1>Contacte</h1><p class="muted">Persoanele și serviciile importante ale asociației.${isAdmin() ? ' Ce modifici aici apare imediat la toți locatarii.' : ''}</p></div>${isAdmin() ? `<button class="btn" data-act="c-edit" data-id="new">${ic('plus')} Adaugă contact</button>` : ''}</div>
@@ -1818,7 +1815,7 @@ document.addEventListener('click', async e => {
   if (a === 'more') {
     document.querySelector('.sheet')?.remove();
     const sh = document.createElement('div'); sh.className = 'sheet';
-    sh.innerHTML = `<nav class="nav">${menu().map(([r, l, i]) => `<a href="#${r}">${ic(i)}<span>${l}</span></a>`).join('')}<a href="#" data-act="logout">${ic('out')}<span data-en="Sign out">Ieșire</span></a></nav>`;
+    sh.innerHTML = `<nav class="nav">${menu().map(([r, l, i]) => `<a href="#${r}" ${S.route === r ? 'aria-current="page"' : ''}>${ic(i)}<span>${l}</span></a>`).join('')}<a href="#" data-act="logout">${ic('out')}<span data-en="Sign out">Ieșire</span></a></nav>`;
     document.body.appendChild(sh);
     setTimeout(() => document.addEventListener('click', function off(ev) { if (!sh.contains(ev.target) || ev.target.closest('a')) { sh.remove(); document.removeEventListener('click', off); } }), 0);
   }
