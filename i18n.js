@@ -1,6 +1,7 @@
 // Traducerea în engleză a interfeței (doar textele aplicației; ce scriu oamenii rămâne cum e scris).
 // Cheile sunt textele românești, cu cifrele înlocuite de # (ex. „Poți rezerva maximum # zile.”).
 const EN = {
+"Numărul mașinii pare greșit: are prea multe caractere.": "The car number looks wrong: it has too many characters.",
 "Prioritate schimbată.": "Priority changed.",
 "Prioritate": "Priority",
 "Unde?": "Where?",

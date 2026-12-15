@@ -72,7 +72,8 @@ async function viewAs(role) {
     location.hash = '#acasa';
   } catch (e) { console.error('viewAs', e); toast(errMsg(e)); if (sel) sel.disabled = false; }
 }
-const plateNorm = p => String(p || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+// numărul de înmatriculare: litere mari, fără spații / cratime / puncte; diacriticele devin litera de bază (Ă→A, Ș→S), nu dispar
+const plateNorm = p => String(p || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 
 function toast(msg) {
   document.querySelector('.toast')?.remove();
@@ -485,7 +486,7 @@ async function onPubSubmit(e) {
   ['pb-date', 'pb-end'].forEach(i => clampDay(document.getElementById(i)));
   const v = id => document.getElementById(id).value.trim(), err = document.getElementById('pb-err'); err.textContent = '';
   const s = new Date(`${v('pb-date')}T${v('pb-from')}`), en = new Date(`${v('pb-end') || v('pb-date')}T${v('pb-to')}`), plate = plateNorm(v('pb-plate'));
-  if (plate.length < 4) { err.textContent = 'Scrie numărul mașinii, de exemplu B 123 ABC.'; return; }
+  if (plate.length < 4 || plate.length > 10) { err.textContent = 'Scrie numărul mașinii, de exemplu B 123 ABC.'; return; }
   if (v('pb-phone').replace(/\D/g, '').length < 9) { err.textContent = 'Scrie numărul de telefon, de exemplu 0722 123 456.'; return; }
   if (inPast(s)) { err.textContent = 'Ora sosirii a trecut. Alege ora de acum sau mai târziu.'; return; }
   if (!(s < en)) { err.textContent = 'Plecarea trebuie să fie după sosire.'; return; }
@@ -572,6 +573,7 @@ async function onPkSubmit(e) {
   if (inPast(s)) { err.textContent = 'Ora sosirii a trecut. Alege ora de acum sau mai târziu.'; return; }
   if (!(s < en)) { err.textContent = 'Plecarea trebuie să fie după sosire.'; return; }
   if (plate.length < 4) { err.textContent = 'Alege sau scrie numărul mașinii.'; return; }
+  if (plate.length > 10) { err.textContent = 'Numărul mașinii pare greșit: are prea multe caractere.'; return; }
   // nu există locuri dedicate: se ia primul loc de vizitatori liber în intervalul ales
   const spot = freeSpotsIn(s, en)[0];
   if (!spot) { err.textContent = 'Toate locurile sunt rezervate în intervalul ales. Alege altă oră.'; return; }
@@ -654,6 +656,7 @@ async function onVehAdd(e) {
   e.preventDefault();
   const plate = plateNorm(document.getElementById('vh-plate').value), err = document.getElementById('vh-err');
   if (plate.length < 4) { err.textContent = 'Numărul pare incomplet.'; return; }
+  if (plate.length > 10) { err.textContent = 'Numărul mașinii pare greșit: are prea multe caractere.'; return; }
   const sv = document.getElementById('vh-start').value, never = document.getElementById('vh-never').checked, ev = document.getElementById('vh-exp').value;
   const starts = sv ? new Date(sv) : new Date(), exp = never ? null : (ev ? new Date(ev) : null);
   if (!never && !exp) { err.textContent = 'Alege data la care expiră.'; return; }
