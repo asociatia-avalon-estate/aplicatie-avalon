@@ -708,3 +708,8 @@ p,.note span{text-wrap:pretty}
 }
 /* butoanele lungi („Adaugă chiriaș sau membru de familie”) se rup pe două rânduri în loc să iasă din ecran */
 @media (max-width:620px){.btn{max-width:100%;white-space:normal;text-wrap:balance;text-align:center}}
+/* fonturi pe mobil (best practice): etichetele din bara de jos la 12px, la fel pentru toate (și „Mai mult”);
+   cipurile de stare la 14px, cât restul textului secundar */
+.tabbar a > span,.tabbar button > span{white-space:nowrap;font-size:12px;letter-spacing:0}
+@media (max-width:340px){.tabbar a > span,.tabbar button > span{font-size:11px;letter-spacing:-.01em}}
+@media (max-width:620px){.chip{font-size:14px}}
