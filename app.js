@@ -441,7 +441,7 @@ async function visitorLinkCard() {
     S.cache.vlink = { unit, token: data.token, exp: data.expires_at };
   }
   const url = pubURL(S.cache.vlink.token);
-  return `<div class="card stack"><div class="row between"><h3>Linkul tău pentru vizitatori</h3>${ic('link')}</div>
+  return `<div class="card stack"><div class="row between"><h2 class="ct">Linkul tău pentru vizitatori</h2>${ic('link')}</div>
     ${S.units.length > 1 ? `<label class="f">Unitatea<select id="vl-unit">${S.units.map(u => `<option ${u.code === unit ? 'selected' : ''}>${esc(u.code)}</option>`).join('')}</select></label>` : ''}
     <p class="muted small">Linkul e doar al unității ${esc(unit)}. Trimite-l pe WhatsApp cui vine la tine (părinți, prieteni, meseriași). Își rezervă singuri un loc și își scriu numărul mașinii, fără cont.</p>
     <div class="linkbox"><code>${esc(url)}</code><button class="btn sm" type="button" data-act="copy" data-t="${esc(url)}">${ic('copy')} Copiază</button></div>
@@ -1194,22 +1194,22 @@ function pageProfile() {
   const me = S.me, nt = me.notif || {}, ACC = { locatar: 'Locatar', admin: 'Admin', paza: 'Pază' };
   return `<div class="head"><div class="stack" style="gap:4px"><h1>Contul meu</h1><p class="muted">Datele tale și notificările.</p></div></div>
   <div class="grid g2"><div class="stack" style="gap:16px">
-   <form class="card stack" id="pf-form"><h3>Date de contact</h3>
+   <form class="card stack" id="pf-form"><h2 class="ct">Date de contact</h2>
     <div class="form-grid"><label class="f">Prenume<input id="pf-fn" value="${esc(me.first_name)}" required autocomplete="given-name"></label><label class="f">Nume<input id="pf-ln" value="${esc(me.last_name)}" required autocomplete="family-name"></label>
     <label class="f full">Telefon<input id="pf-ph" type="tel" value="${esc(me.phone || '')}" autocomplete="tel"></label></div>
     <div class="stack" style="gap:6px"><span class="muted small">E-mail (contul de logare)</span>
      <div class="row between" style="gap:8px"><b style="overflow-wrap:anywhere">${esc(me.email)}</b><button type="button" class="btn quiet sm" data-act="em-open">Schimbă e-mailul</button></div>
      ${S.session?.user?.new_email ? `<div class="note" style="background:var(--gold-soft)">${ic('mail')}<span>Am trimis un link de confirmare la <b>${esc(S.session.user.new_email)}</b>. E-mailul se schimbă după ce apeși pe link.</span></div>` : ''}</div>
     <div class="row"><button class="btn" type="submit">Salvează</button><span class="muted small">Numele și telefonul se schimbă imediat.</span></div></form>
-   ${isAdmin() ? '' : `<div class="card stack"><h3>Apartament și acces</h3>
+   ${isAdmin() ? '' : `<div class="card stack"><h2 class="ct">Apartament și acces</h2>
     ${S.units.map(u => `<div class="form-grid"><label class="f">Unitate<input value="${esc(u.code)}" disabled></label><label class="f">Relația cu unitatea<input value="${esc(REL[u.relation] || '')}" disabled></label></div>`).join('') || '<p class="muted small">Nicio unitate legată.</p>'}
     <label class="f">Acces în aplicație<input value="${ACC[me.access] || me.access}" disabled></label>
     <p class="muted small">Le poate schimba doar administrația. Dacă ceva nu e corect, deschide un tichet.</p></div>`}
   </div><div class="stack" style="gap:16px">
-   ${isAdmin() ? '' : `<div class="card stack"><h3>Notificări pe email</h3>
+   ${isAdmin() ? '' : `<div class="card stack"><h2 class="ct">Notificări pe email</h2>
     ${[['anunturi', 'Primesc anunțurile și pe email'], ['tichete', 'Răspunsuri la tichetele mele'], ['parcare', 'Confirmări de rezervare'], ['documente', 'Documente noi']].map(([k, l]) => `<label class="sw" for="nt-${k}"><span>${l}</span><input type="checkbox" id="nt-${k}" class="nt-sw" data-k="${k}" ${nt[k] ? 'checked' : ''}></label>`).join('')}
     <p class="muted small">Preferința se salvează acum; emailurile automate pornesc odată cu trimiterea pe email din aplicație.</p></div>`}
-   <div class="card stack"><h3>Parolă</h3><p class="muted small">Îți alegi o parolă nouă aici, fără email.</p><div class="row"><button class="btn quiet" data-act="pw">Schimbă parola</button><button class="btn quiet" data-act="logout">${ic('out')} Deconectare</button></div></div>
+   <div class="card stack"><h2 class="ct">Parolă</h2><p class="muted small">Îți alegi o parolă nouă aici, fără email.</p><div class="row"><button class="btn quiet" data-act="pw">Schimbă parola</button><button class="btn quiet" data-act="logout">${ic('out')} Deconectare</button></div></div>
   </div></div>`;
 }
 async function onProfile(e) {
@@ -1398,7 +1398,7 @@ async function pageMyUnits() {
       ${rq.map(r => `<div class="item" style="background:var(--warn-soft, #fff6e0)">${ic('user')}<span class="grow stack" style="gap:2px"><span><b>${esc(r.first_name + ' ' + r.last_name)}</b> <span class="chip warn">În așteptare</span></span><span class="muted small">${esc(REL[r.relation] || '')} · ${esc(r.email)}${(r.units || []).length > 1 ? ' · și pe ' + esc(r.units.filter(c => c !== u.code).join(', ')) : ''}${r.edits ? ' · modificată ' + fmtDT(r.updated_at) : ' · trimisă ' + fmtDT(r.created_at)}</span></span>
        <button class="btn quiet sm" data-act="mu-edit" data-id="${r.id}">Modifică</button><button class="btn quiet sm" data-act="mu-cancel" data-id="${r.id}">Anulează</button></div>`).join('')}
       ${!ppl.length && !rq.length ? '<p class="muted small">Nicio persoană.</p>' : ''}</div></div>`; };
-  const grp = (t, list) => list.length ? `<h3 style="margin:18px 0 6px">${t}</h3><div class="stack">${list.map(card).join('')}</div>` : '';
+  const grp = (t, list) => list.length ? `<h2 class="ct" style="margin:18px 0 6px">${t}</h2><div class="stack">${list.map(card).join('')}</div>` : '';
   return head + `${recent.length ? `<div class="card stack" style="gap:6px"><b>Răspunsuri recente de la administrație</b>${recent.map(r => `<div class="row" style="gap:8px;flex-wrap:wrap"><span class="chip ${REQST[r.status][1]}">${REQST[r.status][0]}</span><span>${r.kind === 'stergere' ? 'Scoatere: ' : ''}${esc(r.first_name + ' ' + r.last_name)} · ${esc(relTxt(r.relation))} · ${esc((r.units || []).join(', '))}</span>${r.admin_note ? `<span class="muted small">„${esc(r.admin_note)}”</span>` : ''}${r.status === 'aprobat' ? `<span class="muted small">${r.kind === 'stergere' ? 'Persoana a fost scoasă de pe unitate.' : 'Primește invitația pe email.'}</span>` : ''}</div>`).join('')}</div>` : ''}
    ${grp('Apartament / casă', S.units)}${grp('Locuri de parcare', (S.anexe || []).filter(u => u.kind === 'parcare'))}${grp('Boxe și locuri de bicicletă', (S.anexe || []).filter(u => u.kind !== 'parcare'))}`;
 }

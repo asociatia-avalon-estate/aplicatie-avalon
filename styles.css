@@ -2,8 +2,8 @@
 :root{
   --bg:#f2f5f3; --page:#f5f7f5; --paper:#ffffff; --ink:#14231f; --muted:#56645d; --line:#e1e6e2;
   --accent:#1f6b52; --accent-ink:#ffffff; --accent-soft:#e6f1ea;
-  --gold:#b9821c; --gold-soft:#f6ecd6; --road:#c4cbc6;
-  --ok:#2c7a4b; --ok-soft:#e1f1e6; --warn:#a8650b; --warn-soft:#fbeed6; --bad:#b33a2b; --bad-soft:#f8e3df;
+  --gold:#86600f; --gold-soft:#f6ecd6; --road:#c4cbc6;
+  --ok:#23663e; --ok-soft:#e1f1e6; --warn:#8a5208; --warn-soft:#fbeed6; --bad:#b33a2b; --bad-soft:#f8e3df;
   --shadow:0 1px 2px rgba(20,35,31,.05);
   --logo:"Amatic SC","Patrick Hand","Segoe Print","Bradley Hand",cursive;
   --display:"Helvetica Neue",Helvetica,Arial,"Liberation Sans",sans-serif;
@@ -179,8 +179,8 @@ table.veh{min-width:900px}
 .glist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,430px),1fr));gap:8px}
 .gh{font-size:40px;letter-spacing:.03em;margin-top:8px;padding-left:12px;border-left:6px solid var(--line)}.gh .muted{font-size:26px}
 .gh-depasit{color:var(--bad);border-left-color:var(--bad)}.gh-poate{color:var(--gold);border-left-color:var(--gold)}.gh-inauntru{color:var(--ok);border-left-color:var(--ok)}.gh-iesit{color:var(--muted)}
-.gcard{display:flex;gap:12px;align-items:center;background:var(--paper);border:1px solid var(--line);border-left:5px solid var(--line);border-radius:12px;padding:8px 12px;box-shadow:var(--shadow);min-width:0}
-.gcard.poate{border-left-color:var(--gold)}.gcard.inauntru{border-left-color:var(--ok)}.gcard.depasit{border-left-color:var(--bad)}.gcard.iesit,.gcard.absent{opacity:.65}
+.gcard{display:flex;gap:12px;align-items:center;background:var(--paper);border:1.5px solid var(--line);border-radius:12px;padding:8px 12px;box-shadow:var(--shadow);min-width:0}
+.gcard.poate{border-color:var(--gold);background:#fffaf0}.gcard.inauntru{border-color:var(--ok);background:#f6fbf8}.gcard.depasit{border-color:var(--bad);background:#fdf6f4}.gcard.iesit,.gcard.absent{opacity:.65}
 .gspot{font-family:var(--display);font-size:23px;line-height:1;min-width:46px;text-align:center;color:var(--accent)}
 .gline{font-size:16px}
 .gmarks{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--muted)}.gmarks b{color:var(--ink);font-variant-numeric:tabular-nums}.gnote{color:var(--gold);display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}.gfix{padding:2px 10px!important;font-size:13px!important}.gnote b{color:var(--gold)}
@@ -197,13 +197,13 @@ table.veh{min-width:900px}
 .emojis::-webkit-scrollbar{width:10px}.emojis::-webkit-scrollbar-track{background:var(--line);border-radius:10px}.emojis::-webkit-scrollbar-thumb{background:var(--muted);border-radius:10px}.emojis button{border:0;background:transparent;font-size:22px;cursor:pointer;border-radius:8px;padding:3px}.emojis button:hover{background:var(--paper)}
 .ann-body p{margin:0 0 8px}.ann-body ul{margin:0 0 8px;padding-left:22px}
 .preview{display:flex;flex-direction:column;gap:8px}
-.mail{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;color:#1a1a1a;font-family:Arial,Helvetica,sans-serif}
+.mail{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;color:#1a1a1a;font-family:"Helvetica Neue",Helvetica,Arial,sans-serif}
 .mail-meta{display:flex;flex-direction:column;gap:2px;padding:10px 14px;border-bottom:1px solid #e5e5e5;font-size:13px;color:#444;background:#fafafa}
 .mail-bg{background:#f4f4f4;padding:18px 14px}
 .mail-brand{display:flex;align-items:center;gap:8px;margin:0 auto 12px;max-width:520px;color:#1f6b52}.mail-brand .t1{font-size:13px;letter-spacing:.12em}.mail-brand .t2{font-size:11px;letter-spacing:.08em;color:#56685f}
 .mail-card{background:#fff;max-width:520px;margin:0 auto;padding:26px 26px 22px;border-radius:4px}
-.mail-card h1{font-family:Arial Black,Arial,Helvetica,sans-serif;font-size:26px;line-height:1.2;margin:0 0 16px;color:#111;letter-spacing:0}.mail-card h1 .sep{color:#b9821c}
-.mail-card h2{font-family:Arial,Helvetica,sans-serif;font-weight:700;font-size:19px;margin:0 0 10px;color:#111;letter-spacing:0}
+.mail-card h1{font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;font-weight:800;font-size:26px;line-height:1.2;margin:0 0 16px;color:#111;letter-spacing:0}.mail-card h1 .sep{color:#b9821c}
+.mail-card h2{font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;font-weight:700;font-size:19px;margin:0 0 10px;color:#111;letter-spacing:0}
 .mail-body{font-size:15px;line-height:1.6;color:#222}.mail-body p{margin:0 0 12px}.mail-body ul{margin:0 0 12px;padding-left:20px}.mail-body a{color:#1f6b52}.mail-body .ph{color:#999}
 .mail-ev{background:#f6ecd6;border-radius:6px;padding:10px 12px;font-size:14px;margin:4px 0 14px;color:#3a2f17}
 .mail-btns{margin:6px 0 4px}.mail-btn{display:inline-block;background:#1f6b52;color:#fff;border-radius:6px;padding:10px 18px;font-size:14px;font-weight:700}
@@ -303,11 +303,11 @@ table.veh{min-width:900px}
 .occ-bar i{position:absolute;top:0;bottom:0;background:var(--bad);opacity:.75}
 .occ-scale{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-left:62px}
 .msg.sys{background:transparent;border:1px dashed var(--line);color:var(--muted);font-size:14px;padding:4px 10px}
-.msg.loc{background:#fbf1dc;border:1px solid #ecd9ad;border-left:4px solid var(--gold)}
-.msg.adm{background:#2f7f63;color:#fff;border:1px solid #2f7f63;border-left:4px solid #1a5a44}
+.msg.loc{background:#fbf1dc;border:1px solid #ecd9ad}
+.msg.adm{background:#2f7f63;color:#fff;border:1px solid #2f7f63}
 .msg.adm .who{color:#e3efe8;font-weight:700}
 .msg.adm a{color:#fff}
-.msg.internal{background:#eceef4;color:var(--ink);border:1px dashed #9aa3b8;border-left:4px dashed #6b7591}
+.msg.internal{background:#eceef4;color:var(--ink);border:1px dashed #9aa3b8}
 .msg.internal .who{color:#4d5670}
 .userrow td{vertical-align:top}
 .tab-row{display:flex;gap:6px;flex-wrap:wrap}
@@ -431,7 +431,7 @@ table.users .ucell{max-width:190px}
 .ctbox a{color:var(--accent)}
 .xbtn{background:none;border:0;cursor:pointer;color:var(--muted);font-size:16px;line-height:1;padding:0 2px}
 .map .m-sign circle{fill:#fff;stroke:#d0021b;stroke-width:3.5}
-.map .m-sign text{fill:#111;font-family:Arial,Helvetica,sans-serif;font-weight:700;font-size:12px}
+.map .m-sign text{fill:#111;font-family:var(--body);font-weight:700;font-size:12px}
 
 /* „Vezi ca…” – conturi demo */
 .viewas{display:inline-flex;align-items:center;gap:6px;margin-left:12px;color:var(--muted,#667)}
@@ -511,7 +511,7 @@ body{margin:0}
 .tel{user-select:all;white-space:nowrap}
 .pk-note{margin:0;color:#d9730d;font-weight:700;font-size:15px;line-height:1.35}
 
-.mail-en{margin-top:18px;padding-top:14px;border-top:1px dashed #d8d8d8}.mail-en-l{font:700 11px/1 Arial,Helvetica,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#b9821c;margin-bottom:8px}.mail-en h2{font-family:Arial Black,Arial,Helvetica,sans-serif;font-size:20px;line-height:1.2;margin:0 0 10px;color:#111}.mail-en .ph{color:#999;font-size:14px}
+.mail-en{margin-top:18px;padding-top:14px;border-top:1px dashed #d8d8d8}.mail-en-l{font:700 11px/1 "Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#b9821c;margin-bottom:8px}.mail-en h2{font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;font-weight:800;font-size:20px;line-height:1.2;margin:0 0 10px;color:#111}.mail-en .ph{color:#999;font-size:14px}
 .bigtext.sm{min-height:110px}.an-en{padding-top:4px;border-top:1px dashed var(--line,#ddd)}
 /* hartă: traseul vizitatorului de la barieră până la locuri */
 .map .m-route-case{fill:none;stroke:#fff;stroke-width:9;stroke-linecap:round;stroke-linejoin:round;opacity:.9}
@@ -650,3 +650,10 @@ body:has(.modal) #as-btn,body:has(.sheet) #as-btn{display:none}
 .sheet .nav a:hover{background:var(--bg)}
 .sheet .nav a[aria-current="page"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
 @media (min-width:621px){.pk-map .map{max-height:440px}}
+/* Impeccable detect: contrast, rânduri orfane, casete în casete */
+.pk-note{color:#b0560a;text-wrap:pretty}
+p,.note span{text-wrap:pretty}
+.card h2.ct{font-size:17px}
+.linkbox{border:0;background:var(--bg)}
+.plate .eu{font-size:10px}
+.content > h2.ct,.stack > h2.ct,h2.ct{font-size:17px}
