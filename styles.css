@@ -665,3 +665,21 @@ p,.note span{text-wrap:pretty}
 .map .m-route-head{fill:#fff}
 .pk-map .m-bl.m-gh{font-size:15px!important}
 .pk-map .m-lbl{font-size:15px;font-weight:600}
+
+/* tichet nou: prioritatea (segmente) și tipul (cipuri), cu butoane radio native ascunse */
+.tk-pick{border:0;padding:0;margin:0;min-width:0;display:flex;flex-direction:column;gap:8px}
+.tk-pick legend{font-size:14px;font-weight:500;color:var(--ink);padding:0;margin-bottom:8px}
+.tk-pick input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.tk-pick .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.tk-pick .seg label{display:flex;align-items:center;justify-content:center;min-height:44px;padding:4px 6px;border-radius:9px;cursor:pointer;text-align:center;font-size:15px;line-height:1.2;color:var(--muted);transition:background-color .15s,color .15s}
+.tk-pick .seg label:has(input:checked){background:var(--paper);color:var(--accent);font-weight:600;box-shadow:0 1px 3px rgba(20,35,31,.12)}
+.tk-pick .seg label:has(input[value="mare"]:checked){color:var(--bad)}
+.tk-pick label:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+.tk-pick .chips-wrap{gap:8px}
+.tk-pick .chip.pick{cursor:pointer}
+.tk-pick .chip.pick:has(input:checked){background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.tk-hint{margin:0}
+.tk-urg{color:var(--bad)}
+#nt-form{gap:18px}
+/* bara de jos: etichetele pe un singur rând („Parcarea mea”) */
+.tabbar a > span{white-space:nowrap;font-size:11.5px;letter-spacing:-.01em}

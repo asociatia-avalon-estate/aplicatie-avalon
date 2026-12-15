@@ -141,7 +141,7 @@ function menu() {
   if (a === 'handyman' || a === 'facility') return [['tichete', 'Tichete', 'ticket']];
   // fără „Acasă”: adminul pornește din Tichete, utilizatorul din Parcare
   if (isAdmin()) return [['tichete', 'Tichete', 'ticket'], ['utilizatori', 'Utilizatori', 'users'], ['raport', 'Raport parcări', 'chart'], ['rezervari', 'Rezervări parcare', 'history'], ['anunturi', 'Anunțuri', 'mega'], ['documente', 'Documente', 'doc'], ['profil', 'Contul meu', 'user']];
-  const m = [['parcare', 'Parcare vizitatori', 'parking'], ['vehicule', 'Vehiculele mele', 'car']];
+  const m = [['parcare', 'Parcare vizitatori', 'parking'], ['vehicule', 'Parcarea mea', 'car']];
   // chiriașul (doar chiriaș în toate unitățile) nu vede „Unitățile mele” și „Documente”
   if ((S.units.length || S.anexe?.length) && !isTenantOnly()) m.push(['unitati', 'Unitățile mele', 'users']);
   m.push(['tichete', 'Tichete', 'ticket'], ['anunturi', 'Anunțuri', 'mega'], ...(isTenantOnly() ? [] : [['documente', 'Documente', 'doc']]), ['contacte', 'Contacte', 'contacts'], ['profil', 'Contul meu', 'user']);
@@ -295,7 +295,7 @@ async function loadMe() {
 function shell(inner, wide = false) {
   const m = menu();
   const nav = m.map(([r, l, i]) => `<a href="#${r}" ${S.route === r ? 'aria-current="page"' : ''}>${ic(i)}<span>${l}</span></a>`).join('');
-  const tabs = isStaff() ? m.slice(0, 4) : isAdmin() ? [['tichete', 'Tichete', 'ticket'], ['utilizatori', 'Utilizatori', 'users'], ['raport', 'Raport', 'chart'], ['rezervari', 'Rezervări', 'history']] : [['parcare', 'Parcare', 'parking'], ['tichete', 'Tichete', 'ticket'], ['anunturi', 'Anunțuri', 'mega'], ['vehicule', 'Vehicule', 'car']];
+  const tabs = isStaff() ? m.slice(0, 4) : isAdmin() ? [['tichete', 'Tichete', 'ticket'], ['utilizatori', 'Utilizatori', 'users'], ['raport', 'Raport', 'chart'], ['rezervari', 'Rezervări', 'history']] : [['parcare', 'Vizitatori', 'parking'], ['tichete', 'Tichete', 'ticket'], ['anunturi', 'Anunțuri', 'mega'], ['vehicule', 'Parcarea mea', 'car']];
   const tabHTML = tabs.map(([r, l, i]) => `<a href="#${r}" ${S.route === r ? 'aria-current="page"' : ''}>${ic(i)}<span>${l}</span></a>`).join('') + `<button type="button" data-act="more">${ic('menu')}<span>Mai mult</span></button>`;
   return `<div class="app">
     <aside class="side">${brand(46)}<nav class="nav" aria-label="Meniu">${nav}</nav>
@@ -628,7 +628,7 @@ async function pageVehicles() {
     <td class="v-exp" style="white-space:nowrap">${v.expires_at ? `<span class="m-only">Expiră la </span>${fmtDate(v.expires_at)}` : '<span class="muted">Nu expiră</span>'}</td><td><span class="chip ${s[1]}">${s[0]}</span></td>
     <td class="${v.inside ? 'v-in' : 'v-out'}">${v.inside ? '<span class="chip ok"><span class="dot"></span><span class="d-only">Da</span><span class="m-only">În complex</span></span>' : '<span class="muted">Nu</span>'}</td>
     <td>${v.inside ? '<span class="small muted">nu se poate șterge cât e în complex</span>' : `<button class="btn quiet sm" data-act="veh-del" data-id="${v.id}" data-p="${esc(v.plate)}" aria-label="Șterge ${esc(v.plate)}">${ic('x')}</button>`}</td></tr>`; }).join('');
-  return `<div class="head"><div class="stack" style="gap:4px"><h1>Vehiculele mele</h1><p class="muted">Mașinile tale din lista barierei.</p></div><button class="btn" data-act="veh-new">${ic('plus')} Adaugă o mașină</button></div>
+  return `<div class="head"><div class="stack" style="gap:4px"><h1>Parcarea mea</h1><p class="muted">Mașinile tale care intră la barieră, pe locurile tale de parcare.</p></div><button class="btn" data-act="veh-new">${ic('plus')} Adaugă o mașină</button></div>
   ${accounts.length ? `<div class="note" style="background:var(--accent-soft)">${ic('parking')}<span><b style="color:var(--accent)">${inside} din ${spaces} ${spaces === 1 ? 'loc ocupat' : 'locuri ocupate'}.</b> Pot sta în complex în același timp maximum ${spaces} ${spaces === 1 ? 'mașină' : 'mașini'}; poți avea mai multe înregistrate. Când toate locurile sunt ocupate, celelalte mașini adăugate din aplicație sunt oprite temporar la barieră și pornesc singure când iese o mașină. „În complex” se actualizează automat de la barieră.</span></div>` : '<div class="note"><span>Unitatea ta nu are încă un loc de parcare în evidență. Dacă ai loc de parcare, scrie administrației la <a href="mailto:administrator@asociatieavalon.ro" data-notr><b>administrator@asociatieavalon.ro</b></a>.</span></div>'}
   <div class="card tablewrap"><table class="rep veh"><thead><tr><th>Număr</th><th>Info / program</th><th>Cont / parcare</th><th>Expirare</th><th>Stare</th><th>În complex</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="7" class="muted">Nicio mașină înregistrată.</td></tr>'}</tbody></table></div>
 `;
@@ -762,7 +762,7 @@ async function latestAnnHTML() {
   return `<a class="card ann-banner" href="#anunturi">${ic('mega')}<span class="grow stack" style="gap:2px"><span class="row" style="gap:8px">${isNew ? '<span class="chip bad">nou</span>' : ''}<span class="chip ${ANN_CATS[a.kind] || 'line'}">${esc(a.kind)}</span><span class="muted small">${fmtDate(a.published_at)}</span></span><b class="title" data-notr>${esc(annT(a))}</b></span><span class="muted small">Toate anunțurile ›</span></a>`;
 }
 const docRow = d => `<div class="item">${ic('doc')}<span class="grow stack" style="gap:2px"><span class="title">${esc(d.name)}</span><span class="muted small">${esc(d.category)} · adăugat ${fmtDate(d.created_at)}</span></span>${d.url?.startsWith('storage:') ? `<button class="btn quiet sm" data-act="doc-open" data-p="${esc(d.url.slice(8))}">Deschide</button>` : d.url ? `<a class="btn quiet sm" href="${esc(d.url)}" target="_blank" rel="noopener">Deschide</a>` : '<span class="muted small">fără fișier</span>'}${isAdmin() && S.route === 'documente' ? `<button class="btn quiet sm" data-act="doc-del" data-id="${d.id}" data-p="${d.url?.startsWith('storage:') ? esc(d.url.slice(8)) : ''}" aria-label="Șterge ${esc(d.name)}">${ic('trash')}</button>` : ''}</div>`;
-const tRow = t => `<a class="item${t.unread ? ' unread' : ''}" href="#tichete/${t.id}" style="color:inherit;text-decoration:none">${t.unread ? '<span class="udot" title="Necitit" aria-label="Necitit"></span>' : ''}<span class="grow stack" style="gap:2px"><span class="title">${esc(t.title)}</span><span class="muted small">${esc(t.code || '')}${t.unit_code ? ' · ' + esc(t.unit_code) : ''} · ${esc(t.category || '')} · ${fmtDate(t.updated_at || t.created_at)}${isAdmin() && t.author_name ? ' · ' + esc(t.author_name) : ''}</span></span>${t.nAtt ? `<span class="attn" title="Are ${t.nAtt} ${t.nAtt === 1 ? 'fișier atașat' : 'fișiere atașate'}">${ic('clip')}${t.nAtt}</span>` : ''}${stChip(t.status)}</a>`;
+const tRow = t => `<a class="item${t.unread ? ' unread' : ''}" href="#tichete/${t.id}" style="color:inherit;text-decoration:none">${t.unread ? '<span class="udot" title="Necitit" aria-label="Necitit"></span>' : ''}<span class="grow stack" style="gap:2px"><span class="title">${esc(t.title)}</span><span class="muted small">${esc(t.code || '')}${t.unit_code ? ' · ' + esc(t.unit_code) : ''} · ${esc(t.category || '')} · ${fmtDate(t.updated_at || t.created_at)}${isAdmin() && t.author_name ? ' · ' + esc(t.author_name) : ''}</span></span>${isUrgent(t) ? '<span class="chip bad">Urgentă</span>' : ''}${t.nAtt ? `<span class="attn" title="Are ${t.nAtt} ${t.nAtt === 1 ? 'fișier atașat' : 'fișiere atașate'}">${ic('clip')}${t.nAtt}</span>` : ''}${stChip(t.status)}</a>`;
 const rRow = r => `<div class="item"><b style="font-family:var(--display);font-size:18px;width:44px">P</b><span class="grow stack" style="gap:2px"><span>${timeTxt(r)} · ${esc(r.unit_code)}</span><span class="muted small">${esc(r.guest_name || 'Vizitator')}${r.source === 'link' ? ' · prin link' : ''}${r.entered_at ? ` · intrat ${hhmm(r.entered_at)}${r.exited_at ? `, ieșit ${hhmm(r.exited_at)}` : ''}` : ''}</span></span>${plateHTML(r.plate)}</div>`;
 
 /* acasă – locatar */
@@ -924,10 +924,14 @@ async function onAnn(e) {
 }
 
 /* tichete */
-const TK_CATS = ['Spatiu comun', 'Administrativ', 'Financiar', 'Garantii', 'Altele'];
+// tipul tichetului (se salvează în „category”); tichetele vechi din Sigtree își păstrează categoria lor
+const TK_CATS = ['Tehnic', 'Garanții', 'Curățenie', 'Administrativ', 'Financiar', 'Altele'];
+// prioritatea (coloana „priority”: mare / medie / mica)
+const TK_PRIO = [['mare', 'Urgentă'], ['medie', 'Normală'], ['mica', 'Poate aștepta']];
+const isUrgent = t => t.priority === 'mare' && !t.sigtree_id && OPEN_ST.includes(t.status);
 async function pageTickets() {
   const f = S.cache.tf2 || 'deschise', s = (S.cache.tq || '').trim(), admin = isAdmin();
-  let q = sb.from('tickets').select('id, code, title, status, category, unit_code, updated_at, created_at, author_name').order('updated_at', { ascending: false }).limit(300);
+  let q = sb.from('tickets').select('id, code, title, status, category, priority, sigtree_id, unit_code, updated_at, created_at, author_name').order('updated_at', { ascending: false }).limit(300);
   if (f === 'nou') q = q.eq('status', 'nou'); else if (f === 'in_lucru') q = q.in('status', ['in_lucru', 'in_asteptare']); else if (f === 'deschise') q = q.in('status', OPEN_ST); else if (f === 'rezolvate') q = q.in('status', ['rezolvat', 'inchis', 'respins']);
   const srch = qq => { if (!s) return qq; const x = s.replace(/[%,()]/g, ' '); return qq.or(`title.ilike.%${x}%,code.ilike.%${x}%,unit_code.ilike.%${x}%,author_name.ilike.%${x}%`); };
   q = srch(q);
@@ -937,9 +941,9 @@ async function pageTickets() {
   // necititele apar primele, oricare le-ar fi statusul (și cele închise, dacă cineva a mai scris)
   const unr = new Set((ur || []).map(r => r.ticket_id)), have = new Set((d0 || []).map(t => t.id)), miss = [...unr].filter(id => !have.has(id));
   let extra = [];
-  if (miss.length) { const { data: ex } = await srch(sb.from('tickets').select('id, code, title, status, category, unit_code, updated_at, created_at, author_name').in('id', miss.slice(0, 200))); extra = ex || []; }
+  if (miss.length) { const { data: ex } = await srch(sb.from('tickets').select('id, code, title, status, category, priority, sigtree_id, unit_code, updated_at, created_at, author_name').in('id', miss.slice(0, 200))); extra = ex || []; }
   const data = [...d0 || [], ...extra]; data.forEach(t => { t.unread = unr.has(t.id); });
-  data.sort((a, b) => (b.unread - a.unread) || String(b.updated_at || b.created_at).localeCompare(String(a.updated_at || a.created_at)));
+  data.sort((a, b) => (b.unread - a.unread) || (isUrgent(b) - isUrgent(a)) || String(b.updated_at || b.created_at).localeCompare(String(a.updated_at || a.created_at)));
   const nUnr = data.filter(t => t.unread).length;
   // câte fișiere are fiecare tichet (iconița cu agrafă din listă)
   const nAtt = {}; (am || []).forEach(m => { const n = (m.attachments || []).length; if (n) nAtt[m.ticket_id] = (nAtt[m.ticket_id] || 0) + n; });
@@ -994,10 +998,12 @@ function onFilesPicked(e) {
 }
 function ticketForm() {
   return `<form class="card stack" id="nt-form"><div class="row between"><h3>Tichet nou</h3><button type="button" class="btn quiet sm" data-act="cancel-ticket">Renunță</button></div>
+   <fieldset class="tk-pick"><legend>Cât de urgent e?</legend><div class="seg seg3">${TK_PRIO.map(([k, l]) => `<label><input type="radio" name="nt-prio" value="${k}" ${k === 'medie' ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div>
+    <p class="muted small tk-hint">Urgentă = risc sau pagube acum (inundație, fără curent, lift blocat).</p></fieldset>
+   <fieldset class="tk-pick"><legend>Despre ce e?</legend><div class="row chips-wrap">${TK_CATS.map((c, i) => `<label class="chip pick"><input type="radio" name="nt-cat" value="${c}" ${i === 0 ? 'checked' : ''}><span>${c}</span></label>`).join('')}</div></fieldset>
    <div class="form-grid">
     <label class="f full">Pe scurt, care e problema?<input id="nt-title" required maxlength="140" placeholder="ex. Becul de pe scară nu merge"></label>
-    <label class="f">Categorie<select id="nt-cat">${TK_CATS.map(c => `<option>${c}</option>`).join('')}</select></label>
-    <label class="f">Unitate<select id="nt-unit">${S.units.map(u => `<option>${esc(u.code)}</option>`).join('')}<option value="">Spațiu comun / fără unitate</option></select></label>
+    <label class="f full">Unde?<select id="nt-unit">${S.units.map(u => `<option>${esc(u.code)}</option>`).join('')}<option value="">Spațiu comun / fără unitate</option></select></label>
     <label class="f full">Detalii<textarea id="nt-body" class="bigtext" required placeholder="Unde exact, de când, ce ai observat"></textarea></label>
     <div class="full stack" style="gap:6px">${filePicker('nt-photos')}</div>
    </div>
@@ -1024,8 +1030,8 @@ async function ticketDetail(id) {
     const mine = isAdmin() ? m.from_admin : m.author_id === S.me.id, role = ROLE_L[m.author_role];
     return `<div class="msg ${mine ? 'me' : ''} ${m.from_admin || role ? 'adm' : 'loc'} ${m.internal ? 'internal' : ''}"><div class="who">${m.from_admin ? 'Administrație' : role ? esc(m.author_name || '') + ' · ' + role : esc(m.author_name || (t.unit_code ? 'Ap. ' + t.unit_code : ''))}${m.internal ? ' · notă internă' : ''} · ${fmtDT(m.created_at)}</div>${esc(String(m.body || '').replace(/\r/g, '').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim())}${att(m)}</div>`;
   }).join('');
-  return `<div class="card stack" id="ticket-detail"><div class="row between"><div class="stack" style="gap:2px"><h3>${esc(t.title)}</h3><span class="muted small">${esc(t.code || '')} · ${esc(t.category || '')} · deschis ${fmtDate(t.created_at)}${t.unit_code ? ' · ' + esc(t.unit_code) : ''}${t.author_name ? ' · ' + esc(t.author_name) : ''}</span></div>
-   <div class="row">${isAdmin() || isStaff() ? `<label class="f" style="flex-direction:row;align-items:center;gap:6px">Status <select id="tk-status" data-id="${t.id}">${Object.entries(TICKET_ST).filter(([k]) => isAdmin() || k === t.status || ['in_lucru', 'in_asteptare', 'rezolvat'].includes(k)).map(([k, [l]]) => `<option value="${k}" ${t.status === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>` : stChip(t.status)}<button class="btn quiet sm" data-act="tk-unread" data-id="${t.id}" title="Tichetul apare din nou ca necitit în listă">${ic('mail')} Marchează ca necitit</button><a class="btn quiet sm" href="#tichete" aria-label="Închide">${ic('x')}</a></div></div>
+  return `<div class="card stack" id="ticket-detail"><div class="row between"><div class="stack" style="gap:2px"><h3>${esc(t.title)}</h3><span class="muted small">${esc(t.code || '')} · ${esc(t.category || '')}${isUrgent(t) && !isAdmin() ? ' · <b class="tk-urg">Urgentă</b>' : ''} · deschis ${fmtDate(t.created_at)}${t.unit_code ? ' · ' + esc(t.unit_code) : ''}${t.author_name ? ' · ' + esc(t.author_name) : ''}</span></div>
+   <div class="row">${isAdmin() || isStaff() ? `<label class="f" style="flex-direction:row;align-items:center;gap:6px">Status <select id="tk-status" data-id="${t.id}">${Object.entries(TICKET_ST).filter(([k]) => isAdmin() || k === t.status || ['in_lucru', 'in_asteptare', 'rezolvat'].includes(k)).map(([k, [l]]) => `<option value="${k}" ${t.status === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>` : stChip(t.status)}${isAdmin() ? `<label class="f" style="flex-direction:row;align-items:center;gap:6px">Prioritate <select id="tk-prio" data-id="${t.id}">${TK_PRIO.map(([k, l]) => `<option value="${k}" ${t.priority === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>` : ''}<button class="btn quiet sm" data-act="tk-unread" data-id="${t.id}" title="Tichetul apare din nou ca necitit în listă">${ic('mail')} Marchează ca necitit</button><a class="btn quiet sm" href="#tichete" aria-label="Închide">${ic('x')}</a></div></div>
    ${contact}${fwd}
    <div class="thread">${thread || '<p class="muted">Niciun mesaj.</p>'}</div>
    <form class="stack" id="reply-form" data-id="${t.id}" style="gap:8px"><label class="f"><span class="muted small">Răspuns</span><textarea id="reply-text" class="bigtext" placeholder="Scrie un mesaj"></textarea></label>${filePicker('reply-photos')}
@@ -1068,7 +1074,7 @@ async function onReply(e) {
 async function onNewTicket(e) {
   e.preventDefault();
   const unit = document.getElementById('nt-unit').value || null, err = document.getElementById('nt-err');
-  const { data, error } = await sb.from('tickets').insert({ unit_code: unit, created_by: S.me.id, author_name: fullName(S.me), category: document.getElementById('nt-cat').value, title: document.getElementById('nt-title').value.trim(), status: 'nou', building: unit ? blockOf(unit) : null }).select('id').single();
+  const { data, error } = await sb.from('tickets').insert({ unit_code: unit, created_by: S.me.id, author_name: fullName(S.me), category: document.querySelector('input[name="nt-cat"]:checked')?.value || 'Altele', priority: document.querySelector('input[name="nt-prio"]:checked')?.value || 'medie', title: document.getElementById('nt-title').value.trim(), status: 'nou', building: unit ? blockOf(unit) : null }).select('id').single();
   if (error) { err.textContent = errMsg(error); return; }
   const pin = document.getElementById('nt-photos'), btn = e.target.querySelector('button[type="submit"]');
   let attachments = [], photoErr = '';
@@ -1787,6 +1793,11 @@ function bind() {
   bindPages();
   const debounce = (key, id) => on(id, 'input', e => { S.cache[key] = e.target.value; clearTimeout(S.cache['_t' + key]); S.cache['_t' + key] = setTimeout(async () => { await render(); const el = document.getElementById(id); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, 300); });
   debounce('tq', 't-q'); debounce('uq', 'u-q'); debounce('gq', 'g-q');
+  on('tk-prio', 'change', async e => {
+    const { error } = await sb.from('tickets').update({ priority: e.target.value }).eq('id', e.target.dataset.id);
+    if (error) return toast(errMsg(error));
+    toast('Prioritate schimbată.'); render();
+  });
   on('tk-status', 'change', async e => {
     const { error } = await sb.rpc('tichet_status', { p_id: e.target.dataset.id, p_status: e.target.value });
     if (error) return toast(errMsg(error));

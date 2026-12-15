@@ -1,6 +1,20 @@
 // Traducerea în engleză a interfeței (doar textele aplicației; ce scriu oamenii rămâne cum e scris).
 // Cheile sunt textele românești, cu cifrele înlocuite de # (ex. „Poți rezerva maximum # zile.”).
 const EN = {
+"Prioritate schimbată.": "Priority changed.",
+"Prioritate": "Priority",
+"Unde?": "Where?",
+"Curățenie": "Cleaning",
+"Garanții": "Warranty",
+"Tehnic": "Technical",
+"Despre ce e?": "What is it about?",
+"Urgentă = risc sau pagube acum (inundație, fără curent, lift blocat).": "Urgent = risk or damage right now (flooding, no power, stuck lift).",
+"Poate aștepta": "Can wait",
+"Normală": "Normal",
+"Urgentă": "Urgent",
+"Cât de urgent e?": "How urgent is it?",
+"Mașinile tale care intră la barieră, pe locurile tale de parcare.": "Your cars that the barrier lets in, on your own parking spots.",
+"Parcarea mea": "My parking",
 "Apartamentul, locurile de parcare și boxele tale. Poți adăuga sau scoate un chiriaș ori un membru de familie: cererea ajunge la administrație, iar până la aprobare o poți modifica sau anula.": "Your flat, parking spaces and storage units. You can add or remove a tenant or a family member: the request goes to the administration, and until it is approved you can change or cancel it.",
 "Scoatere în așteptare": "Removal pending",
 "Scoatere:": "Removal:",
