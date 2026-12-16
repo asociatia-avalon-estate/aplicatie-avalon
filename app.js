@@ -359,8 +359,8 @@ function busyPick(n, seed = '') {
 }
 function mapSVG({ busy = new Set(), sel = null, interactive = true } = {}) {
   // W = lățimea zonei de bază (pe ecran: înălțimea); WV = cu rândul de 7 locuri deasupra Gatehouse; DX = strada mutată mai la stânga; HE = harta extinsă până la Bloc A1c
-  // harta se oprește după Bloc A1b (zona spre A1c nu e relevantă pentru vizitatori)
-  const WV = 416, DX = 26, HE = 624;
+  // harta merge până după Bloc A1c; la deschidere se vede partea din stânga (accesul + locurile), restul se derulează
+  const WV = 416, DX = 26, HE = 966;
   const W = 360, AX = 298, AW = 58, CX = AX + AW / 2, x0 = 8, cw = AX - x0 - 8, H = 660, sw = 26, sg = 3, sh = 50, TOPY = 88;
   // toate locurile au aceeași mărime; pe coloană încap 10 (rândul 0 = jos, 9 = lângă alee)
   const P = sw + sg, SLOT0 = 2; // locurile de vizitatori ocupă rândurile 2–9 (lipite de alee)
@@ -379,10 +379,10 @@ function mapSVG({ busy = new Set(), sel = null, interactive = true } = {}) {
   g += `<rect x="252" y="6" width="${W - 256}" height="96" rx="8" class="m-gate"/><text transform="translate(${(252 + W - 4) / 2} 54) rotate(90)" class="m-bl m-gh" text-anchor="middle" dominant-baseline="central" style="font-size:12px">Gatehouse</text>`;
   const arr = (x, y, dir) => `<path class="m-dir m-dir-sm" d="M${x} ${y - 7} V${y + 7} M${x - 4} ${dir > 0 ? y + 3 : y - 3} L${x} ${dir > 0 ? y + 7 : y - 7} L${x + 4} ${dir > 0 ? y + 3 : y - 3}"/>`;
   // pe banda de intrare, până la aleea vizitatorilor, sensul îl arată traseul alb
-  [240, 330, 540].forEach(y => { g += (y > 470 ? arr(AX + AW / 4, y, 1) : '') + arr(AX + 3 * AW / 4, y, -1); });
+  [240, 330, 540, 760, 930].forEach(y => { g += (y > 470 ? arr(AX + AW / 4, y, 1) : '') + arr(AX + 3 * AW / 4, y, -1); });
   // limitatoare de viteză 10 km/h pe aleea principală (semn rotund, contur roșu, fond alb)
   const SX = CX + 9, sign = y => `<g class="m-sign" role="img" aria-label="Limită de viteză 10 km/h"><circle cx="${SX}" cy="${y}" r="11"/><text x="${SX}" y="${y}" dominant-baseline="central" text-anchor="middle" transform="rotate(90 ${SX} ${y})">10</text></g>`;
-  g += sign(285) + sign(590);
+  g += sign(285) + sign(590) + sign(850);
   g += `<text class="m-lbl" transform="translate(${AX + 3 * AW / 4} 435) rotate(90)" text-anchor="middle" dominant-baseline="central">Aleea principală</text>`;
   const S = 34; // cât s-a îngustat zona dintre Pază și Bloc A1a
   g += `<g transform="translate(0 ${TOPY - 40})">`;
@@ -404,12 +404,22 @@ function mapSVG({ busy = new Set(), sel = null, interactive = true } = {}) {
   g += offSp(x0 + (LEFT_N + SLOT0) * P, ay - sh - 2);
   const by = ay + ah + sh + 16;
   g += `<rect x="${x0}" y="${by}" width="${cw}" height="72" rx="10" class="m-bld"/><text x="${x0 + cw / 2}" y="${by + 44}" class="m-bl" text-anchor="middle">Bloc A1b</text></g></g>`;
+  // extinderea spre Bloc A1c: coloane de locuri care nu se folosesc (gri) + blocul
+  const col = (y, slots) => slots.map(i => offSp(x0 + i * P, y)).join('');
+  const R = (a, b) => Array.from({ length: b - a + 1 }, (_, k) => a + k);
+  g += `<g transform="translate(0 ${-S})">`;
+  g += col(656, R(1, 9)) + col(716, R(2, 9)); // 9 locuri; 8 locuri cu ultimul de jos liber
+  g += `<rect x="${x0}" y="780" width="${cw}" height="72" rx="10" class="m-bld"/><text x="${x0 + cw / 2}" y="824" class="m-bl" text-anchor="middle">Bloc A1c</text>`;
+  g += col(866, R(0, 9)) + col(930, [0, 1, ...R(4, 9)]); // 10 locuri; drum; 2 jos, pauză, 6 sus
+  g += `</g>`;
   // traseul vizitatorului: de la barieră, pe banda de intrare a aleii principale, apoi pe aleea dintre A1a și A1b până la locuri
   const AYC = (TOPY - 40) + (38 - S) + ay + ah / 2, LIN = CX - AW / 4, LDX = RX - 14;
-  const route = `M${LDX} -4 V${RY + 4} L${LIN} ${JY + 6} V${AYC - 12} Q${LIN} ${AYC} ${LIN - 12} ${AYC} H${x0 + 2 * P + 4}`;
-  g += `<path class="m-route" d="${route}" marker-end="url(#m-arrow)"/>`;
+  // săgeată albă cu contur verde (ca locurile libere): întâi conturul verde, apoi albul peste
+  const XE = x0 + 2 * P + 14, route = `M${LDX} -4 V${RY + 4} L${LIN} ${JY + 6} V${AYC - 12} Q${LIN} ${AYC} ${LIN - 12} ${AYC} H${XE}`;
+  const head = `M${XE - 12} ${AYC} L${XE + 2} ${AYC - 9} L${XE + 2} ${AYC + 9} Z`;
+  g += `<g class="m-route-g"><path class="m-route-o" d="${route}"/><path class="m-route-ho" d="${head}"/><path class="m-route" d="${route}"/><path class="m-route-head" d="${head}"/></g>`;
   g += `</g>`;
-  return `<svg class="map" viewBox="0 0 ${HE + DX} ${WV}" role="group" aria-label="Harta parcării pentru vizitatori, cu traseul de la barieră până la locuri"><defs><pattern id="m-hatch" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" class="m-hatch-l"/></pattern><marker id="m-arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.6" markerHeight="3.6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="m-route-head"/></marker></defs><g transform="translate(0 ${WV}) rotate(-90)">${g}</g></svg>`;
+  return `<svg class="map" viewBox="0 0 ${HE + DX} ${WV}" role="group" aria-label="Harta parcării pentru vizitatori, cu traseul de la barieră până la locuri"><defs><pattern id="m-hatch" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" class="m-hatch-l"/></pattern></defs><g transform="translate(0 ${WV}) rotate(-90)">${g}</g></svg>`;
 }
 
 async function pageParking() {
@@ -1776,8 +1786,7 @@ function scrollHints() {
       if (can && !h) { h = document.createElement('div'); h.className = 'swipe-hint'; h.innerHTML = '<span aria-hidden="true">⇆</span> Glisează stânga–dreapta ca să vezi tot'; el.before(h); }
       if (h) h.hidden = !can;
     };
-    if (!el.dataset.sh) { el.dataset.sh = '1'; el.addEventListener('scroll', upd, { passive: true });
-      if (el.classList.contains('mapscroll')) el.scrollLeft = el.scrollWidth * 0.49 - el.clientWidth / 2; } // pe hartă arătăm direct locurile de vizitatori (în dreapta)
+    if (!el.dataset.sh) { el.dataset.sh = '1'; el.addEventListener('scroll', upd, { passive: true }); }
     upd();
   });
 }

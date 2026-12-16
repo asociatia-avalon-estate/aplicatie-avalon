@@ -721,3 +721,11 @@ p,.note span{text-wrap:pretty}
   .top .viewas{order:3;flex:1 1 100%;margin-left:0;display:flex;align-items:center;gap:8px}
   .top .viewas select{max-width:none;flex:1;min-width:0}
 }
+/* harta până la Bloc A1c: la deschidere se vede accesul + locurile (primele ~650 din 992 unități), restul se derulează la dreapta */
+.mapscroll > svg.map{width:min(152.6%,1240px);min-width:0;max-width:none;max-height:none;margin:0}
+/* traseul vizitatorului: alb, cu contur verde ca locurile libere */
+.map .m-route{stroke:#fff;stroke-width:3;opacity:1}
+.map .m-route-o{fill:none;stroke:var(--accent);stroke-width:6.2;stroke-linecap:round;stroke-linejoin:round}
+.map .m-route-head{fill:#fff;stroke:none}
+.map .m-route-ho{fill:var(--accent);stroke:var(--accent);stroke-width:3.2;stroke-linejoin:round}
+@media (max-width:620px){.pk-map .m-route{stroke-width:4.5}.pk-map .m-route-o{stroke-width:7.7}}
