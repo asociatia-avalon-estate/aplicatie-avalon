@@ -388,9 +388,9 @@ function mapSVG({ busy = new Set() } = {}) {
   g += `<path class="g-road" d="M48 284 H300 Q317 284 328 271 L469 95 Q486 74 510 74 H1246 Q1260 74 1260 88 V184 Q1260 198 1246 198 H522 L360 444 Q346 470 313 470 H48Z"/>` + R(847, 153, 88, 525, 0, 'g-road');
   g += `<path class="g-lane" d="M78 346 H312 Q334 346 348 328 L491 149 Q502 136 518 136 H1244"/><path class="g-lane g-lane-s" d="M78 408 H308"/>`;
   // pe alee: semnul de 10 km/h la intrare, apoi câte o săgeată pe fiecare sens, aliniate (cea de jos e după aleea dintre A1a și A1b)
-  g += gArr(830, 106, 180) + gArr(1110, 106, 180) + gArr(1110, 167, 0) + gArr(392, 223, 130, 0.94);
+  g += gArr(830, 106, 180) + gArr(1110, 106, 180) + gArr(1110, 167, 0);
   g += `<g class="g-sign" role="img" aria-label="Limită de viteză 10 km/h"><circle cx="610" cy="105" r="23"/>${T(610, 113, 22, 'g-sign-t', '10')}</g>`;
-  g += gArr(105, 315, 180, 1) + T(187, 323, 23, 'g-cap', 'Ieșire') + gArr(291, 315, 180, 1);
+  g += T(187, 323, 23, 'g-cap', 'Ieșire') + gArr(291, 315, 180, 1);
   g += T(167, 435, 21, 'g-cap', 'Banda 1') + T(167, 457, 18, 'g-cap g-thin', 'Vizitatori') + gArr(298, 439, 0, 0.87);
   // bariere (linii roșii punctate între stâlpi) și stâlpișorii dintre benzi
   [290, 352, 414].forEach(y => { g += `<path class="g-bar-w" d="M257 ${y}v50"/><path class="g-bar" d="M257 ${y}v50"/><circle cx="257" cy="${y}" r="4.7" class="g-post"/><circle cx="257" cy="${y + 50}" r="4.7" class="g-post"/>`; });
