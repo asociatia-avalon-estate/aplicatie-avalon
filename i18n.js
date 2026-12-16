@@ -565,6 +565,8 @@ const EN = {
 "Primesc anunțurile și pe email": "Also get announcements by email",
 "Probleme la intrare? Scrie-ne la aplicatie.avalonestate@gmail.com.": "Trouble signing in? Write to us at aplicatie.avalonestate@gmail.com.",
 "Program de acces": "Access schedule",
+"Pe ce loc de parcare": "Which parking space",
+"Locurile mele": "My spaces",
 "Program de lucru": "Working hours",
 "Proprietar": "Owner",
 "Până la": "Until",

@@ -2,7 +2,7 @@
 // Date și login: Supabase. Cheia de mai jos e cheia PUBLICĂ (sigură în browser);
 // accesul la date e controlat în baza de date prin Row Level Security.
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
-import { startI18n, setLang, isEN } from './i18n.js?v=14';
+import { startI18n, setLang, isEN } from './i18n.js?v=15';
 
 // buton RO / EN (limba se ține minte în browser)
 const langBtn = () => `<div class="langbtn" role="group" aria-label="Limba / Language" data-notr>${ic('globe')}<button type="button" data-act="setlang" data-l="ro" aria-pressed="${!isEN()}">RO</button><button type="button" data-act="setlang" data-l="en" aria-pressed="${isEN()}">EN</button></div>`;
@@ -678,12 +678,16 @@ async function pageVehicles() {
   <div class="card tablewrap"><table class="rep veh"><thead><tr><th>Număr</th><th>Info / program</th><th>Cont / parcare</th><th>Expirare</th><th>Stare</th><th>În complex</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="7" class="muted">Nicio mașină înregistrată.</td></tr>'}</tbody></table></div>
 `;
 }
+// locurile de parcare la care sunt chiriaș: mașina poate intra și în contul acelui loc
+const rentPk = () => (S.anexe || []).filter(u => u.relation === 'chirias' && u.kind === 'parcare');
 function vehModal() {
   const now = new Date(), d = toLocalInput(now);
+  const rp = rentPk();
   openModal(`<form class="modal pkmodal" id="veh-form" role="dialog" aria-modal="true" aria-labelledby="vh-h"><div class="row between"><h2 id="vh-h">Adaugă o mașină</h2><button type="button" class="btn quiet sm" data-act="m-close" aria-label="Închide">${ic('x')}</button></div>
    <div class="form-grid">
     <label class="f">Număr de înmatriculare<input id="vh-plate" required placeholder="B 123 ABC" autocomplete="off" autocapitalize="characters"></label>
     <label class="f">A cui e mașina / info<input id="vh-info" maxlength="80" placeholder="ex. Andrei, Dacia Logan albastră"></label>
+    ${rp.length ? `<label class="f">Pe ce loc de parcare<select id="vh-unit"><option value="${esc(S.units[0]?.code || '')}">Locurile mele</option>${rp.map(u => `<option value="${esc(u.code)}" data-notr>${esc(u.code)}</option>`).join('')}</select></label>` : ''}
     <label class="f">Program de acces<select id="vh-sched"><option value="oricand">Oricând</option><option value="program">Program de lucru</option><option value="weekend">Weekend</option></select></label>
     <label class="f">De când<input id="vh-start" type="datetime-local" value="${d}"></label>
     <label style="grid-column:1/-1;display:flex;gap:8px;align-items:center;cursor:pointer"><input id="vh-never" type="checkbox" checked style="width:18px;height:18px;margin:0"> Nu expiră</label>
@@ -704,7 +708,8 @@ async function onVehAdd(e) {
   const starts = sv ? new Date(sv) : new Date(), exp = never ? null : (ev ? new Date(ev) : null);
   if (!never && !exp) { err.textContent = 'Alege data la care expiră.'; return; }
   if (exp && exp <= starts) { err.textContent = 'Expirarea trebuie să fie după „De când”.'; return; }
-  const { error } = await sb.from('vehicles').insert({ plate, person_id: S.me.id, unit_code: S.units[0]?.code || null, source: 'app',
+  const vu = document.getElementById('vh-unit');
+  const { error } = await sb.from('vehicles').insert({ plate, person_id: S.me.id, unit_code: vu ? (vu.value || null) : (S.units[0]?.code || null), source: 'app',
     info: document.getElementById('vh-info').value.trim() || null, schedule: document.getElementById('vh-sched').value, starts_at: starts.toISOString(), expires_at: exp ? exp.toISOString() : null });
   if (error) { err.textContent = /duplicate|unique/i.test(error.message) ? 'Mașina e deja în listă.' : errMsg(error); return; }
   closeModal(); S.cache.myPlates = null; toast('Mașina a fost adăugată.'); render();
