@@ -387,7 +387,6 @@ function mapSVG({ busy = new Set() } = {}) {
   g += R(16, 18, 62, 662, 7, 'g-road');
   g += `<path class="g-road" d="M48 284 H300 Q317 284 328 271 L469 95 Q486 74 510 74 H1260 V198 H522 L360 444 Q346 470 313 470 H48Z"/>` + R(847, 153, 88, 525, 0, 'g-road');
   g += `<path class="g-lane" d="M78 346 H312 Q334 346 348 328 L491 149 Q502 136 518 136 H1259"/><path class="g-lane g-lane-s" d="M78 408 H308 Q336 408 355 387 L373 366"/>`;
-  g += T(791, 53, 28, 'g-title', 'Aleea principală');
   g += gArr(575, 106, 180) + gArr(801, 106, 180) + gArr(1030, 106, 180) + gArr(1192, 106, 180) + gArr(1147, 167, 0) + gArr(392, 223, 130, 0.94);
   g += `<g class="g-sign" role="img" aria-label="Limită de viteză 10 km/h"><circle cx="666" cy="105" r="23"/>${T(666, 113, 22, 'g-sign-t', '10')}</g>`;
   g += gArr(105, 315, 180, 1) + T(187, 323, 23, 'g-cap', 'Ieșire') + gArr(291, 315, 180, 1);
