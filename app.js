@@ -384,7 +384,7 @@ function mapSVG({ busy = new Set() } = {}) {
     g += `<g class="sp ${b ? 'busy' : 'free'}" role="img" aria-label="${b ? 'Loc ocupat' : 'Loc liber pentru vizitatori'}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="9"/>${b ? `<g transform="translate(${cx} ${cy}) rotate(90) scale(1.45 2) translate(${-cx} ${-cy})">${carSVG(cx - 25, cy - 61, 50, 122)}</g>` : ''}</g>`;
   });
   // drumuri
-  g += R(16, 18, 62, 662, 7, 'g-road') + T(56, 561, 23, 'g-cap', 'Acces complex', -90);
+  g += R(16, 18, 62, 662, 7, 'g-road');
   g += `<path class="g-road" d="M48 284 H300 Q317 284 328 271 L469 95 Q486 74 510 74 H1260 V198 H522 L360 444 Q346 470 313 470 H48Z"/>` + R(847, 153, 88, 525, 0, 'g-road');
   g += `<path class="g-lane" d="M78 346 H312 Q334 346 348 328 L491 149 Q502 136 518 136 H1259"/><path class="g-lane g-lane-s" d="M78 408 H308 Q336 408 355 387 L373 366"/>`;
   g += T(791, 53, 28, 'g-title', 'Aleea principală');
