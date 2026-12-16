@@ -390,8 +390,8 @@ function mapSVG({ busy = new Set() } = {}) {
   // pe alee: semnul de 10 km/h la intrare, apoi câte o săgeată pe fiecare sens, aliniate (cea de jos e după aleea dintre A1a și A1b)
   g += gArr(830, 106, 180) + gArr(1110, 106, 180) + gArr(1110, 167, 0) + gArr(405, 215, 129);
   g += `<g class="g-sign" role="img" aria-label="Limită de viteză 10 km/h"><circle cx="610" cy="105" r="23"/>${T(610, 113, 22, 'g-sign-t', '10')}</g>`;
-  g += gArr(100, 315, 180) + gArr(100, 446, 0) + T(187, 323, 23, 'g-cap', 'Ieșire') + gArr(291, 315, 180);
-  g += T(167, 435, 21, 'g-cap', 'Banda 1') + T(167, 457, 18, 'g-cap g-thin', 'Vizitatori') + gArr(298, 439, 0);
+  g += gArr(100, 315, 180) + gArr(100, 446, 0) + T(167, 323, 21, 'g-cap', 'Ieșire') + gArr(291, 315, 180);
+  g += T(167, 435, 21, 'g-cap', 'Banda 1') + T(167, 457, 18, 'g-cap g-thin', 'Vizitatori') + gArr(291, 446, 0);
   // bariere (linii roșii punctate între stâlpi) și stâlpișorii dintre benzi
   [290, 352, 414].forEach(y => { g += `<path class="g-bar-w" d="M257 ${y}v50"/><path class="g-bar" d="M257 ${y}v50"/><circle cx="257" cy="${y}" r="4.7" class="g-post"/><circle cx="257" cy="${y + 50}" r="4.7" class="g-post"/>`; });
   for (let i = 0; i < 10; i++) g += `<circle cx="${85 + i * 16}" cy="408" r="4.3" class="g-bollard"/>`;
