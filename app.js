@@ -363,6 +363,13 @@ function busyPick(n, seed = '') {
 // coordonatele vin din planul original (1280 × 704); V7 și locul PK de lângă el sunt gri, ca locurile care nu se rezervă
 const G_SPOTS = [...[336, 394, 452, 510, 568, 626].map(y => [733, y]), ...[220, 278, 336, 394, 452, 510, 568, 626].map(y => [945, y])];
 const gArr = (x, y, rot, sc = 0.92, cls = 'g-arr') => `<path class="${cls}" d="M-14 0 H13 M3 -10 L13 0 L3 10" transform="translate(${x} ${y}) rotate(${rot}) scale(${sc})"/>`;
+// mașinuță văzută de sus, desenată pe orizontală pentru locurile din plan; d = 1 botul spre dreapta, -1 spre stânga (spre alee)
+function carTop(cx, cy, d = 1) {
+  const L = 82, W = 36, x0 = cx - L / 2, y0 = cy - W / 2, X = v => cx + d * v, c1 = Math.min(X(-22), X(12));
+  return `<g class="car"><rect x="${x0}" y="${y0}" width="${L}" height="${W}" rx="13"/>`
+    + `<rect x="${c1}" y="${y0 + 6}" width="34" height="${W - 12}" rx="6"/>`
+    + `<path d="M${X(4)} ${y0 + 6} V${y0 + W - 6} M${X(-15)} ${y0 + 6} V${y0 + W - 6}"/></g>`;
+}
 function mapSVG({ busy = new Set() } = {}) {
   const R = (x, y, w, h, rx, cls) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" class="${cls}"/>`;
   const T = (x, y, s, cls, txt, rot = 0, extra = '') => `<text x="${x}" y="${y}" font-size="${s}" class="${cls}"${rot ? ` transform="rotate(${rot} ${x} ${y})"` : ''}${extra}>${txt}</text>`;
@@ -381,7 +388,7 @@ function mapSVG({ busy = new Set() } = {}) {
   ALL_SPOTS.forEach((s, i) => {
     const [x, y] = G_SPOTS[i] || [], w = 104, h = 50; if (x == null) return;
     const b = busy.has(s), cx = x + w / 2, cy = y + h / 2;
-    g += `<g class="sp ${b ? 'busy' : 'free'}" role="img" aria-label="${b ? 'Loc ocupat' : 'Loc liber pentru vizitatori'}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="9"/>${b ? `<g transform="translate(${cx} ${cy}) rotate(90) scale(1.6) translate(${-cx} ${-cy})">${carSVG(cx - 25, cy - 61, 50, 122)}</g>` : ''}</g>`;
+    g += `<g class="sp ${b ? 'busy' : 'free'}" role="img" aria-label="${b ? 'Loc ocupat' : 'Loc liber pentru vizitatori'}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="9"/>${b ? `${carTop(cx, cy, x < 840 ? 1 : -1)}` : ''}</g>`;
   });
   // drumuri
   g += R(16, 18, 62, 662, 7, 'g-road');
