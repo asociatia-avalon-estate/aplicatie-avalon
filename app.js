@@ -359,69 +359,49 @@ function busyPick(n, seed = '') {
   const a = [...ALL_SPOTS]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
   return new Set(a.slice(0, Math.min(n, a.length)));
 }
-function mapSVG({ busy = new Set(), sel = null, interactive = true } = {}) {
-  // W = lățimea zonei de bază (pe ecran: înălțimea); WV = cu rândul de 7 locuri deasupra Gatehouse; DX = strada mutată mai la stânga; HE = harta extinsă până la Bloc A1c
-  // harta merge până după Bloc A1c; la deschidere se vede partea din stânga (accesul + locurile), restul se derulează
-  const WV = 416, DX = 26, HE = 966;
-  const W = 360, AX = 298, AW = 58, CX = AX + AW / 2, x0 = 8, cw = AX - x0 - 8, H = 660, sw = 26, sg = 3, sh = 50, TOPY = 88;
-  // toate locurile au aceeași mărime; pe coloană încap 10 (rândul 0 = jos, 9 = lângă alee)
-  const P = sw + sg, SLOT0 = 2; // locurile de vizitatori ocupă rândurile 2–9 (lipite de alee)
+// harta = planul de acces desenat de Gelu (16.12.2026): banda 2, aleea principală, locurile dintre A1a și A1b; locurile de vizitatori sunt colorate după ocupare
+// coordonatele vin din planul original (1280 × 704); V7 și locul PK de lângă el sunt gri, ca locurile care nu se rezervă
+const G_SPOTS = [...[336, 394, 452, 510, 568, 626].map(y => [715, y]), ...[220, 278, 336, 394, 452, 510, 568, 626].map(y => [945, y])];
+const gArr = (x, y, rot, sc = 0.92, cls = 'g-arr') => `<path class="${cls}" d="M-14 0 H13 M3 -10 L13 0 L3 10" transform="translate(${x} ${y}) rotate(${rot}) scale(${sc})"/>`;
+function mapSVG({ busy = new Set() } = {}) {
+  const R = (x, y, w, h, rx, cls) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" class="${cls}"/>`;
+  const T = (x, y, s, cls, txt, rot = 0, extra = '') => `<text x="${x}" y="${y}" font-size="${s}" class="${cls}"${rot ? ` transform="rotate(${rot} ${x} ${y})"` : ''}${extra}>${txt}</text>`;
   let g = '';
-  const RX = 155, RY = 70, JY = 200;
-  g += `<rect x="0" y="0" width="${WV}" height="22" class="m-street"/>`;
-  g += `<g transform="translate(0 ${DX})">`;
-  g += `<path class="m-roadline" style="stroke-width:${AW}px" d="M${RX} ${-DX} V${RY} L${CX} ${JY} V${HE}"/>`;
-  g += `<path class="m-lane" d="M${RX} 46 V${RY} L${CX} ${JY} V${HE - 6}"/>`;
-  // 7 locuri deasupra Gatehouse (nu se folosesc)
-  for (let i = 0; i < 7; i++) g += `<g class="sp off" role="img" aria-label="Loc care nu se rezervă"><rect x="${W + 4}" y="${4 + i * P}" width="${sh}" height="${sw}" rx="5"/></g>`;
-  g += `<line x1="${RX - 27}" y1="32" x2="${RX + 27}" y2="32" class="m-bar"/><circle cx="${RX - 27}" cy="32" r="3" class="m-post"/><circle cx="${RX + 27}" cy="32" r="3" class="m-post"/><text x="${RX}" y="-15" class="m-cap m-cap-on" text-anchor="middle" dominant-baseline="central">Acces complex</text>`;
-  g += `<path class="m-dir m-dir-sm" d="M${RX + 14} 60 V46 M${RX + 10} 50 L${RX + 14} 46 L${RX + 18} 50"/>`;
-  g += `<rect x="8" y="30" width="86" height="44" rx="8" class="m-gate"/><text x="51" y="59" class="m-bl" text-anchor="middle" style="font-size:14px">Pază</text>`;
-  // Gatehouse: mai lat și mai scurt (nu atinge drumul care urcă de la barieră)
-  g += `<rect x="252" y="6" width="${W - 256}" height="96" rx="8" class="m-gate"/><text transform="translate(${(252 + W - 4) / 2} 54) rotate(90)" class="m-bl m-gh" text-anchor="middle" dominant-baseline="central" style="font-size:12px">Gatehouse</text>`;
-  const arr = (x, y, dir) => `<path class="m-dir m-dir-sm" d="M${x} ${y - 7} V${y + 7} M${x - 4} ${dir > 0 ? y + 3 : y - 3} L${x} ${dir > 0 ? y + 7 : y - 7} L${x + 4} ${dir > 0 ? y + 3 : y - 3}"/>`;
-  // pe banda de intrare, până la aleea vizitatorilor, sensul îl arată traseul alb
-  [240, 330, 540, 760, 930].forEach(y => { g += (y > 470 ? arr(AX + AW / 4, y, 1) : '') + arr(AX + 3 * AW / 4, y, -1); });
-  // limitatoare de viteză 10 km/h pe aleea principală (semn rotund, contur roșu, fond alb)
-  const SX = CX + 9, sign = y => `<g class="m-sign" role="img" aria-label="Limită de viteză 10 km/h"><circle cx="${SX}" cy="${y}" r="11"/><text x="${SX}" y="${y}" dominant-baseline="central" text-anchor="middle" transform="rotate(90 ${SX} ${y})">10</text></g>`;
-  g += sign(285) + sign(590) + sign(850);
-  g += `<text class="m-lbl" transform="translate(${AX + 3 * AW / 4} 435) rotate(90)" text-anchor="middle" dominant-baseline="central">Aleea principală</text>`;
-  const S = 34; // cât s-a îngustat zona dintre Pază și Bloc A1a
-  g += `<g transform="translate(0 ${TOPY - 40})">`;
-  const offSp = (x, y) => `<g class="sp off" role="img" aria-label="Loc care nu se rezervă"><rect x="${x}" y="${y}" width="${sw}" height="${sh}" rx="6"/></g>`;
-  const offRow = (y, n) => { let r = ''; for (let i = 0; i < n; i++) r += offSp(x0 + i * (sw + sg), y); return r; };
-  g += offRow(94, 4);
-  g += `<g transform="translate(0 ${38 - S})">`;
-  g += offRow(170, 6);
-  g += `<rect x="${x0}" y="232" width="${cw}" height="72" rx="10" class="m-bld"/><text x="${x0 + cw / 2}" y="276" class="m-bl" text-anchor="middle">Bloc A1a</text>`;
-  const ay = sh + 336, ah = 34;
-  g += `<rect x="${x0}" y="${ay}" width="${AX - x0}" height="${ah}" class="m-aisle"/><line x1="${x0 + 6}" y1="${ay + ah / 2}" x2="${AX - 6}" y2="${ay + ah / 2}" class="m-dash"/>`;
-  MAP_SPOTS.forEach((s, i) => {
-    const top = i < LEFT_N, col = top ? i : i - LEFT_N, x = x0 + (col + SLOT0) * P, y = top ? ay - sh - 2 : ay + ah + 2;
-    if (OFF_SPOTS.has(s)) { g += offSp(x, y); return; }
-    const st = busy.has(s) ? 'busy' : 'free';
-    g += `<g class="sp ${st}" role="img" aria-label="${st === 'busy' ? 'Loc ocupat' : 'Loc liber pentru vizitatori'}"><rect x="${x}" y="${y}" width="${sw}" height="${sh}" rx="6"/>${st === 'busy' ? carSVG(x, y, sw, sh) : ''}</g>`;
+  // locuri care nu sunt de vizitatori (gri)
+  for (let i = 0; i < 7; i++) g += R(97 + i * 47, 18, 40, 71, 7, 'g-off');
+  [490, 539, 588, 637].forEach(y => { g += R(340, y, 78, 42, 7, 'g-off'); });
+  [392, 441, 490, 539, 588, 637].forEach(y => { g += R(448, y, 78, 42, 7, 'g-off'); });
+  g += R(715, 220, 122, 50, 9, 'g-off') + R(715, 278, 122, 50, 9, 'g-off');
+  // blocuri, Gatehouse, Pază
+  g += R(558, 224, 129, 455, 16, 'g-bld') + T(632, 451, 30, 'g-bl', 'Bloc A1a', -90, ' data-notr');
+  g += R(1095, 224, 129, 455, 16, 'g-bld') + T(1169, 451, 30, 'g-bl', 'Bloc A1b', -90, ' data-notr');
+  g += `<rect x="95" y="105" width="193" height="142" rx="14" class="g-gate"/>` + T(191, 185, 25, 'g-gl', 'Gatehouse', 0, ' data-notr');
+  g += `<rect x="166" y="516" width="120" height="160" rx="14" class="g-gate"/>` + T(235, 596, 26, 'g-gl', 'Pază', -90);
+  // locurile de vizitatori: verde = liber, alb cu mașină roșie = ocupat
+  ALL_SPOTS.forEach((s, i) => {
+    const [x, y] = G_SPOTS[i] || [], w = 122, h = 50; if (x == null) return;
+    const b = busy.has(s), cx = x + w / 2, cy = y + h / 2;
+    g += `<g class="sp ${b ? 'busy' : 'free'}" role="img" aria-label="${b ? 'Loc ocupat' : 'Loc liber pentru vizitatori'}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="9"/>${b ? `<g transform="translate(${cx} ${cy}) rotate(90) scale(1.25) translate(${-cx} ${-cy})">${carSVG(cx - 25, cy - 61, 50, 122)}</g>` : ''}</g>`;
   });
-  // locul de lângă V7 e al PK și nu se folosește (doar desenat)
-  g += offSp(x0 + (LEFT_N + SLOT0) * P, ay - sh - 2);
-  const by = ay + ah + sh + 16;
-  g += `<rect x="${x0}" y="${by}" width="${cw}" height="72" rx="10" class="m-bld"/><text x="${x0 + cw / 2}" y="${by + 44}" class="m-bl" text-anchor="middle">Bloc A1b</text></g></g>`;
-  // extinderea spre Bloc A1c: coloane de locuri care nu se folosesc (gri) + blocul
-  const col = (y, slots) => slots.map(i => offSp(x0 + i * P, y)).join('');
-  const R = (a, b) => Array.from({ length: b - a + 1 }, (_, k) => a + k);
-  g += `<g transform="translate(0 ${-S})">`;
-  g += col(656, R(1, 9)) + col(716, R(2, 9)); // 9 locuri; 8 locuri cu ultimul de jos liber
-  g += `<rect x="${x0}" y="780" width="${cw}" height="72" rx="10" class="m-bld"/><text x="${x0 + cw / 2}" y="824" class="m-bl" text-anchor="middle">Bloc A1c</text>`;
-  g += col(866, R(0, 9)) + col(930, [0, 1, ...R(4, 9)]); // 10 locuri; drum; 2 jos, pauză, 6 sus
-  g += `</g>`;
-  // traseul vizitatorului: de la barieră, pe banda de intrare a aleii principale, apoi pe aleea dintre A1a și A1b până la locuri
-  const AYC = (TOPY - 40) + (38 - S) + ay + ah / 2, LIN = CX - AW / 4, LDX = RX - 14;
-  // săgeată albă cu contur verde (ca locurile libere): întâi conturul verde, apoi albul peste
-  const XE = x0 + 2 * P + 14, route = `M${LDX} -4 V${RY + 4} L${LIN} ${JY + 6} V${AYC - 12} Q${LIN} ${AYC} ${LIN - 12} ${AYC} H${XE}`;
-  const head = `M${XE - 12} ${AYC} L${XE + 2} ${AYC - 9} L${XE + 2} ${AYC + 9} Z`;
-  g += `<g class="m-route-g"><path class="m-route-o" d="${route}"/><path class="m-route-ho" d="${head}"/><path class="m-route" d="${route}"/><path class="m-route-head" d="${head}"/></g>`;
-  g += `</g>`;
-  return `<svg class="map" viewBox="0 0 ${HE + DX} ${WV}" role="group" aria-label="Harta parcării pentru vizitatori, cu traseul de la barieră până la locuri"><defs><pattern id="m-hatch" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" class="m-hatch-l"/></pattern></defs><g transform="translate(0 ${WV}) rotate(-90)">${g}</g></svg>`;
+  // drumuri
+  g += R(16, 18, 62, 662, 7, 'g-road') + T(56, 561, 23, 'g-cap', 'Acces complex', -90);
+  g += `<path class="g-road" d="M48 284 H300 Q317 284 328 271 L469 95 Q486 74 510 74 H1260 V198 H522 L360 444 Q346 470 313 470 H48Z"/>` + R(847, 153, 88, 525, 0, 'g-road');
+  g += `<path class="g-lane" d="M78 346 H312 Q334 346 348 328 L491 149 Q502 136 518 136 H1259"/><path class="g-lane g-lane-s" d="M78 408 H308 Q336 408 355 387 L373 366"/>`;
+  g += T(791, 53, 28, 'g-title', 'Aleea principală');
+  g += gArr(575, 106, 180) + gArr(801, 106, 180) + gArr(1030, 106, 180) + gArr(1192, 106, 180) + gArr(1147, 167, 0) + gArr(392, 223, 130, 0.94);
+  g += `<g class="g-sign" role="img" aria-label="Limită de viteză 10 km/h"><circle cx="666" cy="105" r="23"/>${T(666, 113, 22, 'g-sign-t', '10')}</g>`;
+  g += gArr(105, 315, 180, 1) + T(187, 323, 23, 'g-cap', 'Ieșire') + gArr(291, 315, 180, 1);
+  g += T(167, 435, 21, 'g-cap', 'Banda 1') + T(167, 457, 18, 'g-cap g-thin', 'Vizitatori') + gArr(298, 439, 0, 0.87);
+  // bariere (linii roșii punctate între stâlpi) și stâlpișorii dintre benzi
+  [290, 352, 414].forEach(y => { g += `<path class="g-bar-w" d="M257 ${y}v50"/><path class="g-bar" d="M257 ${y}v50"/><circle cx="257" cy="${y}" r="4.7" class="g-post"/><circle cx="257" cy="${y + 50}" r="4.7" class="g-post"/>`; });
+  for (let i = 0; i < 10; i++) g += `<circle cx="${85 + i * 16}" cy="408" r="4.3" class="g-bollard"/>`;
+  // traseul: banda 2 → aleea principală → la dreapta între A1a și A1b
+  const route = 'M205 377 H315 Q340 377 357 356 L495 184 Q509 167 530 167 H865 Q891 167 891 193 V462';
+  g += `<path class="g-route-o" d="${route}"/><path class="g-route" d="${route}"/>`;
+  g += `<rect x="29" y="353" width="209" height="48" rx="24" class="g-pill"/>` + T(113, 386, 26, 'g-pill-t', 'BANDA 2', 0, ' letter-spacing="1.2"') + gArr(203, 377, 0, 1, 'g-arr g-arr-w');
+  g += [[308, 377, 0], [429, 266, -51], [659, 167, 0], [798, 167, 0], [891, 317, 90]].map(([x, y, r]) => `<path class="g-chev" d="M-4 -6 L3 0 L-4 6" transform="translate(${x} ${y}) rotate(${r})"/>`).join('');
+  g += `<path class="g-head" d="M882.5 453 H873 L891 486 L909 453 H899.5"/>`;
+  return `<svg class="map gmap" viewBox="0 0 1280 704" role="group" aria-label="Planul de acces: intră pe banda 2, urmează aleea principală, apoi virează la dreapta între blocurile A1a și A1b, unde sunt locurile pentru vizitatori"><g text-anchor="middle">${g}</g></svg>`;
 }
 
 async function pageParking() {
@@ -429,13 +409,14 @@ async function pageParking() {
   const { data: occ, error } = await sb.rpc('spot_occupancy', { p_from: from.toISOString(), p_to: to.toISOString() });
   if (error) throw error;
   S.cache.occ = occ || [];
+  const { data: bst } = await sb.rpc('bariera_stare');
   const active = S.cache.occ.filter(o => new Date(o.starts_at) <= now && new Date(o.ends_at) > now);
   const nBusy = Math.min(active.length, SPOTS_N), free = SPOTS_N - nBusy;
   const busy = busyPick(nBusy, active.map(o => o.starts_at + o.spot_code).sort().join('|'));
   const can = S.units.length > 0;
   // sus harta, dedesubt locurile libere + butonul și linkul pentru vizitatori, apoi rezervările mele (nu mai e pagină separată)
-  return `<div class="head pk-head"><h1>Parcare vizitatori</h1></div>
-  <div class="card pk-map"><div class="mapscroll">${mapSVG({ busy, interactive: false })}</div></div>
+  return `<div class="head pk-head"><h1>Parcare vizitatori</h1></div>${bariereJosHTML(bst)}
+  <div class="card pk-map"><div class="mapscroll">${mapSVG({ busy })}</div></div>
   <div class="pk-row">
   <div class="card pkhero">
     <div class="pkcount"><span class="n">${free}<span class="of">/${SPOTS_N}</span></span><span class="l">${free === 1 ? 'loc liber acum' : 'locuri libere acum'}</span></div>
@@ -470,10 +451,12 @@ async function pagePublic(token) {
   const wrap = inner => `<div class="pub"><div class="wrap"><div class="row between">${brand(48)}${langBtn()}</div>${inner}</div></div>`;
   if (S.pubDone) {
     const r = S.pubDone;
-    return wrap(`<div class="card stack"><span class="chip ok" style="align-self:flex-start">Rezervare confirmată</span><h2>Ai loc în parcarea de vizitatori</h2>
+    const c = S.pubConf, ok = c && (c.confirmat || c.necunoscut);
+    return wrap(`<div class="card stack">${!c ? b2WaitHTML() : ok ? '<span class="chip ok" style="align-self:flex-start">Rezervare confirmată</span>' : '<span class="chip warn" style="align-self:flex-start">Rezervare înregistrată</span>'}<h2>Ai loc în parcarea de vizitatori</h2>${banda2Warn(c)}
       <p>${fmtDT(r.starts_at)} → ${fmtDT(r.ends_at)}</p><div>${plateHTML(r.plate)}</div>
       <div class="note">${ic('gate')}<span>Bariera îți recunoaște numărul cu o oră înainte de sosire. Parchează pe orice loc liber pentru vizitatori (cele colorate de pe hartă). Când ieși, numărul se scoate din barieră. Se taxează orele reale petrecute în parcare, la apartamentul care te-a invitat.</span></div>
-      <p class="muted small">Locurile de vizitatori sunt între blocurile A1a și A1b, intrarea din aleea principală.</p><div class="mapscroll">${mapSVG({ interactive: false })}</div>
+      <div class="b2modal stack">${banda2Info()}</div>
+      <p class="muted small">Locurile de vizitatori sunt între blocurile A1a și A1b, intrarea din aleea principală.</p><div class="mapscroll">${mapSVG()}</div>
       <button class="btn ghost" type="button" data-act="pub-again">Fă altă rezervare</button></div>`);
   }
   const { data: info } = await sb.rpc('visitor_link_info', { p_token: token });
@@ -510,8 +493,46 @@ async function onPubSubmit(e) {
   const { data, error } = await sb.rpc('visitor_book', { p_token: S.param, p_plate: plate, p_name: v('pb-name'), p_phone: v('pb-phone'), p_starts: s.toISOString(), p_ends: en.toISOString() });
   S.busy = false;
   if (error) { err.textContent = errMsg(error); return; }
-  S.pubDone = data; render(); window.scrollTo(0, 0);
+  S.pubDone = data; S.pubConf = null; render(); window.scrollTo(0, 0);
+  const res = data.id ? await asteaptaBariera(data.id, S.param) : { confirmat: true, necunoscut: true };
+  if (S.pubDone !== data) return;
+  S.pubConf = res; await render(); openModal(banda2Modal(res));
 }
+
+/* confirmarea la barieră + fereastra „Banda 2” (propunerea lui Gelu, 16.12.2026)
+   Rezervarea e deja salvată; aici doar așteptăm (max. 45 s) să ajungă în bariera Metrici și în contul „Rezervari Vizitatori”.
+   Dacă nu ajunge, omul e avertizat; serverul reîncearcă singur la 2 minute (nu se creează altă rezervare). */
+const B2_WAIT_MS = 45000;
+async function asteaptaBariera(id, token = null) {
+  const end = Date.now() + B2_WAIT_MS; let last = null;
+  while (Date.now() < end) {
+    const { data, error } = await sb.rpc('rezervare_bariera', { p_id: id, p_token: token });
+    if (error || !data) return last || { confirmat: false, necunoscut: true };
+    last = data;
+    if (data.confirmat || data.bariera?.ok === false) return data; // confirmată sau serverul barierei nu răspunde: nu mai așteptăm
+    await new Promise(r => setTimeout(r, 2000));
+  }
+  return last;
+}
+const b2WaitHTML = () => `<div class="b2-wait"><span class="b2-spin" aria-hidden="true"></span><span>Se confirmă rezervarea...</span></div>`;
+function banda2Info() {
+  return `<img src="banda-2.webp" width="1672" height="941" alt="Intrarea în complex: banda 2 e în mijloc, la stânga stâlpișorilor">
+    <p class="b2-lane">Acces exclusiv pe BANDA 2</p>
+    <p>Pentru a beneficia de deschiderea automată a barierei, utilizează banda din mijloc, din stânga stâlpișorilor de delimitare.</p>
+    <p><b>Nu utiliza banda 1, marcată „Vizitatori”.</b></p>`;
+}
+function banda2Warn(res) {
+  if (!res || res.confirmat || res.necunoscut) return '';
+  return `<div class="b2-note">${ic('gate')}<span>${res.bariera?.ok === false ? 'Bariera automată nu răspunde momentan.' : 'Bariera nu a confirmat încă rezervarea.'} Rezervarea e salvată și se trimite automat la barieră. Dacă bariera nu se ridică, sună la pază.</span></div>`;
+}
+function banda2Modal(res) {
+  const ok = !res || res.confirmat || res.necunoscut;
+  return `<div class="modal b2modal" role="dialog" aria-modal="true" aria-labelledby="b2-h">
+    <h2 id="b2-h" class="${ok ? 'b2-ok' : 'b2-warn'}">${ok ? '✓ Rezervare confirmată!' : 'Rezervare înregistrată'}</h2>
+    ${banda2Warn(res)}${banda2Info()}
+    <button class="btn" type="button" data-act="b2-ok">Am înțeles</button></div>`;
+}
+const bariereJosHTML = st => st && st.ok === false ? `<div class="bariera-jos" role="status">Bariera automată nu răspunde momentan. Rezervările se salvează și ajung la barieră când revine. Dacă bariera nu se ridică, sună la pază.</div>` : '';
 
 /* fereastra de rezervare */
 function nextFree(spot, start, durMs) {
@@ -592,11 +613,16 @@ async function onPkSubmit(e) {
   // nu există locuri dedicate: se ia primul loc de vizitatori liber în intervalul ales
   const spot = freeSpotsIn(s, en)[0];
   if (!spot) { err.textContent = 'Toate locurile sunt rezervate în intervalul ales. Alege altă oră.'; return; }
-  const { error } = await sb.from('reservations').insert({ spot_code: spot, unit_code: p.unit || S.units[0]?.code, created_by: S.me.id, source: isAdmin() ? 'admin' : 'app', plate, guest_name: p.guest.trim() || null, starts_at: s.toISOString(), ends_at: en.toISOString() });
-  if (error) { err.textContent = errMsg(error); return; }
+  const btn = e.submitter || document.querySelector('#pk-form button[type=submit]'); if (btn?.disabled) return; if (btn) btn.disabled = true;
+  const { data: rz, error } = await sb.from('reservations').insert({ spot_code: spot, unit_code: p.unit || S.units[0]?.code, created_by: S.me.id, source: isAdmin() ? 'admin' : 'app', plate, guest_name: p.guest.trim() || null, starts_at: s.toISOString(), ends_at: en.toISOString() }).select('id').single();
+  if (error) { if (btn) btn.disabled = false; err.textContent = errMsg(error); return; }
   S.pk = null; S.cache.myPlates = null; document.getElementById('pk-wrap')?.remove();
-  toast(`Rezervare făcută pentru ${plate}. Vizitatorul poate parca pe orice loc liber de vizitatori.`);
-  if (S.route === 'parcare') render(); else location.hash = '#parcare';
+  if (S.route === 'parcare') render();
+  // așteptăm confirmarea de la barieră; fereastra de așteptare nu se închide cu clic pe fundal
+  openModal(`<div class="modal b2modal" role="status" aria-live="polite">${b2WaitHTML()}<p class="muted small">Trimitem numărul <b data-notr>${esc(plate)}</b> la barieră. Durează de obicei câteva secunde.</p></div>`);
+  document.querySelector('#m-wrap .modal-bg')?.removeAttribute('data-act');
+  const res = await asteaptaBariera(rz.id);
+  openModal(banda2Modal(res));
 }
 
 /* istoric rezervări */
@@ -1853,7 +1879,8 @@ document.addEventListener('click', async e => {
     setTimeout(() => document.addEventListener('click', function off(ev) { if (!sh.contains(ev.target) || ev.target.closest('a')) { sh.remove(); document.removeEventListener('click', off); } }), 0);
   }
   if (a === 'copy') { try { await navigator.clipboard.writeText(b.dataset.t); toast('Link copiat. Trimite-l vizitatorului.'); } catch { prompt('Copiază linkul:', b.dataset.t); } return; }
-  if (a === 'pub-again') { S.pubDone = null; render(); return; }
+  if (a === 'pub-again') { S.pubDone = null; S.pubConf = null; render(); return; }
+  if (a === 'b2-ok') { closeModal(); if (S.session && !S.route.startsWith('v-') && S.route !== 'parcare') location.hash = '#parcare'; return; }
   if (a === 'inst-android' || a === 'pwa-install') { b.disabled = true; const ok = await installNow(); b.disabled = false; if (!ok) location.hash = '#instalare/android'; else render(); return; }
   if (a === 'pk-new') { openPk(); return; }
   if (a === 'pk-close') { S.pk = null; document.getElementById('pk-wrap')?.remove(); return; }

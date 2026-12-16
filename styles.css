@@ -729,3 +729,40 @@ p,.note span{text-wrap:pretty}
 .map .m-route-head{fill:#fff;stroke:none}
 .map .m-route-ho{fill:var(--accent);stroke:var(--accent);stroke-width:3.2;stroke-linejoin:round}
 @media (max-width:620px){.pk-map .m-route{stroke-width:4.5}.pk-map .m-route-o{stroke-width:7.7}}
+
+/* harta = planul de acces al lui Gelu (16.12.2026), viewBox 1280×704, fără rotire */
+.mapscroll > svg.map.gmap{width:100%;min-width:0;max-width:980px;max-height:none;margin:0 auto}
+.gmap text{font-family:var(--body);font-weight:700}
+.gmap .g-off{fill:#eef1f1}
+.gmap .g-bld{fill:#e8f1ec} .gmap .g-bl{fill:#286655}
+.gmap .g-gate{fill:#f6f1e7;stroke:#ded4bd;stroke-width:1.5} .gmap .g-gl{fill:#685d48}
+.gmap .g-road{fill:#d7dcde}
+.gmap .g-lane{fill:none;stroke:#fff;stroke-width:4;stroke-linejoin:round;stroke-dasharray:15 12} .gmap .g-lane-s{stroke-width:3;stroke-dasharray:12 10}
+.gmap .g-title{fill:#30363b} .gmap .g-cap{fill:#59636a} .gmap .g-thin{font-weight:400}
+.gmap .g-arr{fill:none;stroke:#59636a;stroke-width:3.6;stroke-linecap:round;stroke-linejoin:round} .gmap .g-arr-w{stroke:#fff}
+.gmap .g-sign circle{fill:#fff;stroke:#c82e39;stroke-width:5} .gmap .g-sign-t{fill:#1e2327}
+.gmap .g-bar-w{fill:none;stroke:#fff;stroke-width:7} .gmap .g-bar{fill:none;stroke:#b3524b;stroke-width:5;stroke-dasharray:9 7}
+.gmap .g-post{fill:#30363b} .gmap .g-bollard{fill:#485055;stroke:#fff;stroke-width:1.6}
+.gmap .g-route-o{fill:none;stroke:#fff;stroke-width:24;stroke-linejoin:round;stroke-linecap:round}
+.gmap .g-route{fill:none;stroke:#30363b;stroke-width:17;stroke-linejoin:round;stroke-linecap:round}
+.gmap .g-pill{fill:#30363b} .gmap .g-pill-t{fill:#fff}
+.gmap .g-chev{fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.gmap .g-head{fill:#30363b;stroke:#fff;stroke-width:4;stroke-linejoin:round}
+.map.gmap .sp.free rect{fill:#a5e1be;stroke:#16764e;stroke-width:3;stroke-dasharray:none;opacity:1}
+.map.gmap .sp.busy rect{fill:#fff;stroke:#16764e;stroke-width:3;stroke-dasharray:none;opacity:1}
+.map.gmap .sp.busy .car rect,.map.gmap .sp.busy .car path{fill:none;stroke:var(--bad);stroke-width:2.4;opacity:1}
+@media (max-width:620px){.mapscroll > svg.map.gmap{width:118%;max-width:none}}
+
+/* fereastra „Rezervare confirmată” (banda 2) */
+.b2modal{gap:12px;max-height:calc(100dvh - 32px);overflow:auto}
+.b2modal .b2-ok{color:var(--accent);margin:0}
+.b2modal .b2-warn{color:var(--warn);margin:0}
+.b2modal img{width:100%;height:auto;border-radius:12px;display:block;aspect-ratio:1672/941;object-fit:cover;background:var(--line)}
+.b2modal .b2-lane{font-weight:700;font-size:18px;margin:0}
+.b2modal p{margin:0}
+.b2-wait{display:flex;align-items:center;gap:12px}
+.b2-spin{width:22px;height:22px;border-radius:50%;border:3px solid var(--accent-soft);border-top-color:var(--accent);animation:b2spin .8s linear infinite;flex:none}
+@keyframes b2spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.b2-spin{animation-duration:2.4s}}
+.b2-note{display:flex;gap:10px;align-items:flex-start;background:var(--warn-soft);color:var(--warn);border-radius:12px;padding:10px 12px}
+.bariera-jos{background:var(--warn-soft);color:var(--warn);border-radius:12px;padding:10px 14px;font-weight:500;margin-bottom:12px}
