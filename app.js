@@ -198,6 +198,7 @@ function loginView() {
      <div><h2>${head[0]}</h2>${head[1] ? `<p class="muted small">${head[1]}</p>` : ''}</div>
      <form id="login-form" class="stack">${form}<p class="err" id="lg-err" role="alert"></p></form>
      ${alt}
+     <p class="muted small login-gdpr">Cum folosim datele tale: ${gdprLink()}</p>
     </div>
     ${installBadges()}
   </div></div>`;
@@ -450,6 +451,8 @@ async function visitorLinkCard() {
     <p class="muted small">Linkul e valabil până ${fmtDT(S.cache.vlink.exp)}. După aceea apare automat aici un link nou.</p></div>`;
 }
 
+// nota de informare GDPR (PDF static, în română); fără bifă de acord: prelucrarea nu se bazează pe consimțământ
+const gdprLink = () => `<a href="gdpr.pdf" target="_blank" rel="noopener">Nota de informare GDPR</a>`;
 /* pagina publică a vizitatorului (#v-<token>) – nu cere login */
 async function pagePublic(token) {
   const wrap = inner => `<div class="pub"><div class="wrap"><div class="row between">${brand(48)}${langBtn()}</div>${inner}</div></div>`;
@@ -476,7 +479,7 @@ async function pagePublic(token) {
       <p class="muted small full">Stai mai multe zile? Alege altă zi a plecării (maximum 7 zile). Cost: ${(TARIF?.lei_pe_ora ?? 5)} lei/oră ${TVA_TXT}, maximum ${(TARIF?.lei_pe_ora ?? 5) * (TARIF?.ore_plafon ?? 10)} lei la 24 de ore, plătit de apartamentul care te-a invitat.</p>
     </div><p class="err" id="pb-err"></p>
     <button class="btn" type="submit" ${S.busy ? 'disabled' : ''}>${S.busy ? 'Se rezervă…' : 'Rezervă'}</button>
-    <p class="muted small">Datele tale sunt folosite doar pentru accesul în parcare.</p></form>`);
+    <p class="muted small">Datele tale sunt folosite doar pentru accesul în parcare. ${gdprLink()}</p></form>`);
 }
 // rezervări cu cel mult 30 de zile înainte: datele de după limită nu se pot alege (fără mesaj)
 const maxDay = () => dateInput(new Date(Date.now() + 30 * 86400000));
@@ -1221,6 +1224,7 @@ function pageProfile() {
    ${isAdmin() ? '' : `<div class="card stack"><h2 class="ct">Notificări pe email</h2>
     ${[['anunturi', 'Primesc anunțurile și pe email'], ['tichete', 'Răspunsuri la tichetele mele'], ['parcare', 'Confirmări de rezervare'], ['documente', 'Documente noi']].map(([k, l]) => `<label class="sw" for="nt-${k}"><span>${l}</span><input type="checkbox" id="nt-${k}" class="nt-sw" data-k="${k}" ${nt[k] ? 'checked' : ''}></label>`).join('')}
     <p class="muted small">Preferința se salvează acum; emailurile automate pornesc odată cu trimiterea pe email din aplicație.</p></div>`}
+   <div class="card stack"><h2 class="ct">Datele tale personale</h2><p class="muted small">Cum folosim datele tale: ${gdprLink()}</p></div>
    <div class="card stack"><h2 class="ct">Parolă</h2><p class="muted small">Îți alegi o parolă nouă aici, fără email.</p><div class="row"><button class="btn quiet" data-act="pw">Schimbă parola</button><button class="btn quiet" data-act="logout">${ic('out')} Deconectare</button></div></div>
   </div></div>`;
 }

@@ -412,6 +412,8 @@ table.users .ucell{max-width:190px}
 .login-or::before,.login-or::after{content:"";flex:1;height:1px;background:var(--line)}
 .login-alt{display:flex;flex-direction:column;align-items:stretch;gap:8px;text-align:center;border:1px solid var(--line);border-radius:14px;padding:14px}
 .login-alt p{margin:0;color:var(--muted)}
+.login-gdpr{margin:0;text-align:center}
+.login-gdpr a,.pub .muted a{color:var(--accent)}
 .btn.big{font-size:18px;padding:12px 20px;border-radius:13px}
 /* v0.7 – parcare: harta simplă, locurile libere în culoarea butonului */
 .map .sp.off rect{fill:var(--line);stroke:none;opacity:.45}

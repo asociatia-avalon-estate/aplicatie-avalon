@@ -5,5 +5,6 @@ self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c =>
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== CACHE).map(x => caches.delete(x)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
   if (e.request.mode !== 'navigate') return; // restul (scripturi, date) merge direct la rețea
-  e.respondWith(fetch(e.request).then(r => { const c = r.clone(); caches.open(CACHE).then(x => x.put('/', c)); return r; }).catch(() => caches.match('/')));
+  // în cache se păstrează doar pagina aplicației (HTML), nu și alte pagini deschise din ea (de ex. gdpr.pdf)
+  e.respondWith(fetch(e.request).then(r => { if (r.ok && (r.headers.get('content-type') || '').includes('text/html')) { const c = r.clone(); caches.open(CACHE).then(x => x.put('/', c)); } return r; }).catch(() => caches.match('/')));
 });
