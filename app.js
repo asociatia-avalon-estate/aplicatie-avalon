@@ -361,7 +361,7 @@ function busyPick(n, seed = '') {
 }
 // harta = planul de acces desenat de Gelu (16.12.2026): banda 2, aleea principală, locurile dintre A1a și A1b; locurile de vizitatori sunt colorate după ocupare
 // coordonatele vin din planul original (1280 × 704); V7 și locul PK de lângă el sunt gri, ca locurile care nu se rezervă
-const G_SPOTS = [...[336, 394, 452, 510, 568, 626].map(y => [715, y]), ...[220, 278, 336, 394, 452, 510, 568, 626].map(y => [945, y])];
+const G_SPOTS = [...[336, 394, 452, 510, 568, 626].map(y => [733, y]), ...[220, 278, 336, 394, 452, 510, 568, 626].map(y => [945, y])];
 const gArr = (x, y, rot, sc = 0.92, cls = 'g-arr') => `<path class="${cls}" d="M-14 0 H13 M3 -10 L13 0 L3 10" transform="translate(${x} ${y}) rotate(${rot}) scale(${sc})"/>`;
 function mapSVG({ busy = new Set() } = {}) {
   const R = (x, y, w, h, rx, cls) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" class="${cls}"/>`;
@@ -371,7 +371,7 @@ function mapSVG({ busy = new Set() } = {}) {
   for (let i = 0; i < 7; i++) g += R(97 + i * 47, 18, 40, 71, 7, 'g-off');
   [490, 539, 588, 637].forEach(y => { g += R(340, y, 78, 42, 7, 'g-off'); });
   [392, 441, 490, 539, 588, 637].forEach(y => { g += R(448, y, 78, 42, 7, 'g-off'); });
-  g += R(715, 220, 122, 50, 9, 'g-off') + R(715, 278, 122, 50, 9, 'g-off');
+  g += R(733, 220, 104, 50, 9, 'g-off') + R(733, 278, 104, 50, 9, 'g-off');
   // blocuri, Gatehouse, Pază
   g += R(558, 224, 129, 455, 16, 'g-bld') + T(632, 451, 30, 'g-bl', 'Bloc A1a', -90, ' data-notr');
   g += R(1095, 224, 129, 455, 16, 'g-bld') + T(1169, 451, 30, 'g-bl', 'Bloc A1b', -90, ' data-notr');
@@ -379,9 +379,9 @@ function mapSVG({ busy = new Set() } = {}) {
   g += `<rect x="166" y="516" width="120" height="160" rx="14" class="g-gate"/>` + T(235, 596, 26, 'g-gl', 'Pază', -90);
   // locurile de vizitatori: verde = liber, alb cu mașină roșie = ocupat
   ALL_SPOTS.forEach((s, i) => {
-    const [x, y] = G_SPOTS[i] || [], w = 122, h = 50; if (x == null) return;
+    const [x, y] = G_SPOTS[i] || [], w = 104, h = 50; if (x == null) return;
     const b = busy.has(s), cx = x + w / 2, cy = y + h / 2;
-    g += `<g class="sp ${b ? 'busy' : 'free'}" role="img" aria-label="${b ? 'Loc ocupat' : 'Loc liber pentru vizitatori'}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="9"/>${b ? `<g transform="translate(${cx} ${cy}) rotate(90) scale(1.45 2) translate(${-cx} ${-cy})">${carSVG(cx - 25, cy - 61, 50, 122)}</g>` : ''}</g>`;
+    g += `<g class="sp ${b ? 'busy' : 'free'}" role="img" aria-label="${b ? 'Loc ocupat' : 'Loc liber pentru vizitatori'}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="9"/>${b ? `<g transform="translate(${cx} ${cy}) rotate(90) scale(1.45 1.8) translate(${-cx} ${-cy})">${carSVG(cx - 25, cy - 61, 50, 122)}</g>` : ''}</g>`;
   });
   // drumuri
   g += R(16, 18, 62, 662, 7, 'g-road');
