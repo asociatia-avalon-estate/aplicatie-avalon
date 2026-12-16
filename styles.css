@@ -764,7 +764,16 @@ p,.note span{text-wrap:pretty}
 .bariera-jos{background:var(--warn-soft);color:var(--warn);border-radius:12px;padding:10px 14px;font-weight:500;margin-bottom:12px}
 
 /* fereastra „Adaugă o mașină”: zonele parcării */
-.vh-zones{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px 18px}
+.vh-zones{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.vh-zrow{display:grid;grid-template-columns:minmax(130px,auto) minmax(0,1fr);gap:6px 14px;align-items:center}
+.vh-zrow select{width:100%}
+.vh-zrow select:disabled{opacity:.5}
+.vh-one{font-size:15px;overflow-wrap:anywhere}
+.vh-zrow:has(input:not(:checked)) .vh-one{opacity:.5}
+@media (max-width:520px){.vh-zrow{grid-template-columns:1fr}.vh-zrow select,.vh-zrow .vh-one{margin-left:26px;width:calc(100% - 26px)}}
+table.veh tr.v-row{cursor:pointer}
+@media (hover:hover) and (min-width:900px){table.veh tr.v-row:hover td{background:var(--accent-soft)}}
+table.veh tr.v-row:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .vh-zones legend{padding:0;margin-bottom:8px;font-weight:500}
 .vh-zone{display:flex;gap:8px;align-items:center;cursor:pointer}
 .vh-zone input{width:18px;height:18px;margin:0}

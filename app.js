@@ -2,7 +2,7 @@
 // Date și login: Supabase. Cheia de mai jos e cheia PUBLICĂ (sigură în browser);
 // accesul la date e controlat în baza de date prin Row Level Security.
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
-import { startI18n, setLang, isEN } from './i18n.js?v=16';
+import { startI18n, setLang, isEN } from './i18n.js?v=17';
 
 // buton RO / EN (limba se ține minte în browser)
 const langBtn = () => `<div class="langbtn" role="group" aria-label="Limba / Language" data-notr>${ic('globe')}<button type="button" data-act="setlang" data-l="ro" aria-pressed="${!isEN()}">RO</button><button type="button" data-act="setlang" data-l="en" aria-pressed="${isEN()}">EN</button></div>`;
@@ -665,57 +665,69 @@ const zoneSort = zs => [...(zs || [])].sort((a, b) => ZONE_ORD.indexOf(a) - ZONE
 const zoneTxt = zs => zoneSort(zs).map(z => ZONE_L[z] || z).join(', ');
 async function pageVehicles() {
   const unit = S.units[0]?.code;
-  const [{ data: veh, error }, { data: pk }, { data: myZones }] = await Promise.all([
+  const [{ data: veh, error }, { data: pk }, { data: vp }] = await Promise.all([
     sb.from('vehicles').select('*, parking_accounts(metrici_name, spaces, location)').eq('person_id', S.me.id).order('plate'),
     unit ? sb.rpc('my_unit_parking', { p_unit: unit }) : Promise.resolve({ data: null }),
-    sb.rpc('my_parking_zones', { p_unit: unit || null })
+    sb.rpc('my_vehicle_places')
   ]);
   if (error) throw error;
+  S.vehList = veh || []; S.vehPlaces = vp || {};
   const spaces = pk?.spaces || 0, inside = pk?.inside ?? (veh || []).filter(v => v.inside).length, accounts = spaces ? [1] : [];
   const MS = { de_adaugat: ['Se trimite la barieră…', 'line'], activ: ['În barieră', 'ok'], in_cont: ['În contul tău de parcare', 'ok'], suspendat: ['Oprit temporar: locurile sunt ocupate', 'warn'], fara_parcare: ['Fără loc de parcare', 'line'], eroare: ['Nu a ajuns la barieră, reîncercăm', 'bad'] };
   const st = v => !v.active ? ['Inactiv', 'line'] : v.expires_at && new Date(v.expires_at) < new Date() ? ['Expirat', 'bad'] : v.source === 'app' ? (MS[v.metrici_state] || MS.de_adaugat) : ['Activ', 'ok'];
-  const zoneOf = v => v.parking_accounts?.location ? [v.parking_accounts.location] : (v.zones?.length ? v.zones : (myZones || []));
-  const rows = (veh || []).map(v => { const s = st(v), z = zoneTxt(zoneOf(v)); return `<tr><td class="v-pl">${plateHTML(v.plate)}</td><td class="v-acc small">${esc(v.parking_accounts?.metrici_name || 'adăugat din aplicație')}</td><td class="v-zone small">${z ? `<span class="m-only muted">Zona: </span>${esc(z)}` : '<span class="muted">—</span>'}</td>
+  const rows = (veh || []).map(v => {
+    const s = st(v), pl = (S.vehPlaces[v.id] || []).slice().sort((a, b) => ZONE_ORD.indexOf(a.location) - ZONE_ORD.indexOf(b.location));
+    const z = zoneTxt([...new Set(pl.map(p => p.location))]);
+    return `<tr class="v-row" data-act="veh-edit" data-id="${v.id}" tabindex="0" title="Mută mașina pe altă zonă sau alt loc"><td class="v-pl">${plateHTML(v.plate)}</td><td class="v-acc small">${pl.length ? pl.map(p => `<span data-notr>${esc(p.label)}</span>`).join('<br>') : '<span class="muted">—</span>'}</td><td class="v-zone small">${z ? `<span class="m-only muted">Zona: </span>${esc(z)}` : '<span class="muted">—</span>'}</td>
     <td class="v-st"><span class="chip ${s[1]}">${s[0]}</span></td>
     <td class="${v.inside ? 'v-in' : 'v-out'}">${v.inside ? '<span class="chip ok"><span class="dot"></span><span class="d-only">Da</span><span class="m-only">În complex</span></span>' : '<span class="muted">Nu</span>'}</td>
     <td class="v-del">${v.inside ? '<span class="small muted">nu se poate șterge cât e în complex</span>' : `<button class="btn quiet sm" data-act="veh-del" data-id="${v.id}" data-p="${esc(v.plate)}" aria-label="Șterge ${esc(v.plate)}">${ic('x')}</button>`}</td></tr>`; }).join('');
-  return `<div class="head"><div class="stack" style="gap:4px"><h1>Parcarea mea</h1><p class="muted">Mașinile tale care intră la barieră, pe locurile tale de parcare.</p></div><button class="btn" data-act="veh-new">${ic('plus')} Adaugă o mașină</button></div>
+  return `<div class="head"><div class="stack" style="gap:4px"><h1>Parcarea mea</h1><p class="muted">Mașinile tale care intră la barieră, pe locurile tale de parcare. Apasă pe o mașină ca s-o muți pe altă zonă sau alt loc.</p></div><button class="btn" data-act="veh-new">${ic('plus')} Adaugă o mașină</button></div>
   ${accounts.length ? `<div class="note" style="background:var(--accent-soft)">${ic('parking')}<span><b style="color:var(--accent)">${inside} din ${spaces} ${spaces === 1 ? 'loc ocupat' : 'locuri ocupate'}.</b> Pot sta în complex în același timp maximum ${spaces} ${spaces === 1 ? 'mașină' : 'mașini'}; poți avea mai multe înregistrate. Când toate locurile sunt ocupate, celelalte mașini adăugate din aplicație sunt oprite temporar la barieră și pornesc singure când iese o mașină. „În complex” se actualizează automat de la barieră.</span></div>` : '<div class="note"><span>Unitatea ta nu are încă un loc de parcare în evidență. Dacă ai loc de parcare, scrie administrației la <a href="mailto:administrator@asociatieavalon.ro" data-notr><b>administrator@asociatieavalon.ro</b></a>.</span></div>'}
-  <div class="card tablewrap"><table class="rep veh"><thead><tr><th>Număr</th><th>Cont / parcare</th><th>Zonă</th><th>Stare</th><th>În complex</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="6" class="muted">Nicio mașină înregistrată.</td></tr>'}</tbody></table></div>
+  <div class="card tablewrap"><table class="rep veh"><thead><tr><th>Număr</th><th>Loc de parcare</th><th>Zonă</th><th>Stare</th><th>În complex</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="6" class="muted">Nicio mașină înregistrată.</td></tr>'}</tbody></table></div>
 `;
 }
-// locurile de parcare la care sunt chiriaș: mașina poate intra și în contul acelui loc
-const rentPk = () => (S.anexe || []).filter(u => u.relation === 'chirias' && u.kind === 'parcare');
-// bifele cu zonele în care poate intra mașina (o singură zonă = bifată și blocată)
-const zonesHTML = zs => zs.length ? `<legend>Zona</legend>${zoneSort(zs).map(z => `<label class="vh-zone"><input type="checkbox" name="vh-zone" value="${esc(z)}"${zs.length === 1 ? ' checked disabled' : ''}> ${esc(ZONE_L[z] || z)}</label>`).join('')}`
-  : '<legend>Zona</legend><p class="muted small">Nu ai încă un loc de parcare în evidență.</p>';
-async function vehModal() {
-  const rp = rentPk(), u0 = S.units[0]?.code || '';
-  const zonesFor = async u => (await sb.rpc('my_parking_zones', { p_unit: u || null })).data || [];
-  const zs = await zonesFor(u0);
-  openModal(`<form class="modal pkmodal" id="veh-form" role="dialog" aria-modal="true" aria-labelledby="vh-h"><div class="row between"><h2 id="vh-h">Adaugă o mașină</h2><button type="button" class="btn quiet sm" data-act="m-close" aria-label="Închide">${ic('x')}</button></div>
-   <label class="f">Număr de înmatriculare<input id="vh-plate" required placeholder="B 123 ABC" autocomplete="off" autocapitalize="characters"></label>
-   ${rp.length ? `<label class="f">Pe ce loc de parcare<select id="vh-unit"><option value="${esc(u0)}">Locurile mele</option>${rp.map(u => `<option value="${esc(u.code)}" data-notr>${esc(u.code)}</option>`).join('')}</select></label>` : ''}
-   <fieldset class="vh-zones" id="vh-zones">${zonesHTML(zs)}</fieldset>
-   <p class="muted small">Mașina intră în contul tău de parcare din zonele bifate și bariera o recunoaște în câteva secunde.</p>
+// fereastra „Adaugă o mașină” / „Mută mașina”: pe fiecare zonă, o bifă și locul de parcare din zona respectivă
+async function vehModal(id) {
+  const v = id ? (S.vehList || []).find(x => x.id === id) : null;
+  if (id && !v) return;
+  const { data: places, error } = await sb.rpc('my_parking_places');
+  if (error) return toast(errMsg(error));
+  const cur = v ? (S.vehPlaces?.[v.id] || []) : [];
+  const zones = zoneSort([...new Set((places || []).map(p => p.location))]);
+  const one = zones.length === 1;
+  const zoneRow = z => {
+    const ps = places.filter(p => p.location === z), sel = cur.find(c => c.location === z);
+    const on = one || (v ? !!sel : true);
+    return `<div class="vh-zrow"><label class="vh-zone"><input type="checkbox" name="vh-zone" value="${esc(z)}"${on ? ' checked' : ''}${one ? ' disabled' : ''}> ${esc(ZONE_L[z] || z)}</label>
+      ${ps.length === 1 ? `<span class="vh-one" data-notr data-id="${ps[0].id}">${esc(ps[0].label)}</span>` : `<select class="vh-place" aria-label="Locul de parcare – ${esc(ZONE_L[z] || z)}"${on ? '' : ' disabled'}>${ps.map(p => `<option value="${p.id}"${sel && sel.id === p.id ? ' selected' : ''} data-notr>${esc(p.label)}</option>`).join('')}</select>`}</div>`;
+  };
+  openModal(`<form class="modal pkmodal" id="veh-form" role="dialog" aria-modal="true" aria-labelledby="vh-h"><div class="row between"><h2 id="vh-h">${v ? 'Mută mașina' : 'Adaugă o mașină'}</h2><button type="button" class="btn quiet sm" data-act="m-close" aria-label="Închide">${ic('x')}</button></div>
+   ${v ? `<div>${plateHTML(v.plate)}</div>` : '<label class="f">Număr de înmatriculare<input id="vh-plate" required placeholder="B 123 ABC" autocomplete="off" autocapitalize="characters"></label>'}
+   <fieldset class="vh-zones" id="vh-zones"><legend>Zona și locul de parcare</legend>${zones.length ? zones.map(zoneRow).join('') : '<p class="muted small">Nu ai încă un loc de parcare în evidență.</p>'}</fieldset>
+   ${v?.inside ? '<p class="note small">Mașina e acum în complex. O poți muta după ce iese.</p>' : `<p class="muted small">${v ? 'Mașina se scoate din locurile debifate și intră pe cele noi în câteva secunde.' : 'Mașina intră pe locul ales din fiecare zonă bifată și bariera o recunoaște în câteva secunde.'}</p>`}
    <p class="err" id="vh-err"></p>
-   <div class="row" style="justify-content:flex-end"><button type="button" class="btn ghost" data-act="m-close">Renunță</button><button class="btn" type="submit">${ic('plus')} Adaugă mașina</button></div></form>`, w => {
-    w.querySelector('#veh-form').addEventListener('submit', onVehAdd);
-    w.querySelector('#vh-unit')?.addEventListener('change', async e => { w.querySelector('#vh-zones').innerHTML = zonesHTML(await zonesFor(e.target.value)); });
+   <div class="row" style="justify-content:flex-end"><button type="button" class="btn ghost" data-act="m-close">Renunță</button><button class="btn" type="submit"${v?.inside ? ' disabled' : ''}>${v ? 'Salvează' : `${ic('plus')} Adaugă mașina`}</button></div></form>`, w => {
+    w.querySelector('#veh-form').addEventListener('submit', e => onVehSave(e, v));
+    w.querySelectorAll('input[name="vh-zone"]').forEach(cb => cb.addEventListener('change', () => { const s = cb.closest('.vh-zrow').querySelector('select'); if (s) s.disabled = !cb.checked; }));
   });
 }
-async function onVehAdd(e) {
+async function onVehSave(e, v) {
   e.preventDefault();
-  const plate = plateNorm(document.getElementById('vh-plate').value), err = document.getElementById('vh-err');
-  if (plate.length < 4) { err.textContent = 'Numărul pare incomplet.'; return; }
-  if (plate.length > 10) { err.textContent = 'Numărul mașinii pare greșit: are prea multe caractere.'; return; }
-  const boxes = [...document.querySelectorAll('input[name="vh-zone"]')], zones = boxes.filter(b => b.checked).map(b => b.value);
-  if (boxes.length && !zones.length) { err.textContent = 'Alege cel puțin o zonă.'; return; }
-  const vu = document.getElementById('vh-unit');
-  const { error } = await sb.from('vehicles').insert({ plate, person_id: S.me.id, unit_code: vu ? (vu.value || null) : (S.units[0]?.code || null), source: 'app',
-    schedule: 'oricand', starts_at: new Date().toISOString(), expires_at: null, zones: zones.length ? zones : null });
-  if (error) { err.textContent = /duplicate|unique/i.test(error.message) ? 'Mașina e deja în listă.' : errMsg(error); return; }
-  closeModal(); S.cache.myPlates = null; toast('Mașina a fost adăugată.'); render();
+  const err = document.getElementById('vh-err');
+  const rows = [...document.querySelectorAll('.vh-zrow')];
+  const acc = rows.filter(r => r.querySelector('input[name="vh-zone"]').checked).map(r => r.querySelector('select')?.value || r.querySelector('.vh-one')?.dataset.id).filter(Boolean);
+  if (rows.length && !acc.length) { err.textContent = 'Alege cel puțin o zonă.'; return; }
+  let res;
+  if (v) res = await sb.rpc('muta_masina', { p_id: v.id, p_accounts: acc });
+  else {
+    const plate = plateNorm(document.getElementById('vh-plate').value);
+    if (plate.length < 4) { err.textContent = 'Numărul pare incomplet.'; return; }
+    if (plate.length > 10) { err.textContent = 'Numărul mașinii pare greșit: are prea multe caractere.'; return; }
+    res = await sb.rpc('adauga_masina', { p_plate: plate, p_accounts: acc });
+  }
+  if (res.error) { err.textContent = /duplicate|unique|deja în listă/i.test(res.error.message) ? 'Mașina e deja în listă.' : errMsg(res.error); return; }
+  closeModal(); S.cache.myPlates = null; toast(v ? 'Mașina a fost mutată.' : 'Mașina a fost adăugată.'); render();
 }
 
 /* ---------- pagini (ca în prototip) ---------- */
@@ -1725,6 +1737,7 @@ async function pagesClick(a, b) {
   switch (a) {
     case 'm-close': closeModal(); return true;
     case 'veh-new': vehModal(); return true;
+    case 'veh-edit': vehModal(b.dataset.id); return true;
     case 'new-ticket': S.cache.newTicket = true; if (S.route !== 'tichete') location.hash = '#tichete'; else render(); return true;
     case 'cancel-ticket': S.cache.newTicket = false; render(); return true;
     case 'tfilter': S.cache.tf2 = b.dataset.k; render(); return true;
@@ -1835,7 +1848,6 @@ function bind() {
   on('pw-form', 'submit', onSetPassword);
   on('ph-form', 'submit', onPhone);
   on('viewas', 'change', e => viewAs(e.target.value));
-  on('veh-form', 'submit', onVehAdd);
   on('pub-form', 'submit', onPubSubmit);
   on('vl-unit', 'change', e => { S.cache.linkUnit = e.target.value; render(); });
   on('reply-form', 'submit', onReply);
@@ -1922,6 +1934,7 @@ document.addEventListener('click', async e => {
   }
 });
 
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches?.('tr.v-row')) { e.preventDefault(); vehModal(e.target.dataset.id); } });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.pk) { S.pk = null; document.getElementById('pk-wrap')?.remove(); } });
 
 /* ---------- pornire ---------- */
