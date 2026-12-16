@@ -734,11 +734,11 @@ async function unitsList() {
   if (!S.cache.unitsAll) { const all = []; for (let f = 0; ; f += 1000) { const { data, error } = await sb.from('units').select('code, building, kind').order('code').range(f, f + 999); if (error) throw error; all.push(...(data || [])); if ((data || []).length < 1000) break; } S.cache.unitsAll = all; }
   return S.cache.unitsAll;
 }
-// locuri de parcare, boxe, locuri de bicicletă = unități „anexe” (nu apar la rezervări, tichete, link de vizitatori)
+// locuri de parcare și boxe (inclusiv fostele „locuri de bicicletă”, SD.* și U3*_B*, care sunt de fapt boxe) = unități „anexe” (nu apar la rezervări, tichete, link de vizitatori)
 const isAnexa = code => /^(T\d\.P\d+|P\d+|U[13][ab]_|KLAUS |A2b_\d{3}|SD\.)/i.test(code || '');
 const UGROUP = { ap: { l: 'Apartament / casă / spațiu', ph: 'caută: A1b.3.5, T3.B7, H12', kinds: ['apartament', 'townhouse', 'vila', 'comercial', 'alta'] },
   pk: { l: 'Loc de parcare', ph: 'caută: U1a_063, T3.P6, P51, U3a_010', kinds: ['parcare'] },
-  bx: { l: 'Boxă / loc de bicicletă', ph: 'caută: U1a_SD_01, U3a_B001', kinds: ['boxa', 'bicicleta'] } };
+  bx: { l: 'Boxă', ph: 'caută: U1a_SD_01, U3a_B001', kinds: ['boxa', 'bicicleta'] } };
 const pkKey = c => { const k = String(c || '').toUpperCase().replace(/^KLAUS\s+/, '').replace(/[^A-Z0-9-]/g, ''); const m = k.match(/^(U1[AB]\d{3})[UDI]$/); return m ? m[1] : k; };
 async function fetchAll(make) { const all = []; for (let f = 0; ; f += 1000) { const { data, error } = await make().range(f, f + 999); if (error) throw error; all.push(...(data || [])); if ((data || []).length < 1000) break; } return all; }
 // datele pentru căutarea unităților: unitățile, cine le ocupă acum, conturile Metrici (cu locurile din nume)
@@ -1430,7 +1430,7 @@ async function addUserModal() {
 }
 // unitățile unui utilizator existent: ce are acum (apartamente, parcări, boxe, conturi Metrici) + adăugare / scoatere
 /* unitățile mele – locatarul își vede unitățile și cere adăugarea unui chiriaș / membru de familie (aprobă administrația) */
-const KINDL = { apartament: 'Apartament', townhouse: 'Casă', vila: 'Vilă', comercial: 'Spațiu comercial', parcare: 'Loc de parcare', boxa: 'Boxă', bicicleta: 'Loc de bicicletă', alta: 'Unitate' };
+const KINDL = { apartament: 'Apartament', townhouse: 'Casă', vila: 'Vilă', comercial: 'Spațiu comercial', parcare: 'Loc de parcare', boxa: 'Boxă', bicicleta: 'Boxă', alta: 'Unitate' };
 const REQST = { in_asteptare: ['În așteptare', 'warn'], aprobat: ['Aprobată', 'ok'], respins: ['Respinsă', 'bad'], anulat: ['Anulată', 'line'] };
 const relTxt = r => (REL[r] || '').toLowerCase();
 async function pageMyUnits() {
@@ -1460,7 +1460,7 @@ async function pageMyUnits() {
       ${!ppl.length && !rq.length ? '<p class="muted small">Nicio persoană.</p>' : ''}</div></div>`; };
   const grp = (t, list) => list.length ? `<h2 class="ct" style="margin:18px 0 6px">${t}</h2><div class="stack">${list.map(card).join('')}</div>` : '';
   return head + `${recent.length ? `<div class="card stack" style="gap:6px"><b>Răspunsuri recente de la administrație</b>${recent.map(r => `<div class="row" style="gap:8px;flex-wrap:wrap"><span class="chip ${REQST[r.status][1]}">${REQST[r.status][0]}</span><span>${r.kind === 'stergere' ? 'Scoatere: ' : ''}${esc(r.first_name + ' ' + r.last_name)} · ${esc(relTxt(r.relation))} · ${esc((r.units || []).join(', '))}</span>${r.admin_note ? `<span class="muted small">„${esc(r.admin_note)}”</span>` : ''}${r.status === 'aprobat' ? `<span class="muted small">${r.kind === 'stergere' ? 'Persoana a fost scoasă de pe unitate.' : 'Primește invitația pe email.'}</span>` : ''}</div>`).join('')}</div>` : ''}
-   ${grp('Apartament / casă', S.units)}${grp('Locuri de parcare', (S.anexe || []).filter(u => u.kind === 'parcare'))}${grp('Boxe și locuri de bicicletă', (S.anexe || []).filter(u => u.kind !== 'parcare'))}`;
+   ${grp('Apartament / casă', S.units)}${grp('Locuri de parcare', (S.anexe || []).filter(u => u.kind === 'parcare'))}${grp('Boxe', (S.anexe || []).filter(u => u.kind !== 'parcare'))}`;
 }
 function muModal(unit, rid) {
   const r = rid ? (S.cache.myReq || []).find(x => x.id === rid) : null; if (rid && !r) return;
