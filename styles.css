@@ -173,7 +173,7 @@ table.rez{min-width:1320px}
 .hcost{display:flex;flex-direction:column;align-items:flex-end;gap:2px;min-width:84px;text-align:right} .tot{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;background:var(--accent-soft);border-radius:10px;padding:12px 14px;margin-top:4px} .tot b{color:var(--accent)}
 @media (max-width:860px){.fg4{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:520px){.fg4{grid-template-columns:minmax(0,1fr)}}
-table.veh{min-width:900px}
+table.veh{min-width:720px}
 .seg3{grid-template-columns:1fr 1fr 1fr}
 .gbig{max-width:none;padding:9px 14px}.gbig input{font-size:22px;letter-spacing:.06em;text-transform:uppercase}.gbig input::placeholder{text-transform:none;letter-spacing:0;font-size:20px}
 .glist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,430px),1fr));gap:8px}
@@ -618,15 +618,12 @@ label.f{font-size:14px;gap:6px;color:var(--ink);font-weight:500}
   table.veh tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;padding:14px 0;border-bottom:1px solid var(--line);align-items:center}
   table.veh tr:last-child{border-bottom:0}
   table.veh td{display:block;border:0;padding:0;font-size:15px}
-  table.veh td:nth-child(1){grid-column:1;grid-row:1}
-  table.veh td:nth-child(7){grid-column:2;grid-row:1;justify-self:end}
-  table.veh td:nth-child(2),table.veh td:nth-child(3){grid-column:1/-1}
-  table.veh td:nth-child(5){grid-column:1}
+  table.veh td.v-pl{grid-column:1;grid-row:1}
+  table.veh td.v-del{grid-column:2;grid-row:1;justify-self:end}
+  table.veh td.v-acc,table.veh td.v-zone{grid-column:1/-1}
+  table.veh td.v-st{grid-column:1}
   table.veh td.v-in{grid-column:2;grid-row:auto;justify-self:end}
   table.veh td.v-out{display:none}
-  table.veh td.v-exp{grid-column:1/-1;color:var(--muted)}
-  table.veh td:nth-child(2) br,table.veh td:nth-child(3) br{display:none}
-  table.veh td:nth-child(2) .muted::before,table.veh td:nth-child(3) .muted:not(:empty)::before{content:" · "}
   table.veh .plate{transform:none}
   table.veh td[colspan]{grid-column:1/-1}
   .m-only{display:inline}
@@ -641,7 +638,7 @@ label.f{font-size:14px;gap:6px;color:var(--ink);font-weight:500}
   .pk-map .m-route{stroke-width:4.5}
 }
 @media (max-width:620px){
-  table.veh td:nth-child(7) .small{display:none}
+  table.veh td.v-del .small{display:none}
   /* rânduri cu două butoane (ex. Modifică / Anulează): textul pe tot rândul, butoanele dedesubt */
   .item:has(> .btn + .btn) > .grow{flex-basis:calc(100% - 44px)}
 }
@@ -765,3 +762,11 @@ p,.note span{text-wrap:pretty}
 @media (prefers-reduced-motion:reduce){.b2-spin{animation-duration:2.4s}}
 .b2-note{display:flex;gap:10px;align-items:flex-start;background:var(--warn-soft);color:var(--warn);border-radius:12px;padding:10px 12px}
 .bariera-jos{background:var(--warn-soft);color:var(--warn);border-radius:12px;padding:10px 14px;font-weight:500;margin-bottom:12px}
+
+/* fereastra „Adaugă o mașină”: zonele parcării */
+.vh-zones{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px 18px}
+.vh-zones legend{padding:0;margin-bottom:8px;font-weight:500}
+.vh-zone{display:flex;gap:8px;align-items:center;cursor:pointer}
+.vh-zone input{width:18px;height:18px;margin:0}
+.vh-zones .muted{margin:0}
+#veh-form{gap:14px}
