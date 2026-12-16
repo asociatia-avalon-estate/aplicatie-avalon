@@ -348,8 +348,8 @@ function resHours(r, now = new Date()) {
   return { h: (new Date(r.ends_at) - new Date(r.starts_at)) / 3600000, real: false };
 }
 
-function carSVG(x, y, w, h) {
-  const cw = Math.min(w * .62, 24), ch = Math.min(h * .84, 42), l = x + (w - cw) / 2, t = y + (h - ch) / 2, r = l + cw, b = t + ch, cx = x + w / 2, f = t + ch * .3, k = b - ch * .2;
+function carSVG(x, y, w, h, mw = 24, mh = 42) {
+  const cw = Math.min(w * .62, mw), ch = Math.min(h * .84, mh), l = x + (w - cw) / 2, t = y + (h - ch) / 2, r = l + cw, b = t + ch, cx = x + w / 2, f = t + ch * .3, k = b - ch * .2;
   return `<g class="car"><rect x="${l}" y="${t}" width="${cw}" height="${ch}" rx="${cw * .38}"/><path d="M${l + 2} ${f + 2} Q${cx} ${f - 5} ${r - 2} ${f + 2} M${l + 2.5} ${k} Q${cx} ${k + 4} ${r - 2.5} ${k} M${l + 2} ${f + 2} V${k} M${r - 2} ${f + 2} V${k} M${l} ${f} h-2.5 M${r} ${f} h2.5"/></g>`;
 }
 // cele ocupate acum: mașinuțe puse pe locuri alese la întâmplare (stabil pentru aceleași rezervări) – nu există locuri dedicate
@@ -381,7 +381,7 @@ function mapSVG({ busy = new Set() } = {}) {
   ALL_SPOTS.forEach((s, i) => {
     const [x, y] = G_SPOTS[i] || [], w = 104, h = 50; if (x == null) return;
     const b = busy.has(s), cx = x + w / 2, cy = y + h / 2;
-    g += `<g class="sp ${b ? 'busy' : 'free'}" role="img" aria-label="${b ? 'Loc ocupat' : 'Loc liber pentru vizitatori'}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="9"/>${b ? `<g transform="translate(${cx} ${cy}) rotate(90) scale(1.6) translate(${-cx} ${-cy})">${carSVG(cx - 25, cy - 61, 50, 122)}</g>` : ''}</g>`;
+    g += `<g class="sp ${b ? 'busy' : 'free'}" role="img" aria-label="${b ? 'Loc ocupat' : 'Loc liber pentru vizitatori'}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="9"/>${b ? `<g transform="translate(${cx} ${cy}) rotate(90) scale(1.6) translate(${-cx} ${-cy})">${carSVG(cx - 25, cy - 61, 50, 122, 24, 54)}</g>` : ''}</g>`;
   });
   // drumuri
   g += R(16, 18, 62, 662, 7, 'g-road');
