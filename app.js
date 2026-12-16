@@ -376,7 +376,7 @@ function mapSVG({ busy = new Set() } = {}) {
   g += R(558, 224, 129, 455, 16, 'g-bld') + T(632, 451, 30, 'g-bl', 'Bloc A1a', -90, ' data-notr');
   g += R(1095, 224, 129, 455, 16, 'g-bld') + T(1169, 451, 30, 'g-bl', 'Bloc A1b', -90, ' data-notr');
   g += `<rect x="95" y="105" width="193" height="142" rx="14" class="g-gate"/>` + T(191, 185, 25, 'g-gl', 'Gatehouse', 0, ' data-notr');
-  g += `<rect x="166" y="516" width="120" height="160" rx="14" class="g-gate"/>` + T(235, 596, 26, 'g-gl', 'Pază', -90);
+  g += `<rect x="156" y="500" width="140" height="178" rx="14" class="g-gate"/>` + T(226, 598, 25, 'g-gl', 'Pază');
   // locurile de vizitatori: verde = liber, alb cu mașină roșie = ocupat
   ALL_SPOTS.forEach((s, i) => {
     const [x, y] = G_SPOTS[i] || [], w = 104, h = 50; if (x == null) return;
