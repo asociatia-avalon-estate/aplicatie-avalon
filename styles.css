@@ -749,7 +749,7 @@ p,.note span{text-wrap:pretty}
 .gmap .g-chev{fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .gmap .g-head{fill:#30363b;stroke:#fff;stroke-width:4;stroke-linejoin:round}
 .map.gmap .sp.free rect,.map.gmap .sp.busy rect{fill:#fff;stroke:var(--accent);stroke-width:6;stroke-dasharray:none;opacity:1}
-.map.gmap .sp.busy .car rect,.map.gmap .sp.busy .car path{fill:none;stroke:#59636a;stroke-width:2.07;stroke-linecap:round;stroke-linejoin:round;opacity:1} /* = grosimea și culoarea săgeților (3,6 × 0,92 ÷ 1,6) */
+.map.gmap .sp.busy .car rect,.map.gmap .sp.busy .car path{fill:none;stroke:#59636a;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;opacity:1} /* = grosimea și culoarea săgeților (3,6 × 0,92 ÷ 1,5) */
 @media (max-width:620px){.mapscroll > svg.map.gmap{width:118%;max-width:none}}
 
 /* fereastra „Rezervare confirmată” (banda 2) */
