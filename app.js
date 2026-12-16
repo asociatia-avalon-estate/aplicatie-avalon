@@ -22,13 +22,15 @@ const fmtTime = d => { d = new Date(d); return `${pad(d.getHours())}:${pad(d.get
 const fmtDT = d => d ? `${fmtDate(d)} ${fmtTime(d)}` : '–';
 const toLocalInput = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 const dayStart = d => { d = new Date(d); d.setHours(0, 0, 0, 0); return d; };
-const isAdmin = () => S.me?.access === 'admin';
+// „admin” = adminul tehnic; „administrator” = administrația asociației (property manager): aceleași pagini, fără „Vezi ca…”, fără rolul de admin
+const isAdmin = () => S.me?.access === 'admin' || S.me?.access === 'administrator';
+const isSuper = () => S.me?.access === 'admin';
 const isGuard = () => S.me?.access === 'paza' || isAdmin();
 // personalul (nu locatari): primesc tichete de la admin; paza vede și parcarea, contabilitatea și raportul de parcări
 const STAFF = ['handyman', 'facility', 'contabilitate', 'paza'];
 const isStaff = () => STAFF.includes(S.me?.access);
 const isAcc = () => S.me?.access === 'contabilitate' || isAdmin();
-const ROLE_L = { admin: 'Administrație', handyman: 'Handyman', facility: 'Facility Manager', contabilitate: 'Contabilitate', paza: 'Pază' };
+const ROLE_L = { admin: 'Administrație', administrator: 'Administrație', handyman: 'Handyman', facility: 'Facility Manager', contabilitate: 'Contabilitate', paza: 'Pază' };
 // telefon afișat ca text simplu (nu link), doar cifre, ca să poată fi copiat ușor
 const telLink = t => t ? `<span class="tel" data-notr>${esc(String(t).replace(/[^+0-9]/g, ''))}</span>` : '';
 const fullName = p => `${p?.first_name || ''} ${p?.last_name || ''}`.trim() || p?.email || '–';
@@ -53,7 +55,7 @@ const demoBack = () => { try { return JSON.parse(localStorage.getItem('avDemoBac
 const inDemo = () => !!demoBack() && /^demo\./.test(S.me?.email || '');
 function viewAsHTML() {
   const back = inDemo();
-  if (!back && !isAdmin()) return '';
+  if (!back && !isSuper()) return '';
   const cur = back ? (demoRole()?.[0] || '') : '';
   return `<label class="viewas" title="Vezi aplicația exact cum o vede alt rol (conturi demo, date fictive)">${ic('users')}<select id="viewas" aria-label="Vezi aplicația ca"><option value="">${back ? '← Înapoi la contul meu' : 'Vezi ca: Admin (eu)'}</option>${DEMO_ROLES.map(([v, l]) => `<option value="${v}" ${cur === v ? 'selected' : ''}>Vezi ca: ${l}</option>`).join('')}</select></label>`;
 }
@@ -1264,7 +1266,8 @@ function emailModal() {
 }
 
 /* utilizatori */
-const ACCESS = { locatar: ['Locatar', 'line'], admin: ['Admin', 'ok'], paza: ['Pază', 'gold'], handyman: ['Handyman', 'gold'], facility: ['Facility Manager', 'gold'], contabilitate: ['Contabilitate', 'gold'] };
+const accOpts = cur => Object.entries(ACCESS).filter(([k]) => isSuper() || k !== 'admin' || cur === 'admin');
+const ACCESS = { locatar: ['Locatar', 'line'], admin: ['Admin', 'ok'], administrator: ['Administrator', 'ok'], paza: ['Pază', 'gold'], handyman: ['Handyman', 'gold'], facility: ['Facility Manager', 'gold'], contabilitate: ['Contabilitate', 'gold'] };
 const USTAT = { neinvitat: ['Neinvitat încă', 'line'], invitat: ['Invitat', 'gold'], inregistrat: ['Înregistrat', 'ok'], in_asteptare: ['În așteptare', 'warn'], dezactivat: ['Dezactivat', 'line'], fost: ['Fost locatar', 'line'] };
 const uStatus = p => { const v = USTAT[p.status] || [p.status, 'line']; return `<span class="chip ${v[1]}">${v[0]}</span>`; };
 const activeUnits = p => (p.unit_members || []).filter(m => !m.until || new Date(m.until) >= dayStart(new Date()));
@@ -1300,7 +1303,7 @@ async function pageUsers() {
     <td>${p.status === 'fost' ? '<span class="muted small">—</span>' : miniPlates(p.cars)}</td>
     <td>${pkCell(p.parking_accounts)}</td>
     <td>${m0 ? `<select class="rolesel" data-mid="${m0.id}" data-pid="${p.id}" aria-label="Relația cu unitatea pentru ${esc(fullName(p))}">${Object.entries(REL).map(([k, l]) => `<option value="${k}" ${m0.relation === k ? 'selected' : ''}>${l === '–' ? 'Fără apartament' : l}</option>`).join('')}</select>` : '<span class="muted small">Fără apartament</span>'}</td>
-    <td><select class="accsel acc-${p.access}" data-pid="${p.id}" aria-label="Acces în aplicație pentru ${esc(fullName(p))}">${Object.entries(ACCESS).map(([k, v]) => `<option value="${k}" ${p.access === k ? 'selected' : ''}>${v[0]}</option>`).join('')}</select></td>
+    <td><select class="accsel acc-${p.access}" data-pid="${p.id}" aria-label="Acces în aplicație pentru ${esc(fullName(p))}" ${p.access === 'admin' && !isSuper() ? 'disabled' : ''}>${accOpts(p.access).map(([k, v]) => `<option value="${k}" ${p.access === k ? 'selected' : ''}>${v[0]}</option>`).join('')}</select></td>
     <td>${uStatus(p)}${p.status === 'invitat' && p.invited_at ? `<div class="muted small">invitat ${fmtDate(p.invited_at)}</div>` : ''}</td>
     <td><div class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn quiet sm" data-act="u-units" data-id="${p.id}">Unități</button><button class="btn quiet sm" data-act="au-open" data-id="${p.id}">Istoric</button>
      ${p.status === 'in_asteptare' ? `<button class="btn sm" data-act="u-approve" data-id="${p.id}">Aprobă</button><button class="btn quiet sm" data-act="u-reject" data-id="${p.id}">Respinge</button>`
@@ -1372,7 +1375,7 @@ async function addUserModal() {
    <label class="f">E-mail<input id="ua-email" type="email" required></label><label class="f">Telefon<input id="ua-phone" type="tel"></label>
    ${unitPickers('ua', ctx)}
    <label class="f">Relația cu unitățile alese<select id="ua-rel">${Object.entries(REL).filter(([k]) => k !== 'fara_apartament').map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></label>
-   <label class="f">Acces în aplicație<select id="ua-acc">${Object.entries(ACCESS).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join('')}</select></label>
+   <label class="f">Acces în aplicație<select id="ua-acc">${accOpts().map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join('')}</select></label>
    <label class="f full">Alt cont Metrici (dacă nu a apărut mai sus)<select id="ua-pk"><option value="">—</option>${free.map(a => `<option value="${a.id}">${esc(pkOpt(a))}</option>`).join('')}</select></label>
    <p class="muted small full" style="margin:0">Scrie câteva caractere și alege din listă; poți alege mai multe. Lângă fiecare cod scrie cine îl ocupă acum. Fără apartament: personal / pază.</p>
    <label class="sw" for="ua-inv"><span>Trimite invitația acum</span><input type="checkbox" id="ua-inv" checked></label></div>
@@ -1672,7 +1675,7 @@ function bindPages() {
   [['u-block', 'ublock'], ['u-acc', 'uacc'], ['u-stat', 'ustat'], ['rz-src', 'rzSrc'], ['rz-st', 'rzSt'], ['rz-month', 'rzMonth'], ['rep-month', 'repMonth']].forEach(([id, k]) => on(id, 'change', e => { S.cache[k] = e.target.value; render(); }));
   document.querySelectorAll('.accsel[data-pid]').forEach(el => el.addEventListener('change', async e => {
     const p = S.cache.people.find(x => x.id === el.dataset.pid), v = e.target.value;
-    if (p.id === S.me.id && v !== 'admin' && !confirm('Îți scoți singur accesul de admin. Continui?')) { e.target.value = p.access; return; }
+    if (p.id === S.me.id && v !== 'admin' && v !== 'administrator' && !confirm('Îți scoți singur accesul de administrație. Continui?')) { e.target.value = p.access; return; }
     const { error } = await sb.from('people').update({ access: v }).eq('id', p.id); if (error) { e.target.value = p.access; return toast(errMsg(error)); }
     await audit(p.id, 'Acces în aplicație', ACCESS[p.access][0], ACCESS[v][0]); p.access = v; e.target.className = `accsel acc-${v}`; toast('Acces actualizat.');
     if (p.id === S.me.id) { S.me.access = v; render(); }
