@@ -381,7 +381,7 @@ function mapSVG({ busy = new Set() } = {}) {
   ALL_SPOTS.forEach((s, i) => {
     const [x, y] = G_SPOTS[i] || [], w = 104, h = 50; if (x == null) return;
     const b = busy.has(s), cx = x + w / 2, cy = y + h / 2;
-    g += `<g class="sp ${b ? 'busy' : 'free'}" role="img" aria-label="${b ? 'Loc ocupat' : 'Loc liber pentru vizitatori'}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="9"/>${b ? `<g transform="translate(${cx} ${cy}) rotate(90) scale(1.5) translate(${-cx} ${-cy})">${carSVG(cx - 25, cy - 61, 50, 122, 24, 54)}</g>` : ''}</g>`;
+    g += `<g class="sp ${b ? 'busy' : 'free'}" role="img" aria-label="${b ? 'Loc ocupat' : 'Loc liber pentru vizitatori'}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="9"/>${b ? `<g transform="translate(${cx} ${cy}) rotate(90) scale(1.4) translate(${-cx} ${-cy})">${carSVG(cx - 25, cy - 61, 50, 122, 24, 54)}</g>` : ''}</g>`;
   });
   // drumuri
   g += R(16, 18, 62, 662, 7, 'g-road');
