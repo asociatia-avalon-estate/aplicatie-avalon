@@ -273,7 +273,8 @@ async function loadMe() {
 function shell(inner, wide = false) {
   const m = menu();
   const nav = m.map(([r, l, i]) => `<a href="#${r}" ${S.route === r ? 'aria-current="page"' : ''}>${ic(i)}<span>${l}</span></a>`).join('');
-  const tabs = isStaff() ? m.slice(0, 4) : isAdmin() ? [['tichete', 'Tichete', 'ticket'], ['utilizatori', 'Utilizatori', 'users'], ['raport', 'Raport', 'chart'], ['rezervari', 'Rezervări', 'history']] : [['parcare', 'Vizitatori', 'parking'], ['tichete', 'Tichete', 'ticket'], ['anunturi', 'Anunțuri', 'mega'], ['vehicule', 'Parcarea mea', 'car']];
+  const tabs = isStaff() ? m.slice(0, 4) : isAdmin() ? [['tichete', 'Tichete', 'ticket'], ['utilizatori', 'Utilizatori', 'users'], ['raport', 'Raport', 'chart'], ['rezervari', 'Rezervări', 'history']] : [['parcare', 'Vizitatori', 'parking'], ['tichete', 'Tichete', 'ticket'], ['vehicule', 'Parcarea mea', 'car'],
+    m.some(([r]) => r === 'unitati') ? ['unitati', 'Unitățile mele', 'users'] : ['anunturi', 'Anunțuri', 'mega']]; // chiriașul nu are „Unitățile mele”: la el rămân anunțurile
   const tabHTML = tabs.map(([r, l, i]) => `<a href="#${r}" ${S.route === r ? 'aria-current="page"' : ''}>${ic(i)}<span>${l}</span></a>`).join('') + `<button type="button" data-act="more">${ic('menu')}<span>Mai mult</span></button>`;
   return `<div class="app">
     <aside class="side">${brand(46)}<nav class="nav" aria-label="Meniu">${nav}</nav>

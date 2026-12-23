@@ -779,3 +779,6 @@ body:has(.modal) #upd-btn,body:has(.sheet) #upd-btn{display:none}
 table.veh td.v-del .btn{vertical-align:middle}
 table.veh td.v-del .btn + *{margin-left:8px}
 table.veh td.v-del{white-space:nowrap}
+/* bara de jos: coloane după lungimea textului, ca „Parcarea mea” și „Unitățile mele” să nu se lipească */
+@media (max-width:860px){.tabbar{grid-template-columns:repeat(5,auto)}}
+@media (max-width:340px){.tabbar{padding-inline:2px}.tabbar .ico{width:40px;padding-inline:10px}}
