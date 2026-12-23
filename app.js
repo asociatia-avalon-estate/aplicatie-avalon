@@ -2,7 +2,7 @@
 // Date și login: Supabase. Cheia de mai jos e cheia PUBLICĂ (sigură în browser);
 // accesul la date e controlat în baza de date prin Row Level Security.
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
-import { startI18n, setLang, isEN } from './i18n.js?v=22';
+import { startI18n, setLang, isEN } from './i18n.js?v=23';
 
 // buton RO / EN (limba se ține minte în browser)
 const langBtn = () => `<div class="langbtn" role="group" aria-label="Limba / Language" data-notr>${ic('globe')}<button type="button" data-act="setlang" data-l="ro" aria-pressed="${!isEN()}">RO</button><button type="button" data-act="setlang" data-l="en" aria-pressed="${isEN()}">EN</button></div>`;
@@ -648,18 +648,18 @@ async function pageVehicles() {
   if (error) throw error;
   S.vehList = veh || []; S.vehPlaces = vp || {};
   const spaces = pk?.spaces || 0, inside = pk?.inside ?? (veh || []).filter(v => v.inside).length, accounts = spaces ? [1] : [];
-  const MS = { de_adaugat: ['Se trimite la barieră…', 'line'], activ: ['În barieră', 'ok'], in_cont: ['În contul tău de parcare', 'ok'], suspendat: ['Oprit temporar: locurile sunt ocupate', 'warn'], fara_parcare: ['Fără loc de parcare', 'line'], eroare: ['Nu a ajuns la barieră, reîncercăm', 'bad'] };
-  const st = v => !v.active ? ['Inactiv', 'line'] : v.expires_at && new Date(v.expires_at) < new Date() ? ['Expirat', 'bad'] : v.source === 'app' ? (MS[v.metrici_state] || MS.de_adaugat) : ['Activ', 'ok'];
+  const MS = { de_adaugat: ['Se trimite la barieră…', 'line'], activ: ['Are acces', 'ok'], in_cont: ['Are acces', 'ok'], suspendat: ['Oprit temporar: locurile sunt ocupate', 'warn'], fara_parcare: ['Fără loc de parcare', 'line'], eroare: ['Nu a ajuns la barieră, reîncercăm', 'bad'] };
+  const st = v => !v.active ? ['Inactiv', 'line'] : v.expires_at && new Date(v.expires_at) < new Date() ? ['Expirat', 'bad'] : v.source === 'app' ? (MS[v.metrici_state] || MS.de_adaugat) : ['Are acces', 'ok'];
   const rows = (veh || []).map(v => {
     const s = st(v), pl = (S.vehPlaces[v.id] || []).slice().sort((a, b) => ZONE_ORD.indexOf(a.location) - ZONE_ORD.indexOf(b.location));
     const z = zoneTxt([...new Set(pl.map(p => p.location))]);
     return `<tr class="v-row" data-act="veh-edit" data-id="${v.id}" tabindex="0" title="Mută mașina pe altă zonă sau alt loc"><td class="v-pl">${plateHTML(v.plate)}</td><td class="v-acc small">${pl.length ? pl.map(p => `<span data-notr>${esc(p.label)}</span>`).join('<br>') : '<span class="muted">—</span>'}</td><td class="v-zone small">${z ? `<span class="m-only muted">Zona: </span>${esc(z)}` : '<span class="muted">—</span>'}</td>
     <td class="v-st"><span class="chip ${s[1]}">${s[0]}</span></td>
-    <td class="${v.inside ? 'v-in' : 'v-out'}">${v.inside ? '<span class="chip ok"><span class="dot"></span><span class="d-only">Da</span><span class="m-only">În complex</span></span>' : '<span class="muted">Nu</span>'}</td>
+    <td class="${v.inside ? 'v-in' : 'v-out'}">${v.inside ? '<span class="chip ok"><span class="dot"></span><span class="d-only">Da</span><span class="m-only">În complex</span></span>' : '<span class="muted"><span class="d-only">Nu</span><span class="m-only">Nu e în complex</span></span>'}</td>
     <td class="v-del">${v.inside ? '<span class="small muted">nu se poate șterge cât e în complex</span>' : `<button class="btn quiet sm" data-act="veh-del" data-id="${v.id}" data-p="${esc(v.plate)}" aria-label="Șterge ${esc(v.plate)}">${ic('x')}</button>`}</td></tr>`; }).join('');
   return `<div class="head"><div class="stack" style="gap:4px"><h1>Parcarea mea</h1><p class="muted">Mașinile tale care intră la barieră, pe locurile tale de parcare. Apasă pe o mașină ca s-o muți pe altă zonă sau alt loc.</p></div><button class="btn" data-act="veh-new">${ic('plus')} Adaugă o mașină</button></div>
   ${accounts.length ? `<div class="note" style="background:var(--accent-soft)">${ic('parking')}<span><b style="color:var(--accent)">${inside} din ${spaces} ${spaces === 1 ? 'loc ocupat' : 'locuri ocupate'}.</b> Pot sta în complex în același timp maximum ${spaces} ${spaces === 1 ? 'mașină' : 'mașini'}; poți avea mai multe înregistrate. Când toate locurile sunt ocupate, celelalte mașini adăugate din aplicație sunt oprite temporar la barieră și pornesc singure când iese o mașină. „În complex” se actualizează automat de la barieră.</span></div>` : '<div class="note"><span>Unitatea ta nu are încă un loc de parcare în evidență. Dacă ai loc de parcare, scrie administrației la <a href="mailto:administrator@asociatieavalon.ro" data-notr><b>administrator@asociatieavalon.ro</b></a>.</span></div>'}
-  <div class="card tablewrap"><table class="rep veh"><thead><tr><th>Număr</th><th>Loc de parcare</th><th>Zonă</th><th>Stare</th><th>În complex</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="6" class="muted">Nicio mașină înregistrată.</td></tr>'}</tbody></table></div>
+  <div class="card tablewrap"><table class="rep veh"><thead><tr><th>Număr</th><th>Loc de parcare</th><th>Zonă</th><th>Acces la barieră</th><th>În complex</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="6" class="muted">Nicio mașină înregistrată.</td></tr>'}</tbody></table></div>
 `;
 }
 // fereastra „Adaugă o mașină” / „Mută mașina”: pe fiecare zonă, o bifă și locul de parcare din zona respectivă

@@ -395,7 +395,7 @@ table.users .ucell{max-width:190px}
 .as-form{display:flex;gap:6px;padding:8px;border-top:1px solid var(--line);background:var(--card,#fff)}
 .as-form input{flex:1;min-width:0;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px}
 .as-form button{background:var(--accent);color:var(--accent-ink);border:0;border-radius:8px;padding:0 12px;font:inherit;cursor:pointer}
-@media (max-width:760px){#as-btn{bottom:78px;right:12px;padding:9px;font-size:0;gap:0}#as-btn span{display:none}#as-panel{right:8px;left:8px;width:auto;bottom:130px;height:calc(100vh - 150px)}}
+@media (max-width:860px){#as-btn{bottom:calc(92px + env(safe-area-inset-bottom,0px));right:12px;padding:9px;font-size:0;gap:0}#as-btn span{display:none}#as-panel{right:8px;left:8px;width:auto;bottom:calc(146px + env(safe-area-inset-bottom,0px));height:calc(100vh - 170px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}}
 /* Căutare unități (Adaugă utilizator / Unități): apartament, loc de parcare, boxă – fiecare cu „cipuri” */
 .upick input{width:100%}
 .uchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
@@ -611,8 +611,9 @@ label.f{font-size:14px;gap:6px;color:var(--ink);font-weight:500}
   table.veh td.v-del{grid-column:2;grid-row:1;justify-self:end}
   table.veh td.v-acc,table.veh td.v-zone{grid-column:1/-1}
   table.veh td.v-st{grid-column:1}
-  table.veh td.v-in{grid-column:2;grid-row:auto;justify-self:end}
-  table.veh td.v-out{display:none}
+  table.veh td.v-st .chip{white-space:normal}
+  table.veh td.v-out{white-space:nowrap}
+  table.veh td.v-in,table.veh td.v-out{grid-column:2;grid-row:auto;justify-self:end}
   table.veh .plate{transform:none}
   table.veh td[colspan]{grid-column:1/-1}
   .m-only{display:inline}
