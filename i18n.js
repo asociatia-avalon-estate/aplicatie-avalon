@@ -835,6 +835,8 @@ const EN = {
 "Încheiate": "Finished",
 "Încheiată": "Finished",
 "Închide": "Close",
+"Înapoi": "Back",
+"Nu am putut încărca nota. Verifică internetul și încearcă din nou.": "The notice could not be loaded. Check your internet connection and try again.",
 "Închis": "Closed",
 "Încă nimic.": "Nothing yet.",
 "Îngroșat": "Bold",

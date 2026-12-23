@@ -2,7 +2,7 @@
 // Date și login: Supabase. Cheia de mai jos e cheia PUBLICĂ (sigură în browser);
 // accesul la date e controlat în baza de date prin Row Level Security.
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
-import { startI18n, setLang, isEN } from './i18n.js?v=24';
+import { startI18n, setLang, isEN } from './i18n.js?v=25';
 
 // buton RO / EN (limba se ține minte în browser)
 const langBtn = () => `<div class="langbtn" role="group" aria-label="Limba / Language" data-notr>${ic('globe')}<button type="button" data-act="setlang" data-l="ro" aria-pressed="${!isEN()}">RO</button><button type="button" data-act="setlang" data-l="en" aria-pressed="${isEN()}">EN</button></div>`;
@@ -420,8 +420,24 @@ async function visitorLinkCard() {
     <p class="muted small">Linkul e valabil până ${fmtDT(S.cache.vlink.exp)}. După aceea apare automat aici un link nou.</p></div>`;
 }
 
-// nota de informare GDPR (PDF static, în română); fără bifă de acord: prelucrarea nu se bazează pe consimțământ
-const gdprLink = () => `<a href="gdpr.pdf" target="_blank" rel="noopener">Nota de informare GDPR</a>`;
+// nota de informare GDPR (în română); fără bifă de acord: prelucrarea nu se bazează pe consimțământ
+// se citește în aplicație (gdpr.html), peste pagina curentă: în aplicația instalată, PDF-ul deschis direct nu avea cale de întoarcere
+const gdprLink = () => `<a href="gdpr.pdf" data-act="gdpr">Nota de informare GDPR</a>`;
+async function openGdpr() {
+  if (document.getElementById('gdpr')) return;
+  const from = document.activeElement, w = document.createElement('div'); w.id = 'gdpr';
+  w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-label', 'Nota de informare GDPR');
+  w.innerHTML = `<div class="gdpr-top"><button class="btn quiet" type="button">‹ <span>Înapoi</span></button></div><div class="gdpr-body" data-notr lang="ro">Se încarcă…</div>`;
+  document.body.appendChild(w); document.body.classList.add('gdpr-on');
+  history.pushState({ gdpr: 1 }, ''); // butonul „înapoi” al telefonului închide nota, nu aplicația
+  const close = () => { w.remove(); document.body.classList.remove('gdpr-on'); removeEventListener('popstate', close); document.removeEventListener('keydown', esc1); from?.focus?.({ preventScroll: true }); };
+  const esc1 = e => { if (e.key === 'Escape') history.back(); };
+  addEventListener('popstate', close); document.addEventListener('keydown', esc1);
+  const bk = w.querySelector('button'); bk.addEventListener('click', () => { bk.disabled = true; history.back(); }); bk.focus();
+  const box = w.querySelector('.gdpr-body');
+  try { const r = await fetch('gdpr.html?v=1'); if (!r.ok) throw 0; box.innerHTML = await r.text(); }
+  catch { box.removeAttribute('data-notr'); box.textContent = 'Nu am putut încărca nota. Verifică internetul și încearcă din nou.'; }
+}
 /* pagina publică a vizitatorului (#v-<token>) – nu cere login */
 async function pagePublic(token) {
   const wrap = inner => `<div class="pub"><div class="wrap"><div class="row between">${brand(48)}${langBtn()}</div>${inner}</div></div>`;
@@ -1894,6 +1910,7 @@ function bind() {
 
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
+  if (b.dataset.act === 'gdpr') { e.preventDefault(); openGdpr(); return; }
   const a = b.dataset.act;
   if (await pagesClick(a, b)) return;
   if (a === 'logout') { await sb.auth.signOut(); S.me = null; S.units = []; S.cache = {}; location.hash = ''; return; }
