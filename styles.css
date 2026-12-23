@@ -766,7 +766,7 @@ p,.note span{text-wrap:pretty}
 /* fereastra „Adaugă o mașină”: zonele parcării */
 .vh-zones{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
 .vh-zrow{display:grid;grid-template-columns:minmax(130px,auto) minmax(0,1fr);gap:6px 14px;align-items:center}
-.vh-zrow select{width:100%}
+.vh-zrow select{width:100%;min-height:44px;padding:8px 12px;font:inherit;color:inherit;background:var(--paper);border:1px solid var(--line);border-radius:12px}
 .vh-zrow select:disabled{opacity:.5}
 .vh-one{font-size:15px;overflow-wrap:anywhere}
 .vh-zrow:has(input:not(:checked)) .vh-one{opacity:.5}

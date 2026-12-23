@@ -2,7 +2,7 @@
 // Date și login: Supabase. Cheia de mai jos e cheia PUBLICĂ (sigură în browser);
 // accesul la date e controlat în baza de date prin Row Level Security.
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
-import { startI18n, setLang, isEN } from './i18n.js?v=17';
+import { startI18n, setLang, isEN } from './i18n.js?v=18';
 
 // buton RO / EN (limba se ține minte în browser)
 const langBtn = () => `<div class="langbtn" role="group" aria-label="Limba / Language" data-notr>${ic('globe')}<button type="button" data-act="setlang" data-l="ro" aria-pressed="${!isEN()}">RO</button><button type="button" data-act="setlang" data-l="en" aria-pressed="${isEN()}">EN</button></div>`;
@@ -696,18 +696,25 @@ async function vehModal(id) {
   const cur = v ? (S.vehPlaces?.[v.id] || []) : [];
   const zones = zoneSort([...new Set((places || []).map(p => p.location))]);
   const one = zones.length === 1;
+  const optsFor = z => places.filter(p => p.location === z).flatMap(p => (p.spots || []).map(x => ({ id: p.id, ...x })));
   const zoneRow = z => {
-    const ps = places.filter(p => p.location === z), sel = cur.find(c => c.location === z);
-    const on = one || (v ? !!sel : true);
-    return `<div class="vh-zrow"><label class="vh-zone"><input type="checkbox" name="vh-zone" value="${esc(z)}"${on ? ' checked' : ''}${one ? ' disabled' : ''}> ${esc(ZONE_L[z] || z)}</label>
-      ${ps.length === 1 ? `<span class="vh-one" data-notr data-id="${ps[0].id}">${esc(ps[0].label)}</span>` : `<select class="vh-place" aria-label="Locul de parcare – ${esc(ZONE_L[z] || z)}"${on ? '' : ' disabled'}>${ps.map(p => `<option value="${p.id}"${sel && sel.id === p.id ? ' selected' : ''} data-notr>${esc(p.label)}</option>`).join('')}</select>`}</div>`;
+    const sel = cur.find(c => c.location === z), here = o => !!sel && sel.id === o.id && sel.label === o.spot;
+    // cu mașina în complex se poate schimba doar locul din același cont (bariera nu e atinsă)
+    const ps = optsFor(z).filter(o => !v?.inside || (sel && o.id === sel.id));
+    if (!ps.length) return '';
+    const on = one || v?.inside || (v ? !!sel : true);
+    const pick = ps.find(here) || ps.find(o => o.n < o.max) || ps[0], val = o => esc(o.id + '|' + o.spot);
+    const cars = o => `${o.n} din ${o.max} mașini`;
+    return `<div class="vh-zrow"><label class="vh-zone"><input type="checkbox" name="vh-zone" value="${esc(z)}"${on ? ' checked' : ''}${one || v?.inside ? ' disabled' : ''}> ${esc(ZONE_L[z] || z)}</label>
+      ${ps.length === 1 ? `<span class="vh-one" data-v="${val(ps[0])}"><span data-notr>${esc(ps[0].spot)}</span> <span class="muted small">${cars(ps[0])}</span></span>` : `<select class="vh-place" aria-label="Locul de parcare"${on ? '' : ' disabled'}>${ps.map(o => `<option value="${val(o)}"${o === pick ? ' selected' : ''}${o.n >= o.max && !here(o) ? ' disabled' : ''} data-notr>${esc(o.spot)} · ${o.n}/${o.max}</option>`).join('')}</select>`}</div>`;
   };
+  const canSave = !v?.inside || zones.some(z => { const sel = cur.find(c => c.location === z); return sel && optsFor(z).filter(o => o.id === sel.id).length > 1; });
   openModal(`<form class="modal pkmodal" id="veh-form" role="dialog" aria-modal="true" aria-labelledby="vh-h"><div class="row between"><h2 id="vh-h">${v ? 'Mută mașina' : 'Adaugă o mașină'}</h2><button type="button" class="btn quiet sm" data-act="m-close" aria-label="Închide">${ic('x')}</button></div>
    ${v ? `<div>${plateHTML(v.plate)}</div>` : '<label class="f">Număr de înmatriculare<input id="vh-plate" required placeholder="B 123 ABC" autocomplete="off" autocapitalize="characters"></label>'}
    <fieldset class="vh-zones" id="vh-zones"><legend>Zona și locul de parcare</legend>${zones.length ? zones.map(zoneRow).join('') : '<p class="muted small">Nu ai încă un loc de parcare în evidență.</p>'}</fieldset>
-   ${v?.inside ? '<p class="note small">Mașina e acum în complex. O poți muta după ce iese.</p>' : `<p class="muted small">${v ? 'Mașina se scoate din locurile debifate și intră pe cele noi în câteva secunde.' : 'Mașina intră pe locul ales din fiecare zonă bifată și bariera o recunoaște în câteva secunde.'}</p>`}
+   ${v?.inside ? `<p class="note small">${canSave ? 'Mașina e acum în complex. Poți schimba locul, dar nu și zona, până iese.' : 'Mașina e acum în complex. O poți muta după ce iese.'}</p>` : `<p class="muted small">${v ? 'Mașina se scoate din locurile debifate și intră pe cele noi în câteva secunde.' : 'Mașina intră pe locul ales din fiecare zonă bifată și bariera o recunoaște în câteva secunde.'} Pe un loc poți înregistra maximum 5 mașini.</p>`}
    <p class="err" id="vh-err"></p>
-   <div class="row" style="justify-content:flex-end"><button type="button" class="btn ghost" data-act="m-close">Renunță</button><button class="btn" type="submit"${v?.inside ? ' disabled' : ''}>${v ? 'Salvează' : `${ic('plus')} Adaugă mașina`}</button></div></form>`, w => {
+   <div class="row" style="justify-content:flex-end"><button type="button" class="btn ghost" data-act="m-close">Renunță</button><button class="btn" type="submit"${canSave ? '' : ' disabled'}>${v ? 'Salvează' : `${ic('plus')} Adaugă mașina`}</button></div></form>`, w => {
     w.querySelector('#veh-form').addEventListener('submit', e => onVehSave(e, v));
     w.querySelectorAll('input[name="vh-zone"]').forEach(cb => cb.addEventListener('change', () => { const s = cb.closest('.vh-zrow').querySelector('select'); if (s) s.disabled = !cb.checked; }));
   });
@@ -716,15 +723,16 @@ async function onVehSave(e, v) {
   e.preventDefault();
   const err = document.getElementById('vh-err');
   const rows = [...document.querySelectorAll('.vh-zrow')];
-  const acc = rows.filter(r => r.querySelector('input[name="vh-zone"]').checked).map(r => r.querySelector('select')?.value || r.querySelector('.vh-one')?.dataset.id).filter(Boolean);
+  const val = rows.filter(r => r.querySelector('input[name="vh-zone"]').checked).map(r => r.querySelector('select')?.value || r.querySelector('.vh-one')?.dataset.v).filter(Boolean);
+  const acc = val.map(x => x.slice(0, x.indexOf('|'))), spots = val.map(x => x.slice(x.indexOf('|') + 1));
   if (rows.length && !acc.length) { err.textContent = 'Alege cel puțin o zonă.'; return; }
   let res;
-  if (v) res = await sb.rpc('muta_masina', { p_id: v.id, p_accounts: acc });
+  if (v) res = await sb.rpc('muta_masina', { p_id: v.id, p_accounts: acc, p_spots: spots });
   else {
     const plate = plateNorm(document.getElementById('vh-plate').value);
     if (plate.length < 4) { err.textContent = 'Numărul pare incomplet.'; return; }
     if (plate.length > 10) { err.textContent = 'Numărul mașinii pare greșit: are prea multe caractere.'; return; }
-    res = await sb.rpc('adauga_masina', { p_plate: plate, p_accounts: acc });
+    res = await sb.rpc('adauga_masina', { p_plate: plate, p_accounts: acc, p_spots: spots });
   }
   if (res.error) { err.textContent = /duplicate|unique|deja în listă/i.test(res.error.message) ? 'Mașina e deja în listă.' : errMsg(res.error); return; }
   closeModal(); S.cache.myPlates = null; toast(v ? 'Mașina a fost mutată.' : 'Mașina a fost adăugată.'); render();
