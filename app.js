@@ -2,7 +2,7 @@
 // Date și login: Supabase. Cheia de mai jos e cheia PUBLICĂ (sigură în browser);
 // accesul la date e controlat în baza de date prin Row Level Security.
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
-import { startI18n, setLang, isEN, T } from './i18n.js?v=20';
+import { startI18n, setLang, isEN } from './i18n.js?v=21';
 
 // buton RO / EN (limba se ține minte în browser)
 const langBtn = () => `<div class="langbtn" role="group" aria-label="Limba / Language" data-notr>${ic('globe')}<button type="button" data-act="setlang" data-l="ro" aria-pressed="${!isEN()}">RO</button><button type="button" data-act="setlang" data-l="en" aria-pressed="${isEN()}">EN</button></div>`;
@@ -62,9 +62,9 @@ function errMsg(e) {
   if (/max_7_zile/.test(m)) return 'O rezervare poate dura cel mult 7 zile.';
   if (/interval_valid/.test(m)) return 'Ora de sfârșit trebuie să fie după ora de început.';
   if (/Token has expired|invalid/i.test(m) && (S.loginStep === 'code' || S.loginStep === 'invite')) return 'Codul nu e corect sau a expirat. Cere un cod nou.';
-  if (/Invalid login credentials/i.test(m)) return 'Email sau parolă greșită. Dacă intri prima dată sau ai uitat parola, apasă „Prima dată aici / Am uitat parola”.';
+  if (/Invalid login credentials/i.test(m)) return 'Email sau parolă greșită. Dacă intri prima dată, apasă „Creează cont nou”. Dacă ai uitat parola, apasă „Ai uitat parola?”.';
   if (/Database error saving new user|utilizator_inexistent|Signups not allowed/i.test(m)) return 'Nu există un utilizator cu acest email.';
-  if (/Email not confirmed/i.test(m)) return 'Contul nu e încă activat. Apasă „Prima dată aici” și intră cu codul primit pe email.';
+  if (/Email not confirmed/i.test(m)) return 'Contul nu e încă activat. Apasă „Creează cont nou” și intră cu codul primit pe email.';
   if (/rate limit|security purposes/i.test(m)) return 'Ai cerut prea multe coduri într-un timp scurt. Încearcă din nou peste un minut.';
   return m;
 }
@@ -280,7 +280,7 @@ function shell(inner, wide = false) {
       <div class="role"><span class="small">${esc(fullName(S.me))}</span><span class="small muted">${esc(S.units.map(u => u.code).join(', ') || '')}</span><button class="btn quiet sm" data-act="logout" data-en="Sign out">${ic('out')} Ieșire</button></div>
     </aside>
     <div class="main">
-      <header class="top">${brand(38)}<span class="demo-pill">Versiune de test</span>${langBtn()}</header>
+      <header class="top">${brand(38)}${langBtn()}</header>
       <main class="content ${wide ? 'wide' : ''}">${inner}</main>
     </div>
     <nav class="tabbar" aria-label="Meniu rapid">${tabHTML}</nav>
@@ -1381,7 +1381,7 @@ function inviteModal() {
   const blocks = [...new Set(inv.flatMap(p => activeUnits(p).map(m => blockOf(m.unit_code))))].filter(Boolean).sort();
   const targets = sc => sc === 'neinvitat' ? inv.filter(p => p.status === 'neinvitat') : sc?.startsWith('bloc:') ? inv.filter(p => activeUnits(p).some(m => blockOf(m.unit_code) === sc.slice(5))) : inv;
   openModal(`<form class="modal pkmodal" id="inv-form" role="dialog" aria-modal="true" aria-labelledby="iv-h"><div class="row between"><h2 id="iv-h">Trimite invitațiile</h2><button type="button" class="btn quiet sm" data-act="m-close" aria-label="Închide">${ic('x')}</button></div>
-   <p class="muted small">Fiecare persoană primește pe e-mail un cod de 6 cifre. Intră în aplicație cu „Prima dată aici”, scrie codul și își alege parola. Statusul trece pe „Înregistrat” după prima intrare.</p>
+   <p class="muted small">Fiecare persoană primește pe e-mail un cod de 6 cifre. Intră în aplicație cu „Creează cont nou”, scrie codul și își alege parola. Statusul trece pe „Înregistrat” după prima intrare.</p>
    <label class="f">Cui trimiți<select id="iv-scope"><option value="neinvitat">Doar celor „Neinvitat încă” (${targets('neinvitat').length})</option><option value="toti">Tuturor celor neînregistrați încă (${inv.length})</option>${blocks.map(x => `<option value="bloc:${esc(x)}">Doar blocul ${esc(x)} (${targets('bloc:' + x).length})</option>`).join('')}</select></label>
    <div class="note" style="background:var(--accent-soft)">${ic('mail')}<span>Se trimite de pe adresa asociației, câte una la 3 secunde, ca să nu ajungă în spam. Contul de email are o limită pe oră și pe zi: dacă se atinge, trimiterea se oprește și o reiei mai târziu de unde a rămas. Sfat: anunțați înainte că vin invitațiile.</span></div>
    <div id="iv-prog"></div>
@@ -1433,7 +1433,7 @@ const REQST = { in_asteptare: ['În așteptare', 'warn'], aprobat: ['Aprobată',
 const relTxt = r => (REL[r] || '').toLowerCase();
 async function pageMyUnits() {
   const mine = [...S.units, ...(S.anexe || [])];
-  const head = `<div class="head"><div class="stack" style="gap:4px"><h1>Unitățile mele</h1><p class="muted">${[...S.units, ...(S.anexe || [])].some(u => u.relation !== 'chirias') ? 'Apartamentul, locurile de parcare și boxele tale. Poți adăuga sau scoate un chiriaș ori un membru de familie: cererea ajunge la administrație, iar până la aprobare o poți modifica sau anula. Ca să schimbi un chiriaș în membru de familie sau invers, apasă pe rolul lui.' : 'Unitățile în care stai cu chirie, adăugate de proprietar.'}</p></div></div>`;
+  const head = `<div class="head"><div class="stack" style="gap:4px"><h1>Unitățile mele</h1><p class="muted">${[...S.units, ...(S.anexe || [])].some(u => u.relation !== 'chirias') ? 'Apartamentul, locurile de parcare și boxele tale. Poți adăuga un chiriaș sau un membru de familie și poți scoate pe oricine, inclusiv un coproprietar: cererea ajunge la administrație, iar până la aprobare o poți modifica sau anula. Ca să schimbi rolul cuiva pe apartament sau casă, apasă pe rolul lui.' : 'Unitățile în care stai cu chirie, adăugate de proprietar.'}</p></div></div>`;
   if (!mine.length) return head + `<div class="card"><p class="muted">Nu ai nicio unitate legată. Dacă e o greșeală, scrie-ne dintr-un tichet.</p></div>`;
   const codes = mine.map(u => u.code);
   const [{ data: mem, error }, { data: req, error: e2 }] = await Promise.all([
@@ -1451,8 +1451,8 @@ async function pageMyUnits() {
     const owner = u.relation === 'proprietar', res = !isAnexa(u.code) && !['parcare', 'boxa', 'bicicleta'].includes(u.kind);
     return `<div class="card stack" style="gap:10px"><div class="row between" style="flex-wrap:wrap;gap:8px"><span class="stack" style="gap:2px"><b data-notr style="font-size:18px">${esc(u.code)}</b><span class="muted small">${esc(KINDL[u.kind] || 'Unitate')} · tu: ${esc(relTxt(u.relation))}</span></span>
       ${owner || (res && u.relation !== 'chirias') ? `<button class="btn ghost sm" data-act="mu-add" data-u="${esc(u.code)}">${ic('plus')} ${owner ? 'Adaugă chiriaș sau membru de familie' : 'Adaugă membru de familie'}</button>` : ''}</div>
-     <div class="list">${ppl.map(m => { const p = m.people, me = p.id === S.me.id, can = !me && owner && ['membru_familie', 'chirias'].includes(m.relation), chg = can && rmq(p.id, u.code, 'schimbare'); return `<div class="item" style="flex-wrap:wrap">${ic('user')}<span class="grow stack" style="gap:2px"><span><b>${esc(fullName(p))}</b>${me ? ' <span class="chip ok">tu</span>' : ''}</span><span class="muted small">${can && res && !chg && !rmq(p.id, u.code) ? `<button class="linkbtn rel" data-act="rel-ask" data-id="${p.id}" data-u="${esc(u.code)}" data-r="${m.relation}" data-n="${esc(fullName(p))}" title="Schimbă rolul">${esc(REL[m.relation])}</button>` : esc(REL[m.relation] || '')}${p.email && !me ? ' · ' + esc(p.email) : ''}</span></span>
-       ${chg ? `<span class="chip warn">Schimbare în așteptare: ${esc(relTxt(chg.relation))}</span><button class="btn quiet sm" data-act="mu-cancel" data-id="${chg.id}">Anulează</button>` : can ? (rmq(p.id, u.code) ? `<span class="chip warn">Scoatere în așteptare</span><button class="btn quiet sm" data-act="mu-cancel" data-id="${rmq(p.id, u.code).id}">Anulează</button>` : `<button class="btn quiet sm" data-act="mem-remove" data-id="${p.id}" data-u="${esc(u.code)}">Scoate</button>`) : ''}</div>`; }).join('')}
+     <div class="list">${ppl.map(m => { const p = m.people, me = p.id === S.me.id, can = !me && owner && ['proprietar', 'membru_familie', 'chirias'].includes(m.relation), chg = can && rmq(p.id, u.code, 'schimbare'); return `<div class="item" style="flex-wrap:wrap">${ic('user')}<span class="grow stack" style="gap:2px"><span><b>${esc(fullName(p))}</b>${me ? ' <span class="chip ok">tu</span>' : ''}</span><span class="muted small">${can && res && !chg && !rmq(p.id, u.code) ? `<button class="linkbtn rel" data-act="rel-ask" data-id="${p.id}" data-u="${esc(u.code)}" data-r="${m.relation}" data-n="${esc(fullName(p))}" title="Schimbă rolul">${esc(REL[m.relation])}</button>` : esc(REL[m.relation] || '')}${p.email && !me ? ' · ' + esc(p.email) : ''}</span></span>
+       ${chg ? `<span class="chip warn">Schimbare în așteptare: ${esc(relTxt(chg.relation))}</span><button class="btn quiet sm" data-act="mu-cancel" data-id="${chg.id}">Anulează</button>` : can ? (rmq(p.id, u.code) ? `<span class="chip warn">Scoatere în așteptare</span><button class="btn quiet sm" data-act="mu-cancel" data-id="${rmq(p.id, u.code).id}">Anulează</button>` : `<button class="btn quiet sm" data-act="mem-remove" data-id="${p.id}" data-u="${esc(u.code)}" data-r="${m.relation}" data-n="${esc(fullName(p))}">Scoate</button>`) : ''}</div>`; }).join('')}
       ${rq.map(r => `<div class="item" style="background:var(--warn-soft, #fff6e0)">${ic('user')}<span class="grow stack" style="gap:2px"><span><b>${esc(r.first_name + ' ' + r.last_name)}</b> <span class="chip warn">În așteptare</span></span><span class="muted small">${esc(REL[r.relation] || '')} · ${esc(r.email)}${(r.units || []).length > 1 ? ' · și pe ' + esc(r.units.filter(c => c !== u.code).join(', ')) : ''}${r.edits ? ' · modificată ' + fmtDT(r.updated_at) : ' · trimisă ' + fmtDT(r.created_at)}</span></span>
        <button class="btn quiet sm" data-act="mu-edit" data-id="${r.id}">Modifică</button><button class="btn quiet sm" data-act="mu-cancel" data-id="${r.id}">Anulează</button></div>`).join('')}
       ${!ppl.length && !rq.length ? '<p class="muted small">Nicio persoană.</p>' : ''}</div></div>`; };
@@ -1499,10 +1499,11 @@ async function loadReqs() {
   if (error) { console.error(error); return []; }
   return (S.cache.reqs = data || []);
 }
-const reqCard = reqs => reqs.length ? `<div class="card stack" style="border-color:var(--warn)"><h3>Cereri de la locatari (${reqs.length})</h3><p class="muted small">Chiriași și membri de familie adăugați, scoși sau schimbați de proprietari pe unitățile lor. Dacă locatarul modifică o cerere, se actualizează aici, în aceeași cerere.</p>
-  <div class="list">${reqs.map(r => `<div class="item" style="flex-wrap:wrap">${ic('user')}<span class="grow stack" style="gap:2px"><span>${r.kind === 'stergere' ? '<span class="chip bad">Scoatere</span> ' : r.kind === 'schimbare' ? '<span class="chip warn">Schimbare de rol</span> ' : '<span class="chip ok">Adăugare</span> '}<b>${esc(r.first_name + ' ' + r.last_name)}</b> · ${r.kind === 'schimbare' ? `${esc(REL[r.relation === 'chirias' ? 'membru_familie' : 'chirias'])} → ` : ''}${esc(REL[r.relation] || '')} · <span data-notr>${esc((r.units || []).join(', '))}</span></span>
-   <span class="muted small">${esc(r.email)}${r.phone ? ' · ' + esc(r.phone) : ''} · cerută de ${esc(fullName(r.req || {}))} · ${fmtDT(r.created_at)}${r.edits ? ` · <b>modificată de ${r.edits} ${r.edits === 1 ? 'dată' : 'ori'}</b>, ultima ${fmtDT(r.updated_at)}` : ''}</span></span>
-   <span class="row" style="gap:6px">${r.kind === 'stergere' ? `<button class="btn sm" data-act="mr-approve" data-id="${r.id}" data-rm="1">Aprobă scoaterea</button>` : r.kind === 'schimbare' ? `<button class="btn sm" data-act="mr-approve" data-id="${r.id}" data-ch="1">Aprobă schimbarea</button>` : `<button class="btn sm" data-act="mr-approve" data-id="${r.id}" data-inv="1">Aprobă și trimite invitația</button><button class="btn ghost sm" data-act="mr-approve" data-id="${r.id}">Doar aprobă</button>`}<button class="btn quiet sm" data-act="mr-reject" data-id="${r.id}">Respinge</button></span></div>`).join('')}</div></div>` : '';
+const reqOwn = r => r.kind !== 'adaugare' && (r.old_relation || r.relation) === 'proprietar';
+const reqCard = reqs => reqs.length ? `<div class="card stack" style="border-color:var(--warn)"><h3>Cereri de la locatari (${reqs.length})</h3><p class="muted small">Persoane adăugate, scoase sau cu rolul schimbat de proprietari pe unitățile lor. Dacă locatarul modifică o cerere, se actualizează aici, în aceeași cerere.</p>
+  <div class="list">${reqs.map(r => `<div class="item" style="flex-wrap:wrap">${ic('user')}<span class="grow stack" style="gap:2px"><span>${r.kind === 'stergere' ? '<span class="chip bad">Scoatere</span> ' : r.kind === 'schimbare' ? '<span class="chip warn">Schimbare de rol</span> ' : '<span class="chip ok">Adăugare</span> '}<b>${esc(r.first_name + ' ' + r.last_name)}</b> · ${r.kind === 'schimbare' ? `${esc(REL[r.old_relation] || REL[r.relation === 'chirias' ? 'membru_familie' : 'chirias'])} → ` : ''}${esc(REL[r.relation] || '')} · <span data-notr>${esc((r.units || []).join(', '))}</span></span>
+   <span class="muted small">${esc(r.email)}${r.phone ? ' · ' + esc(r.phone) : ''} · cerută de ${esc(fullName(r.req || {}))} · ${fmtDT(r.created_at)}${r.edits ? ` · <b>modificată de ${r.edits} ${r.edits === 1 ? 'dată' : 'ori'}</b>, ultima ${fmtDT(r.updated_at)}` : ''}</span>${reqOwn(r) ? '<span class="chip bad" style="align-self:flex-start;white-space:normal">E coproprietar: verifică actele înainte de aprobare</span>' : ''}</span>
+   <span class="row" style="gap:6px">${r.kind === 'stergere' ? `<button class="btn sm" data-act="mr-approve" data-id="${r.id}" data-rm="1" data-own="${reqOwn(r) ? 1 : ''}" data-n="${esc(r.first_name + ' ' + r.last_name)}">Aprobă scoaterea</button>` : r.kind === 'schimbare' ? `<button class="btn sm" data-act="mr-approve" data-id="${r.id}" data-ch="1" data-own="${reqOwn(r) ? 1 : ''}" data-n="${esc(r.first_name + ' ' + r.last_name)}">Aprobă schimbarea</button>` : `<button class="btn sm" data-act="mr-approve" data-id="${r.id}" data-inv="1">Aprobă și trimite invitația</button><button class="btn ghost sm" data-act="mr-approve" data-id="${r.id}">Doar aprobă</button>`}<button class="btn quiet sm" data-act="mr-reject" data-id="${r.id}">Respinge</button></span></div>`).join('')}</div></div>` : '';
 async function unitsModal(id) {
   const p = (S.cache.people || []).find(x => x.id === id); if (!p) return;
   const ctx = await unitCtx(), cur = activeUnits(p), myAcc = ctx.acc.filter(a => a.person_id === id), yday = dateInput(new Date(Date.now() - 86400000));
@@ -1692,8 +1693,7 @@ async function downloadReportXLSX() {
 /* evenimente pentru paginile noi */
 function bindPages() {
   const on = (id, ev, fn) => { const el = document.getElementById(id); if (el) el.addEventListener(ev, fn); };
-  const deb = (key, id) => on(id, 'input', e => { S.cache[key] = e.target.value; clearTimeout(S.cache['_t' + key]); S.cache['_t' + key] = setTimeout(async () => { await render(); const el = document.getElementById(id); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, 300); });
-  deb('aq', 'ann-q'); deb('dq', 'doc-q'); deb('rq', 'rz-q');
+  bindSearch('aq', 'ann-q'); bindSearch('dq', 'doc-q'); bindSearch('rq', 'rz-q');
   on('doc-form', 'submit', onDoc);
   on('mem-unit', 'change', e => { S.cache.memUnit = e.target.value; render(); });
   on('mem-form', 'submit', async e => { e.preventDefault(); const v = id => document.getElementById(id).value.trim();
@@ -1755,15 +1755,24 @@ async function pagesClick(a, b) {
     case 'mu-add': muModal(b.dataset.u); return true;
     case 'mu-edit': muModal(null, pid); return true;
     case 'mu-cancel': if (!confirm('Anulezi cererea? Administrația nu o mai vede.')) return true; { const { error } = await sb.rpc('anuleaza_cerere', { p_id: pid }); if (error) toast(errMsg(error)); else { toast('Cererea a fost anulată.'); render(); } } return true;
-    case 'mr-approve': { b.disabled = true; const { data: np, error } = await sb.rpc('aproba_cerere', { p_id: pid }); if (error) { b.disabled = false; toast(errMsg(error)); return true; }
+    case 'mr-approve': { if (b.dataset.own && !await askConfirm({ title: 'Aprobi pentru un coproprietar?', html: `<p data-notr><b>${esc(b.dataset.n)}</b></p><p>Persoana nu va mai apărea ca proprietar pe unitate. Aprobă doar dacă ai verificat actele.</p>`, ok: 'Aprobă', danger: true })) return true;
+      b.disabled = true; const { data: np, error } = await sb.rpc('aproba_cerere', { p_id: pid }); if (error) { b.disabled = false; toast(errMsg(error)); return true; }
       S.cache.people = null; let msg = b.dataset.rm ? 'Scoatere aprobată. Persoana nu mai apare pe unitate.' : b.dataset.ch ? 'Rolul a fost schimbat.' : 'Cerere aprobată. Persoana apare acum la Utilizatori.';
       if (b.dataset.inv) { const { data: pp } = await sb.from('people').select('*').eq('id', np).maybeSingle(); if (pp && !pp.auth_user_id) { try { await invitePerson(pp); msg = 'Cerere aprobată și invitația a plecat la ' + pp.email + '.'; } catch (e) { msg = 'Cerere aprobată, dar invitația nu a plecat: ' + errMsg(e); } } else if (pp) msg = 'Cerere aprobată. Persoana avea deja cont, vede acum și unitățile noi.'; }
       toast(msg); render(); } return true;
     case 'mr-reject': { const note = prompt('Motivul respingerii (îl vede locatarul, opțional):', ''); if (note === null) return true; const { error } = await sb.rpc('respinge_cerere', { p_id: pid, p_note: note }); if (error) toast(errMsg(error)); else { toast('Cerere respinsă.'); render(); } } return true;
     case 'tk-forward': forwardModal(b.dataset.id); return true;
     case 'tk-unassign': { const { error } = await sb.rpc('retrage_tichet', { p_id: b.dataset.id, p_person: b.dataset.p }); if (error) toast(errMsg(error)); else { toast('Retras.'); render(); } } return true;
-    case 'rel-ask': { const to = b.dataset.r === 'chirias' ? 'membru_familie' : 'chirias'; if (!confirm(`${b.dataset.n} · ${b.dataset.u}\n${T(REL[b.dataset.r])} → ${T(REL[to])}\n\n${T('Trimiți cererea la administrație? Rolul se schimbă după aprobare.')}`)) return true; const { error } = await sb.rpc('cere_schimbare', { p_unit: b.dataset.u, p_person: pid, p_relation: to }); if (error) toast(errMsg(error)); else { toast('Cererea a fost trimisă la administrație.'); render(); } } return true;
-    case 'mem-remove': if (!confirm('Trimiți administrației cererea de a scoate persoana de pe ' + b.dataset.u + '? Persoana rămâne până la aprobare.')) return true; { const { error } = await sb.rpc('cere_stergere', { p_unit: b.dataset.u, p_person: pid }); if (error) toast(errMsg(error)); else { toast('Cererea de scoatere a fost trimisă la administrație.'); render(); } } return true;
+    case 'rel-ask': {
+      const opts = ['chirias', 'membru_familie'].filter(r => r !== b.dataset.r), own = b.dataset.r === 'proprietar'; let to = opts[0];
+      const wait = askConfirm({ title: 'Schimbi rolul?', html: `<p data-notr><b>${esc(b.dataset.n)}</b> · ${esc(b.dataset.u)}</p><p><span>${esc(REL[b.dataset.r])}</span> → ${opts.length > 1 ? `<select id="rel-to" aria-label="Rolul nou" style="width:auto;display:inline-block">${opts.map(r => `<option value="${r}">${esc(REL[r])}</option>`).join('')}</select>` : `<b>${esc(REL[to])}</b>`}</p>${own ? '<p class="muted small">Schimbarea e doar pentru această unitate. Locurile de parcare și boxele rămân cum sunt.</p>' : ''}<p class="muted small">Cererea ajunge la administrație. Rolul se schimbă doar după aprobare.</p>`, ok: 'Trimite cererea' });
+      document.getElementById('rel-to')?.addEventListener('change', e => { to = e.target.value; });
+      if (!await wait) return true;
+      const { error } = await sb.rpc('cere_schimbare', { p_unit: b.dataset.u, p_person: pid, p_relation: to }); if (error) toast(errMsg(error)); else { toast('Cererea a fost trimisă la administrație.'); render(); } } return true;
+    case 'mem-remove': {
+      const own = b.dataset.r === 'proprietar';
+      if (!await askConfirm({ title: own ? 'Scoți coproprietarul?' : 'Scoți persoana?', html: `<p data-notr><b>${esc(b.dataset.n)}</b> · ${esc(b.dataset.u)}</p><p class="muted small">Cererea ajunge la administrație. Persoana rămâne pe unitate până la aprobare.</p>${own ? '<p class="muted small">Scoaterea e doar din aplicație și doar de pe această unitate. Nu schimbă actele de proprietate.</p>' : ''}`, ok: 'Trimite cererea', danger: true })) return true;
+      const { error } = await sb.rpc('cere_stergere', { p_unit: b.dataset.u, p_person: pid }); if (error) toast(errMsg(error)); else { toast('Cererea de scoatere a fost trimisă la administrație.'); render(); } } return true;
     case 'g-mark': guardModal(b.dataset.k, pid); return true;
     case 'g-fix': guardModal('fix', pid); return true;
     case 'g-del': if (!confirm('Ștergi marcajul pazei?')) return true; { const { error } = await sb.from('guard_marks').delete().eq('id', pid); if (error) toast(errMsg(error)); else { closeModal(); render(); } } return true;
@@ -1778,8 +1787,27 @@ setInterval(() => { if (S.me && S.route === 'paza' && !document.getElementById('
 
 
 /* ---------- randare ---------- */
-let renderSeq = 0;
-async function render() {
+let renderSeq = 0, lastPage = '';
+// căutare: se schimbă doar rezultatele; câmpul în care scrii rămâne pe loc (nu pierde cursorul și nu se închide tastatura telefonului)
+function bindSearch(key, id) {
+  const el = document.getElementById(id); if (!el) return;
+  el.oninput = () => { S.cache[key] = el.value; clearTimeout(S.cache['_t' + key]); S.cache['_t' + key] = setTimeout(() => render(id), 300); };
+}
+// înlocuiește tot ce e în pagină, în afară de câmpul de căutare; false = structura s-a schimbat, pagina se desenează din nou
+function swapAround(id, html) {
+  const box = root.querySelector('.content'), tpl = document.createElement('div'); tpl.innerHTML = html;
+  const path = (el, top) => { const r = []; for (; el && el !== top; el = el.parentElement) r.push(el); return el ? r : null; };
+  const a = box && path(box.querySelector('#' + id), box), b = path(tpl.querySelector('#' + id), tpl);
+  if (!a?.length || !b?.length || a.length !== b.length || a.some((x, i) => x.tagName !== b[i].tagName)) return false;
+  a.forEach((x, i) => {
+    const y = b[i], before = [], after = []; let seen = false;
+    for (const n of [...y.parentNode.childNodes]) { if (n === y) seen = true; else (seen ? after : before).push(n); }
+    for (const n of [...x.parentNode.childNodes]) if (n !== x) n.remove();
+    x.before(...before); x.after(...after);
+  });
+  return true;
+}
+async function render(searchId) {
   const seq = ++renderSeq;
   if (S.route.startsWith('v-')) { S.param = S.route.slice(2); await tarif().catch(() => {}); const h = await pagePublic(S.param); if (seq !== renderSeq) return; root.innerHTML = h; bind(); return; }
   if (!S.session && S.route === 'instalare') { root.innerHTML = `<div class="login inst-public"><div class="card login-card"><div class="login-lang">${langBtn()}</div><div class="login-side">${brand(52)}</div><div class="login-main"><h2>Instalează aplicația</h2>${pageInstall()}<a class="linkbtn" href="#">← Înapoi la intrare</a></div></div></div>`; bind(); return; }
@@ -1800,11 +1828,14 @@ async function render() {
   if (isTenantOnly() && ['unitati', 'documente'].includes(S.route)) { location.replace('#parcare'); return; }
   if (!isStaff() && (S.route === 'acasa' || !pages[S.route])) { location.replace('#' + menu()[0][0]); return; }
   if (isStaff()) { const ok = menu().map(x => x[0]); if (!ok.includes(S.route)) { location.replace('#' + ok[0]); return; } }
+  // „Se încarcă…” apare doar când schimbi pagina; în aceeași pagină, conținutul rămâne până vine cel nou
+  const page = S.route + '/' + (S.param || ''), same = page === lastPage && root.querySelector('.content'); lastPage = page;
   if (!root.querySelector('.app')) root.innerHTML = shell(loading());
-  else { const c = root.querySelector('.content'); if (c && !c.dataset.keep) c.innerHTML = loading(); }
+  else if (!same) root.querySelector('.content').innerHTML = loading();
   let inner;
   try { inner = await fn(); } catch (e) { inner = `<div class="card stack"><h3>A apărut o eroare</h3><p class="err">${esc(errMsg(e))}</p><button class="btn quiet" data-act="reload">Reîncearcă</button></div>`; }
   if (seq !== renderSeq) return;
+  if (typeof searchId === 'string' && same && swapAround(searchId, inner)) { bind(); return; }
   root.innerHTML = shell(inner, ['utilizatori', 'rezervari', 'raport'].includes(S.route));
   bind();
 }
@@ -1841,8 +1872,7 @@ function bind() {
   on('ct-form', 'submit', onContact);
   on('pf-form', 'submit', onProfile);
   bindPages();
-  const debounce = (key, id) => on(id, 'input', e => { S.cache[key] = e.target.value; clearTimeout(S.cache['_t' + key]); S.cache['_t' + key] = setTimeout(async () => { await render(); const el = document.getElementById(id); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, 300); });
-  debounce('tq', 't-q'); debounce('uq', 'u-q'); debounce('gq', 'g-q');
+  bindSearch('tq', 't-q'); bindSearch('uq', 'u-q'); bindSearch('gq', 'g-q');
   on('tk-prio', 'change', async e => {
     const { error } = await sb.from('tickets').update({ priority: e.target.value }).eq('id', e.target.dataset.id);
     if (error) return toast(errMsg(error));
