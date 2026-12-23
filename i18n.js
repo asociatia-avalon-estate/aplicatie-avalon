@@ -61,7 +61,7 @@ const EN = {
 "Schimbă rolul": "Change role",
 "Aprobă schimbarea": "Approve change",
 "Rolul a fost schimbat.": "The role has been changed.",
-"Apartamentul, locurile de parcare și boxele tale. Poți adăuga un chiriaș sau un membru de familie și poți scoate pe oricine, inclusiv un coproprietar: cererea ajunge la administrație, iar până la aprobare o poți modifica sau anula. Ca să schimbi rolul cuiva pe apartament sau casă, apasă pe rolul lui.": "Your apartment, parking spaces and storage units. You can add a tenant or a family member and remove anyone, including a co-owner: the request goes to the administration and you can edit or cancel it until it is approved. To change someone's role on an apartment or house, tap their role.",
+"Apartamentul, locurile de parcare și boxele tale. Poți adăuga un chiriaș sau un membru de familie și poți scoate pe oricine, inclusiv un coproprietar: cererea ajunge la administrație, iar până la aprobare o poți modifica sau anula. Rolul cuiva pe apartament sau casă îl schimbi cu „Modifică”.": "Your apartment, parking spaces and storage units. You can add a tenant or a family member and remove anyone, including a co-owner: the request goes to the administration and you can edit or cancel it until it is approved. To change someone's role on an apartment or house, tap “Edit”.",
 "Persoane adăugate, scoase sau cu rolul schimbat de proprietari pe unitățile lor. Dacă locatarul modifică o cerere, se actualizează aici, în aceeași cerere.": "People added, removed or given a new role by owners on their units. If the resident edits a request, it is updated here, in the same request.",
 "Scoatere în așteptare": "Removal pending",
 "Scoatere:": "Removal:",

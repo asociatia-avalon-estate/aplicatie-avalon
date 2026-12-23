@@ -767,4 +767,3 @@ table.veh tr.v-row:focus-visible{outline:2px solid var(--accent);outline-offset:
 #veh-form{gap:14px}
 
 /* rolul unei persoane, apăsabil de proprietar */
-.linkbtn.rel{padding:0;font-size:inherit;align-self:auto}
