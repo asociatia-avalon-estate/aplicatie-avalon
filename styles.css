@@ -731,6 +731,7 @@ p,.note span{text-wrap:pretty}
 .mapscroll > svg.map.gmap{width:100%;min-width:0;max-width:980px;max-height:none;margin:0 auto}
 .gmap text{font-family:var(--body);font-weight:700}
 .gmap .g-off{fill:#eef1f1}
+.gmap .g-res{fill:#fdf0f0;stroke:#c82e39;stroke-width:4} .gmap .g-res-t{fill:#30363b}
 .gmap .g-bld{fill:#e8f1ec} .gmap .g-bl{fill:#286655}
 .gmap .g-gate{fill:#f6f1e7;stroke:#ded4bd;stroke-width:1.5} .gmap .g-gl{fill:#685d48}
 .gmap .g-road{fill:#d7dcde}

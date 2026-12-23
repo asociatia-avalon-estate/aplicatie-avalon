@@ -2,7 +2,7 @@
 // Date și login: Supabase. Cheia de mai jos e cheia PUBLICĂ (sigură în browser);
 // accesul la date e controlat în baza de date prin Row Level Security.
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
-import { startI18n, setLang, isEN } from './i18n.js?v=18';
+import { startI18n, setLang, isEN } from './i18n.js?v=19';
 
 // buton RO / EN (limba se ține minte în browser)
 const langBtn = () => `<div class="langbtn" role="group" aria-label="Limba / Language" data-notr>${ic('globe')}<button type="button" data-act="setlang" data-l="ro" aria-pressed="${!isEN()}">RO</button><button type="button" data-act="setlang" data-l="en" aria-pressed="${isEN()}">EN</button></div>`;
@@ -319,8 +319,8 @@ const loading = () => `<div class="loading">Se încarcă…</div>`;
 
 /* parcare – hartă, rezervare în fereastră, istoric, vehicule
    Locurile de pe hartă sunt ORIENTATIVE: după rezervare vizitatorul poate parca pe orice loc liber de vizitatori. */
-// V7 e loc PK (nu se rezervă) – desenat gri, ca PK
-const MAP_SPOTS = Array.from({ length: 15 }, (_, i) => 'V' + (i + 1)), OFF_SPOTS = new Set(['V7']), LEFT_N = 7;
+// V7 e loc PK (nu se rezervă) – desenat gri, ca PK; V8 e rezervat pentru curier / taxi (23.12.2026) – desenat roșu
+const MAP_SPOTS = Array.from({ length: 15 }, (_, i) => 'V' + (i + 1)), OFF_SPOTS = new Set(['V7', 'V8']), LEFT_N = 7;
 const ALL_SPOTS = MAP_SPOTS.filter(s => !OFF_SPOTS.has(s)), SPOTS_N = ALL_SPOTS.length;
 const GAP_MS = 0; // fără pauză între rezervări: orele se taxează după intrarea/ieșirea reală la barieră
 const ORIENT = 'Locul ales e orientativ: după rezervare, vizitatorul poate parca pe orice loc liber marcat pentru vizitatori.';
@@ -361,7 +361,7 @@ function busyPick(n, seed = '') {
 }
 // harta = planul de acces desenat de Gelu (16.12.2026): banda 2, aleea principală, locurile dintre A1a și A1b; locurile de vizitatori sunt colorate după ocupare
 // coordonatele vin din planul original (1280 × 704); V7 și locul PK de lângă el sunt gri, ca locurile care nu se rezervă
-const G_SPOTS = [...[336, 394, 452, 510, 568, 626].map(y => [733, y]), ...[220, 278, 336, 394, 452, 510, 568, 626].map(y => [945, y])];
+const G_SPOTS = [...[336, 394, 452, 510, 568, 626].map(y => [733, y]), ...[278, 336, 394, 452, 510, 568, 626].map(y => [945, y])];
 const gArr = (x, y, rot, sc = 0.92, cls = 'g-arr') => `<path class="${cls}" d="M-14 0 H13 M3 -10 L13 0 L3 10" transform="translate(${x} ${y}) rotate(${rot}) scale(${sc})"/>`;
 function mapSVG({ busy = new Set() } = {}) {
   const R = (x, y, w, h, rx, cls) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" class="${cls}"/>`;
@@ -372,6 +372,8 @@ function mapSVG({ busy = new Set() } = {}) {
   [490, 539, 588, 637].forEach(y => { g += R(340, y, 78, 42, 7, 'g-off'); });
   [392, 441, 490, 539, 588, 637].forEach(y => { g += R(448, y, 78, 42, 7, 'g-off'); });
   g += R(733, 220, 104, 50, 9, 'g-off') + R(733, 278, 104, 50, 9, 'g-off');
+  // primul loc de lângă A1b: rezervat pentru curier / taxi
+  g += `<g role="img" aria-label="Loc rezervat pentru curier sau taxi">${R(945, 220, 104, 50, 9, 'g-res')}${T(997, 241, 18, 'g-res-t', 'Rezervat')}${T(997, 260, 18, 'g-res-t', 'curier/taxi')}</g>`;
   // blocuri, Gatehouse, Pază
   g += R(558, 224, 129, 455, 16, 'g-bld') + T(632, 451, 30, 'g-bl', 'Bloc A1a', -90, ' data-notr');
   g += R(1095, 224, 129, 455, 16, 'g-bld') + T(1169, 451, 30, 'g-bl', 'Bloc A1b', -90, ' data-notr');
@@ -420,7 +422,7 @@ async function pageParking() {
   <div class="pk-row">
   <div class="card pkhero">
     <div class="pkcount"><span class="n">${free}<span class="of">/${SPOTS_N}</span></span><span class="l">${free === 1 ? 'loc liber acum' : 'locuri libere acum'}</span></div>
-    <p class="pk-note">Vizitatorul poate parca pe orice loc liber marcat cu verde pe hartă. Locurile nu sunt dedicate.</p>
+    <p class="pk-note">Vizitatorul poate parca pe orice loc liber marcat cu verde pe hartă. Locurile nu sunt dedicate. Locul marcat cu roșu e doar pentru curier sau taxi.</p>
     ${can ? `<button class="btn big pkbtn" type="button" data-act="pk-new">${ic('parking')} Rezervă loc de parcare</button>` : '<p class="err">Nu ai nicio unitate legată de cont, deci nu poți rezerva încă.</p>'}
   </div>
   ${can ? await visitorLinkCard() : ''}</div>
