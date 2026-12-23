@@ -175,21 +175,31 @@ async function ask(text) {
   log.insertAdjacentHTML('beforeend', html);
   log.scrollTop = log.scrollHeight;
 }
+// pe telefon: cu tastatura deschisă, fereastra se așază în zona rămasă vizibilă (altfel antetul cu × iese din ecran)
+const mob = () => matchMedia('(max-width: 860px)').matches;
+function fit() {
+  const p = document.getElementById('as-panel'), v = window.visualViewport; if (!p || !v) return;
+  const kb = mob() && !p.hidden && v.scale < 1.05 && (p.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') && document.documentElement.clientHeight - v.height > 120;
+  p.classList.toggle('kb', kb);
+  if (kb) { p.style.setProperty('--as-top', v.offsetTop + 'px'); p.style.setProperty('--as-h', v.height + 'px'); }
+}
+window.visualViewport?.addEventListener('resize', fit); window.visualViewport?.addEventListener('scroll', fit);
+document.addEventListener('focusout', () => setTimeout(fit, 50));
 function open() {
   let p = document.getElementById('as-panel');
-  if (p) { p.hidden = !p.hidden; if (!p.hidden) p.querySelector('input').focus(); return; }
+  if (p) { p.hidden = !p.hidden; if (!p.hidden && !mob()) p.querySelector('input').focus(); fit(); return; }
   p = document.createElement('div'); p.id = 'as-panel'; p.dataset.l = String(en()); p.setAttribute('data-notr', ''); p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', T('Asistent', 'Assistant'));
   p.innerHTML = `<div class="as-head"><b>${T('Asistent', 'Assistant')}</b><span class="small">${T('Răspunsuri despre aplicație', 'Answers about the app')}</span><button type="button" class="as-x" aria-label="${T('Închide', 'Close')}">×</button></div>
     <div class="as-log" id="as-log"><div class="as-msg bot"><p>${T('Bună! Scrie ce vrei să afli sau alege o întrebare.', 'Hi! Type what you want to know or pick a question.')}</p>${chips(SUGG)}</div></div>
     <form class="as-form"><input type="text" maxlength="200" placeholder="${T('ex. cum rezerv un loc', 'e.g. how do I book a spot')}" aria-label="${T('Întrebarea ta', 'Your question')}"><button type="submit">${T('Întreabă', 'Ask')}</button></form>`;
   document.body.appendChild(p);
   p.querySelector('.as-x').onclick = () => { p.hidden = true; };
-  p.querySelector('form').onsubmit = e => { e.preventDefault(); const i = p.querySelector('input'); const v = i.value.trim(); if (v) { i.value = ''; ask(v); } };
+  p.querySelector('form').onsubmit = e => { e.preventDefault(); const i = p.querySelector('input'); const v = i.value.trim(); if (v) { i.value = ''; if (mob()) i.blur(); ask(v); } };
   p.addEventListener('click', e => {
     const c = e.target.closest('[data-as]'); if (c) { const f = FAQ.find(x => x.id === c.dataset.as); ask(T(f.q, f.qe)); }
-    if (e.target.closest('.as-go') && matchMedia('(max-width: 760px)').matches) p.hidden = true;
+    if (e.target.closest('.as-go') && mob()) p.hidden = true;
   });
-  p.querySelector('input').focus();
+  if (!mob()) p.querySelector('input').focus(); // pe telefon tastatura apare doar când atingi câmpul
 }
 function sync() {
   const S = A().S, show = !!(S?.session && S?.me && !['paza', 'handyman', 'facility', 'contabilitate'].includes(S.me.access));

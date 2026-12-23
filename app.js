@@ -2,7 +2,7 @@
 // Date și login: Supabase. Cheia de mai jos e cheia PUBLICĂ (sigură în browser);
 // accesul la date e controlat în baza de date prin Row Level Security.
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
-import { startI18n, setLang, isEN } from './i18n.js?v=23';
+import { startI18n, setLang, isEN } from './i18n.js?v=24';
 
 // buton RO / EN (limba se ține minte în browser)
 const langBtn = () => `<div class="langbtn" role="group" aria-label="Limba / Language" data-notr>${ic('globe')}<button type="button" data-act="setlang" data-l="ro" aria-pressed="${!isEN()}">RO</button><button type="button" data-act="setlang" data-l="en" aria-pressed="${isEN()}">EN</button></div>`;
@@ -656,8 +656,8 @@ async function pageVehicles() {
     return `<tr class="v-row" data-act="veh-edit" data-id="${v.id}" tabindex="0" title="Mută mașina pe altă zonă sau alt loc"><td class="v-pl">${plateHTML(v.plate)}</td><td class="v-acc small">${pl.length ? pl.map(p => `<span data-notr>${esc(p.label)}</span>`).join('<br>') : '<span class="muted">—</span>'}</td><td class="v-zone small">${z ? `<span class="m-only muted">Zona: </span>${esc(z)}` : '<span class="muted">—</span>'}</td>
     <td class="v-st"><span class="chip ${s[1]}">${s[0]}</span></td>
     <td class="${v.inside ? 'v-in' : 'v-out'}">${v.inside ? '<span class="chip ok"><span class="dot"></span><span class="d-only">Da</span><span class="m-only">În complex</span></span>' : '<span class="muted"><span class="d-only">Nu</span><span class="m-only">Nu e în complex</span></span>'}</td>
-    <td class="v-del">${v.inside ? '<span class="small muted">nu se poate șterge cât e în complex</span>' : `<button class="btn quiet sm" data-act="veh-del" data-id="${v.id}" data-p="${esc(v.plate)}" aria-label="Șterge ${esc(v.plate)}">${ic('x')}</button>`}</td></tr>`; }).join('');
-  return `<div class="head"><div class="stack" style="gap:4px"><h1>Parcarea mea</h1><p class="muted">Mașinile tale care intră la barieră, pe locurile tale de parcare. Apasă pe o mașină ca s-o muți pe altă zonă sau alt loc.</p></div><button class="btn" data-act="veh-new">${ic('plus')} Adaugă o mașină</button></div>
+    <td class="v-del"><button class="btn quiet sm" data-act="veh-edit" data-id="${v.id}" aria-label="Modifică ${esc(v.plate)}">Modifică</button>${v.inside ? '<span class="small muted">nu se poate șterge cât e în complex</span>' : `<button class="btn quiet sm" data-act="veh-del" data-id="${v.id}" data-p="${esc(v.plate)}" aria-label="Șterge ${esc(v.plate)}">${ic('x')}</button>`}</td></tr>`; }).join('');
+  return `<div class="head"><div class="stack" style="gap:4px"><h1>Parcarea mea</h1><p class="muted">Mașinile tale care intră la barieră, pe locurile tale de parcare. Cu „Modifică” muți o mașină pe altă zonă sau alt loc.</p></div><button class="btn" data-act="veh-new">${ic('plus')} Adaugă o mașină</button></div>
   ${accounts.length ? `<div class="note" style="background:var(--accent-soft)">${ic('parking')}<span><b style="color:var(--accent)">${inside} din ${spaces} ${spaces === 1 ? 'loc ocupat' : 'locuri ocupate'}.</b> Pot sta în complex în același timp maximum ${spaces} ${spaces === 1 ? 'mașină' : 'mașini'}; poți avea mai multe înregistrate. Când toate locurile sunt ocupate, celelalte mașini adăugate din aplicație sunt oprite temporar la barieră și pornesc singure când iese o mașină. „În complex” se actualizează automat de la barieră.</span></div>` : '<div class="note"><span>Unitatea ta nu are încă un loc de parcare în evidență. Dacă ai loc de parcare, scrie administrației la <a href="mailto:administrator@asociatieavalon.ro" data-notr><b>administrator@asociatieavalon.ro</b></a>.</span></div>'}
   <div class="card tablewrap"><table class="rep veh"><thead><tr><th>Număr</th><th>Loc de parcare</th><th>Zonă</th><th>Acces la barieră</th><th>În complex</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="6" class="muted">Nicio mașină înregistrată.</td></tr>'}</tbody></table></div>
 `;
@@ -684,7 +684,7 @@ async function vehModal(id) {
       ${ps.length === 1 ? `<span class="vh-one" data-v="${val(ps[0])}"><span data-notr>${esc(ps[0].spot)}</span> <span class="muted small">${cars(ps[0])}</span></span>` : `<select class="vh-place" aria-label="Locul de parcare"${on ? '' : ' disabled'}>${ps.map(o => `<option value="${val(o)}"${o === pick ? ' selected' : ''}${o.n >= o.max && !here(o) ? ' disabled' : ''} data-notr>${esc(o.spot)} · ${o.n}/${o.max}</option>`).join('')}</select>`}</div>`;
   };
   const canSave = !v?.inside || zones.some(z => { const sel = cur.find(c => c.location === z); return sel && optsFor(z).filter(o => o.id === sel.id).length > 1; });
-  openModal(`<form class="modal pkmodal" id="veh-form" role="dialog" aria-modal="true" aria-labelledby="vh-h"><div class="row between"><h2 id="vh-h">${v ? 'Mută mașina' : 'Adaugă o mașină'}</h2><button type="button" class="btn quiet sm" data-act="m-close" aria-label="Închide">${ic('x')}</button></div>
+  openModal(`<form class="modal pkmodal" id="veh-form" role="dialog" aria-modal="true" aria-labelledby="vh-h"><div class="row between"><h2 id="vh-h">${v ? 'Modifică mașina' : 'Adaugă o mașină'}</h2><button type="button" class="btn quiet sm" data-act="m-close" aria-label="Închide">${ic('x')}</button></div>
    ${v ? `<div>${plateHTML(v.plate)}</div>` : '<label class="f">Număr de înmatriculare<input id="vh-plate" required placeholder="B 123 ABC" autocomplete="off" autocapitalize="characters"></label>'}
    <fieldset class="vh-zones" id="vh-zones"><legend>Zona și locul de parcare</legend>${zones.length ? zones.map(zoneRow).join('') : '<p class="muted small">Nu ai încă un loc de parcare în evidență.</p>'}</fieldset>
    ${v?.inside ? `<p class="note small">${canSave ? 'Mașina e acum în complex. Poți schimba locul, dar nu și zona, până iese.' : 'Mașina e acum în complex. O poți muta după ce iese.'}</p>` : `<p class="muted small">${v ? 'Mașina se scoate din locurile debifate și intră pe cele noi în câteva secunde.' : 'Mașina intră pe locul ales din fiecare zonă bifată și bariera o recunoaște în câteva secunde.'} Pe un loc poți înregistra maximum 5 mașini.</p>`}
@@ -1967,3 +1967,23 @@ sb.auth.onAuthStateChange((_ev, session) => {
     render();
   }, 0);
 });
+
+/* ---------- versiune nouă ----------
+   Aplicația ținută deschisă în fundal rămâne pe versiunea veche. La revenire (și din 30 în 30 de minute) comparăm versiunea
+   din index.html cu cea pornită și arătăm un buton; nu reîncărcăm singuri, ca să nu se piardă ce scrie omul. */
+const VER_RE = /app\.js\?v=([\d.]+)/, VER = (document.querySelector('script[src*="app.js?v="]')?.src.match(VER_RE) || [])[1];
+let verAt = Date.now();
+async function checkVersion() {
+  if (!VER || document.hidden || document.getElementById('upd-btn') || Date.now() - verAt < 5 * 60000) return;
+  verAt = Date.now();
+  try {
+    const r = await fetch('/', { cache: 'no-store' }); if (!r.ok) return;
+    const v = ((await r.text()).match(VER_RE) || [])[1];
+    if (!v || v === VER || document.getElementById('upd-btn')) return;
+    const b = document.createElement('button'); b.id = 'upd-btn'; b.type = 'button'; b.setAttribute('role', 'status'); b.textContent = 'Versiune nouă, apasă pentru actualizare';
+    b.addEventListener('click', () => location.reload()); document.body.appendChild(b);
+  } catch { /* fără internet: încercăm data viitoare */ }
+}
+document.addEventListener('visibilitychange', checkVersion);
+addEventListener('pageshow', checkVersion);
+setInterval(checkVersion, 30 * 60000);

@@ -381,7 +381,7 @@ table.users .ucell{max-width:190px}
 #as-panel[hidden]{display:none}
 .as-head{display:flex;align-items:baseline;gap:8px;padding:10px 12px;background:var(--accent);color:var(--accent-ink)}
 .as-head b{font-size:20px}.as-head .small{opacity:.85;flex:1}
-.as-x{background:none;border:0;color:inherit;font-size:24px;line-height:1;cursor:pointer;padding:0 4px}
+.as-x{background:none;border:0;color:inherit;font-size:28px;line-height:1;cursor:pointer;width:44px;height:44px;margin:-8px -8px -8px 0;padding:0;align-self:center;flex:none}
 .as-log{flex:1;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:8px;background:var(--bg)}
 .as-msg{padding:8px 10px;border-radius:10px;max-width:92%;line-height:1.35}
 .as-msg p{margin:4px 0 0}
@@ -395,7 +395,8 @@ table.users .ucell{max-width:190px}
 .as-form{display:flex;gap:6px;padding:8px;border-top:1px solid var(--line);background:var(--card,#fff)}
 .as-form input{flex:1;min-width:0;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px}
 .as-form button{background:var(--accent);color:var(--accent-ink);border:0;border-radius:8px;padding:0 12px;font:inherit;cursor:pointer}
-@media (max-width:860px){#as-btn{bottom:calc(92px + env(safe-area-inset-bottom,0px));right:12px;padding:9px;font-size:0;gap:0}#as-btn span{display:none}#as-panel{right:8px;left:8px;width:auto;bottom:calc(146px + env(safe-area-inset-bottom,0px));height:calc(100vh - 170px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}}
+@media (max-width:860px){#as-btn{bottom:calc(92px + env(safe-area-inset-bottom,0px));right:12px;padding:9px;font-size:0;gap:0}#as-btn span{display:none}#as-panel{right:8px;left:8px;width:auto;bottom:calc(146px + env(safe-area-inset-bottom,0px));height:calc(100vh - 170px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));height:calc(100dvh - 170px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
+  #as-panel.kb{bottom:auto;top:calc(var(--as-top) + max(8px,env(safe-area-inset-top,0px)));height:calc(var(--as-h) - max(8px,env(safe-area-inset-top,0px)) - 8px)}}
 /* Căutare unități (Adaugă utilizator / Unități): apartament, loc de parcare, boxă – fiecare cu „cipuri” */
 .upick input{width:100%}
 .uchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
@@ -768,3 +769,13 @@ table.veh tr.v-row:focus-visible{outline:2px solid var(--accent);outline-offset:
 #veh-form{gap:14px}
 
 /* rolul unei persoane, apăsabil de proprietar */
+
+/* mesajul „Versiune nouă”: jos, la stânga butonului de ajutor; ferestrele deschise rămân deasupra lui */
+#upd-btn{position:fixed;left:50%;transform:translateX(-50%);bottom:20px;z-index:21;border:0;border-radius:14px;padding:12px 18px;background:var(--ink);color:var(--bg);font:inherit;font-size:16px;font-weight:600;line-height:1.25;box-shadow:0 6px 20px rgba(0,0,0,.22);cursor:pointer}
+#upd-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (max-width:860px){#upd-btn{left:12px;right:68px;transform:none;bottom:calc(92px + env(safe-area-inset-bottom,0px));font-size:15px;padding:12px 14px}}
+body:has(.modal) #upd-btn,body:has(.sheet) #upd-btn{display:none}
+/* Parcarea mea: „Modifică” și ștergerea, una lângă alta */
+table.veh td.v-del .btn{vertical-align:middle}
+table.veh td.v-del .btn + *{margin-left:8px}
+table.veh td.v-del{white-space:nowrap}
