@@ -2,7 +2,7 @@
 // Date și login: Supabase. Cheia de mai jos e cheia PUBLICĂ (sigură în browser);
 // accesul la date e controlat în baza de date prin Row Level Security.
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
-import { startI18n, setLang, isEN } from './i18n.js?v=19';
+import { startI18n, setLang, isEN, T } from './i18n.js?v=20';
 
 // buton RO / EN (limba se ține minte în browser)
 const langBtn = () => `<div class="langbtn" role="group" aria-label="Limba / Language" data-notr>${ic('globe')}<button type="button" data-act="setlang" data-l="ro" aria-pressed="${!isEN()}">RO</button><button type="button" data-act="setlang" data-l="en" aria-pressed="${isEN()}">EN</button></div>`;
@@ -47,32 +47,6 @@ async function installNow() {
   e.prompt(); const r = await e.userChoice.catch(() => null);
   if (r?.outcome === 'accepted') window.__bip = null;
   return true;
-}
-/* „Vezi ca…”: adminul intră temporar într-un cont DEMO (fictiv) și vede aplicația exact ca acel rol */
-const DEMO_ROLES = [['locatar', 'Utilizator (proprietar)', 'utilizator'], ['chirias', 'Chiriaș', 'chirias'], ['paza', 'Pază', 'paza'], ['facility', 'Facility Manager', 'facility'], ['contabilitate', 'Contabilitate', 'contabilitate'], ['handyman', 'Handyman', 'handyman']];
-const demoRole = () => DEMO_ROLES.find(x => (S.me?.email || '') === `demo.${x[2]}@asociatieavalon.ro`);
-const demoBack = () => { try { return JSON.parse(localStorage.getItem('avDemoBack') || 'null'); } catch { return null; } };
-const inDemo = () => !!demoBack() && /^demo\./.test(S.me?.email || '');
-function viewAsHTML() {
-  const back = inDemo();
-  if (!back && !isSuper()) return '';
-  const cur = back ? (demoRole()?.[0] || '') : '';
-  return `<label class="viewas" title="Vezi aplicația exact cum o vede alt rol (conturi demo, date fictive)">${ic('users')}<select id="viewas" aria-label="Vezi aplicația ca"><option value="">${back ? '← Înapoi la contul meu' : 'Vezi ca: Admin (eu)'}</option>${DEMO_ROLES.map(([v, l]) => `<option value="${v}" ${cur === v ? 'selected' : ''}>Vezi ca: ${l}</option>`).join('')}</select></label>`;
-}
-async function viewAs(role) {
-  const sel = document.getElementById('viewas'); if (sel) sel.disabled = true;
-  try {
-    const back = demoBack();
-    if (back) { let error = null; try { ({ error } = await sb.auth.setSession(back)); } catch (x) { error = x; } if (error) { localStorage.removeItem('avDemoBack'); throw new Error('Sesiunea de admin a expirat. Intră din nou în contul tău.'); } }
-    if (!role) { localStorage.removeItem('avDemoBack'); toast('Ai revenit în contul tău.'); location.hash = '#acasa'; return; }
-    const { data, error } = await sb.functions.invoke('demo-view', { body: { role } });
-    if (error || !data?.token_hash) { let m = ''; try { m = (await error?.context?.json())?.error || ''; } catch {} throw new Error(m || 'Nu am putut deschide contul demo.'); }
-    const { data: { session: cur } } = await sb.auth.getSession();
-    localStorage.setItem('avDemoBack', JSON.stringify({ access_token: cur.access_token, refresh_token: cur.refresh_token }));
-    const r = await sb.auth.verifyOtp({ token_hash: data.token_hash, type: 'magiclink' });
-    if (r.error) { localStorage.removeItem('avDemoBack'); throw r.error; }
-    location.hash = '#acasa';
-  } catch (e) { console.error('viewAs', e); toast(errMsg(e)); if (sel) sel.disabled = false; }
 }
 // numărul de înmatriculare: litere mari, fără spații / cratime / puncte; diacriticele devin litera de bază (Ă→A, Ș→S), nu dispar
 const plateNorm = p => String(p || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -236,7 +210,7 @@ async function onLoginSubmit(e) {
     const el = document.getElementById('lg-err'); if (el) el.textContent = errMsg(err);
   }
 }
-const needsPassword = () => !/^demo\.[a-z]+@asociatieavalon\.ro$/.test(S.session?.user?.email || '') && (S.mustSetPassword || !S.session?.user?.user_metadata?.has_password);
+const needsPassword = () => S.mustSetPassword || !S.session?.user?.user_metadata?.has_password;
 function setPasswordView() {
   return `<div class="login"><div class="card"><div style="align-self:flex-end;margin-bottom:-8px">${langBtn()}</div>
     ${brand(52)}
@@ -306,8 +280,7 @@ function shell(inner, wide = false) {
       <div class="role"><span class="small">${esc(fullName(S.me))}</span><span class="small muted">${esc(S.units.map(u => u.code).join(', ') || '')}</span><button class="btn quiet sm" data-act="logout" data-en="Sign out">${ic('out')} Ieșire</button></div>
     </aside>
     <div class="main">
-      <header class="top">${brand(38)}<span class="demo-pill">Versiune de test</span>${viewAsHTML()}${langBtn()}</header>
-      ${inDemo() ? `<div class="demobar">${ic('users')}<span>Vezi aplicația ca <b>${esc(demoRole()?.[1] || S.me.access)}</b> · cont demo, date fictive</span><button class="btn sm" data-act="viewas-back">Înapoi la contul meu</button></div>` : ''}
+      <header class="top">${brand(38)}<span class="demo-pill">Versiune de test</span>${langBtn()}</header>
       <main class="content ${wide ? 'wide' : ''}">${inner}</main>
     </div>
     <nav class="tabbar" aria-label="Meniu rapid">${tabHTML}</nav>
@@ -1460,7 +1433,7 @@ const REQST = { in_asteptare: ['În așteptare', 'warn'], aprobat: ['Aprobată',
 const relTxt = r => (REL[r] || '').toLowerCase();
 async function pageMyUnits() {
   const mine = [...S.units, ...(S.anexe || [])];
-  const head = `<div class="head"><div class="stack" style="gap:4px"><h1>Unitățile mele</h1><p class="muted">${[...S.units, ...(S.anexe || [])].some(u => u.relation !== 'chirias') ? 'Apartamentul, locurile de parcare și boxele tale. Poți adăuga sau scoate un chiriaș ori un membru de familie: cererea ajunge la administrație, iar până la aprobare o poți modifica sau anula.' : 'Unitățile în care stai cu chirie, adăugate de proprietar.'}</p></div></div>`;
+  const head = `<div class="head"><div class="stack" style="gap:4px"><h1>Unitățile mele</h1><p class="muted">${[...S.units, ...(S.anexe || [])].some(u => u.relation !== 'chirias') ? 'Apartamentul, locurile de parcare și boxele tale. Poți adăuga sau scoate un chiriaș ori un membru de familie: cererea ajunge la administrație, iar până la aprobare o poți modifica sau anula. Ca să schimbi un chiriaș în membru de familie sau invers, apasă pe rolul lui.' : 'Unitățile în care stai cu chirie, adăugate de proprietar.'}</p></div></div>`;
   if (!mine.length) return head + `<div class="card"><p class="muted">Nu ai nicio unitate legată. Dacă e o greșeală, scrie-ne dintr-un tichet.</p></div>`;
   const codes = mine.map(u => u.code);
   const [{ data: mem, error }, { data: req, error: e2 }] = await Promise.all([
@@ -1471,20 +1444,20 @@ async function pageMyUnits() {
   const today = dayStart(new Date());
   const act = (mem || []).filter(m => (!m.until || new Date(m.until) >= today) && m.people && m.people.status !== 'fost');
   const pend = S.cache.myReq.filter(r => r.status === 'in_asteptare');
-  const rmq = (pid, code) => pend.find(r => r.kind === 'stergere' && r.person_id === pid && (r.units || []).includes(code));
+  const rmq = (pid, code, kind = 'stergere') => pend.find(r => r.kind === kind && r.person_id === pid && (r.units || []).includes(code));
   const recent = S.cache.myReq.filter(r => ['aprobat', 'respins'].includes(r.status) && Date.now() - new Date(r.updated_at) < 30 * 864e5);
   const card = u => {
-    const ppl = act.filter(m => m.unit_code === u.code).sort((a, b) => (a.person_id === S.me.id ? -1 : b.person_id === S.me.id ? 1 : 0)), rq = pend.filter(r => r.kind !== 'stergere' && (r.units || []).includes(u.code));
+    const ppl = act.filter(m => m.unit_code === u.code).sort((a, b) => (a.person_id === S.me.id ? -1 : b.person_id === S.me.id ? 1 : 0)), rq = pend.filter(r => r.kind === 'adaugare' && (r.units || []).includes(u.code));
     const owner = u.relation === 'proprietar', res = !isAnexa(u.code) && !['parcare', 'boxa', 'bicicleta'].includes(u.kind);
     return `<div class="card stack" style="gap:10px"><div class="row between" style="flex-wrap:wrap;gap:8px"><span class="stack" style="gap:2px"><b data-notr style="font-size:18px">${esc(u.code)}</b><span class="muted small">${esc(KINDL[u.kind] || 'Unitate')} · tu: ${esc(relTxt(u.relation))}</span></span>
       ${owner || (res && u.relation !== 'chirias') ? `<button class="btn ghost sm" data-act="mu-add" data-u="${esc(u.code)}">${ic('plus')} ${owner ? 'Adaugă chiriaș sau membru de familie' : 'Adaugă membru de familie'}</button>` : ''}</div>
-     <div class="list">${ppl.map(m => { const p = m.people, me = p.id === S.me.id; return `<div class="item">${ic('user')}<span class="grow stack" style="gap:2px"><span><b>${esc(fullName(p))}</b>${me ? ' <span class="chip ok">tu</span>' : ''}</span><span class="muted small">${esc(REL[m.relation] || '')}${p.email && !me ? ' · ' + esc(p.email) : ''}</span></span>
-       ${!me && owner && ['membru_familie', 'chirias'].includes(m.relation) ? (rmq(p.id, u.code) ? `<span class="chip warn">Scoatere în așteptare</span><button class="btn quiet sm" data-act="mu-cancel" data-id="${rmq(p.id, u.code).id}">Anulează</button>` : `<button class="btn quiet sm" data-act="mem-remove" data-id="${p.id}" data-u="${esc(u.code)}">Scoate</button>`) : ''}</div>`; }).join('')}
+     <div class="list">${ppl.map(m => { const p = m.people, me = p.id === S.me.id, can = !me && owner && ['membru_familie', 'chirias'].includes(m.relation), chg = can && rmq(p.id, u.code, 'schimbare'); return `<div class="item" style="flex-wrap:wrap">${ic('user')}<span class="grow stack" style="gap:2px"><span><b>${esc(fullName(p))}</b>${me ? ' <span class="chip ok">tu</span>' : ''}</span><span class="muted small">${can && res && !chg && !rmq(p.id, u.code) ? `<button class="linkbtn rel" data-act="rel-ask" data-id="${p.id}" data-u="${esc(u.code)}" data-r="${m.relation}" data-n="${esc(fullName(p))}" title="Schimbă rolul">${esc(REL[m.relation])}</button>` : esc(REL[m.relation] || '')}${p.email && !me ? ' · ' + esc(p.email) : ''}</span></span>
+       ${chg ? `<span class="chip warn">Schimbare în așteptare: ${esc(relTxt(chg.relation))}</span><button class="btn quiet sm" data-act="mu-cancel" data-id="${chg.id}">Anulează</button>` : can ? (rmq(p.id, u.code) ? `<span class="chip warn">Scoatere în așteptare</span><button class="btn quiet sm" data-act="mu-cancel" data-id="${rmq(p.id, u.code).id}">Anulează</button>` : `<button class="btn quiet sm" data-act="mem-remove" data-id="${p.id}" data-u="${esc(u.code)}">Scoate</button>`) : ''}</div>`; }).join('')}
       ${rq.map(r => `<div class="item" style="background:var(--warn-soft, #fff6e0)">${ic('user')}<span class="grow stack" style="gap:2px"><span><b>${esc(r.first_name + ' ' + r.last_name)}</b> <span class="chip warn">În așteptare</span></span><span class="muted small">${esc(REL[r.relation] || '')} · ${esc(r.email)}${(r.units || []).length > 1 ? ' · și pe ' + esc(r.units.filter(c => c !== u.code).join(', ')) : ''}${r.edits ? ' · modificată ' + fmtDT(r.updated_at) : ' · trimisă ' + fmtDT(r.created_at)}</span></span>
        <button class="btn quiet sm" data-act="mu-edit" data-id="${r.id}">Modifică</button><button class="btn quiet sm" data-act="mu-cancel" data-id="${r.id}">Anulează</button></div>`).join('')}
       ${!ppl.length && !rq.length ? '<p class="muted small">Nicio persoană.</p>' : ''}</div></div>`; };
   const grp = (t, list) => list.length ? `<h2 class="ct" style="margin:18px 0 6px">${t}</h2><div class="stack">${list.map(card).join('')}</div>` : '';
-  return head + `${recent.length ? `<div class="card stack" style="gap:6px"><b>Răspunsuri recente de la administrație</b>${recent.map(r => `<div class="row" style="gap:8px;flex-wrap:wrap"><span class="chip ${REQST[r.status][1]}">${REQST[r.status][0]}</span><span>${r.kind === 'stergere' ? 'Scoatere: ' : ''}${esc(r.first_name + ' ' + r.last_name)} · ${esc(relTxt(r.relation))} · ${esc((r.units || []).join(', '))}</span>${r.admin_note ? `<span class="muted small">„${esc(r.admin_note)}”</span>` : ''}${r.status === 'aprobat' ? `<span class="muted small">${r.kind === 'stergere' ? 'Persoana a fost scoasă de pe unitate.' : 'Primește invitația pe email.'}</span>` : ''}</div>`).join('')}</div>` : ''}
+  return head + `${recent.length ? `<div class="card stack" style="gap:6px"><b>Răspunsuri recente de la administrație</b>${recent.map(r => `<div class="row" style="gap:8px;flex-wrap:wrap"><span class="chip ${REQST[r.status][1]}">${REQST[r.status][0]}</span><span>${r.kind === 'stergere' ? 'Scoatere: ' : r.kind === 'schimbare' ? 'Schimbare de rol: ' : ''}${esc(r.first_name + ' ' + r.last_name)} · ${esc(relTxt(r.relation))} · ${esc((r.units || []).join(', '))}</span>${r.admin_note ? `<span class="muted small">„${esc(r.admin_note)}”</span>` : ''}${r.status === 'aprobat' ? `<span class="muted small">${r.kind === 'stergere' ? 'Persoana a fost scoasă de pe unitate.' : r.kind === 'schimbare' ? 'Rolul a fost schimbat.' : 'Primește invitația pe email.'}</span>` : ''}</div>`).join('')}</div>` : ''}
    ${grp('Apartament / casă', S.units)}${grp('Locuri de parcare', (S.anexe || []).filter(u => u.kind === 'parcare'))}${grp('Boxe', (S.anexe || []).filter(u => u.kind !== 'parcare'))}`;
 }
 function muModal(unit, rid) {
@@ -1526,10 +1499,10 @@ async function loadReqs() {
   if (error) { console.error(error); return []; }
   return (S.cache.reqs = data || []);
 }
-const reqCard = reqs => reqs.length ? `<div class="card stack" style="border-color:var(--warn)"><h3>Cereri de la locatari (${reqs.length})</h3><p class="muted small">Chiriași și membri de familie adăugați sau scoși de proprietari de pe unitățile lor. Dacă locatarul modifică o cerere, se actualizează aici, în aceeași cerere.</p>
-  <div class="list">${reqs.map(r => `<div class="item" style="flex-wrap:wrap">${ic('user')}<span class="grow stack" style="gap:2px"><span>${r.kind === 'stergere' ? '<span class="chip bad">Scoatere</span> ' : '<span class="chip ok">Adăugare</span> '}<b>${esc(r.first_name + ' ' + r.last_name)}</b> · ${esc(REL[r.relation] || '')} · <span data-notr>${esc((r.units || []).join(', '))}</span></span>
+const reqCard = reqs => reqs.length ? `<div class="card stack" style="border-color:var(--warn)"><h3>Cereri de la locatari (${reqs.length})</h3><p class="muted small">Chiriași și membri de familie adăugați, scoși sau schimbați de proprietari pe unitățile lor. Dacă locatarul modifică o cerere, se actualizează aici, în aceeași cerere.</p>
+  <div class="list">${reqs.map(r => `<div class="item" style="flex-wrap:wrap">${ic('user')}<span class="grow stack" style="gap:2px"><span>${r.kind === 'stergere' ? '<span class="chip bad">Scoatere</span> ' : r.kind === 'schimbare' ? '<span class="chip warn">Schimbare de rol</span> ' : '<span class="chip ok">Adăugare</span> '}<b>${esc(r.first_name + ' ' + r.last_name)}</b> · ${r.kind === 'schimbare' ? `${esc(REL[r.relation === 'chirias' ? 'membru_familie' : 'chirias'])} → ` : ''}${esc(REL[r.relation] || '')} · <span data-notr>${esc((r.units || []).join(', '))}</span></span>
    <span class="muted small">${esc(r.email)}${r.phone ? ' · ' + esc(r.phone) : ''} · cerută de ${esc(fullName(r.req || {}))} · ${fmtDT(r.created_at)}${r.edits ? ` · <b>modificată de ${r.edits} ${r.edits === 1 ? 'dată' : 'ori'}</b>, ultima ${fmtDT(r.updated_at)}` : ''}</span></span>
-   <span class="row" style="gap:6px">${r.kind === 'stergere' ? `<button class="btn sm" data-act="mr-approve" data-id="${r.id}" data-rm="1">Aprobă scoaterea</button>` : `<button class="btn sm" data-act="mr-approve" data-id="${r.id}" data-inv="1">Aprobă și trimite invitația</button><button class="btn ghost sm" data-act="mr-approve" data-id="${r.id}">Doar aprobă</button>`}<button class="btn quiet sm" data-act="mr-reject" data-id="${r.id}">Respinge</button></span></div>`).join('')}</div></div>` : '';
+   <span class="row" style="gap:6px">${r.kind === 'stergere' ? `<button class="btn sm" data-act="mr-approve" data-id="${r.id}" data-rm="1">Aprobă scoaterea</button>` : r.kind === 'schimbare' ? `<button class="btn sm" data-act="mr-approve" data-id="${r.id}" data-ch="1">Aprobă schimbarea</button>` : `<button class="btn sm" data-act="mr-approve" data-id="${r.id}" data-inv="1">Aprobă și trimite invitația</button><button class="btn ghost sm" data-act="mr-approve" data-id="${r.id}">Doar aprobă</button>`}<button class="btn quiet sm" data-act="mr-reject" data-id="${r.id}">Respinge</button></span></div>`).join('')}</div></div>` : '';
 async function unitsModal(id) {
   const p = (S.cache.people || []).find(x => x.id === id); if (!p) return;
   const ctx = await unitCtx(), cur = activeUnits(p), myAcc = ctx.acc.filter(a => a.person_id === id), yday = dateInput(new Date(Date.now() - 86400000));
@@ -1783,12 +1756,13 @@ async function pagesClick(a, b) {
     case 'mu-edit': muModal(null, pid); return true;
     case 'mu-cancel': if (!confirm('Anulezi cererea? Administrația nu o mai vede.')) return true; { const { error } = await sb.rpc('anuleaza_cerere', { p_id: pid }); if (error) toast(errMsg(error)); else { toast('Cererea a fost anulată.'); render(); } } return true;
     case 'mr-approve': { b.disabled = true; const { data: np, error } = await sb.rpc('aproba_cerere', { p_id: pid }); if (error) { b.disabled = false; toast(errMsg(error)); return true; }
-      S.cache.people = null; let msg = b.dataset.rm ? 'Scoatere aprobată. Persoana nu mai apare pe unitate.' : 'Cerere aprobată. Persoana apare acum la Utilizatori.';
+      S.cache.people = null; let msg = b.dataset.rm ? 'Scoatere aprobată. Persoana nu mai apare pe unitate.' : b.dataset.ch ? 'Rolul a fost schimbat.' : 'Cerere aprobată. Persoana apare acum la Utilizatori.';
       if (b.dataset.inv) { const { data: pp } = await sb.from('people').select('*').eq('id', np).maybeSingle(); if (pp && !pp.auth_user_id) { try { await invitePerson(pp); msg = 'Cerere aprobată și invitația a plecat la ' + pp.email + '.'; } catch (e) { msg = 'Cerere aprobată, dar invitația nu a plecat: ' + errMsg(e); } } else if (pp) msg = 'Cerere aprobată. Persoana avea deja cont, vede acum și unitățile noi.'; }
       toast(msg); render(); } return true;
     case 'mr-reject': { const note = prompt('Motivul respingerii (îl vede locatarul, opțional):', ''); if (note === null) return true; const { error } = await sb.rpc('respinge_cerere', { p_id: pid, p_note: note }); if (error) toast(errMsg(error)); else { toast('Cerere respinsă.'); render(); } } return true;
     case 'tk-forward': forwardModal(b.dataset.id); return true;
     case 'tk-unassign': { const { error } = await sb.rpc('retrage_tichet', { p_id: b.dataset.id, p_person: b.dataset.p }); if (error) toast(errMsg(error)); else { toast('Retras.'); render(); } } return true;
+    case 'rel-ask': { const to = b.dataset.r === 'chirias' ? 'membru_familie' : 'chirias'; if (!confirm(`${b.dataset.n} · ${b.dataset.u}\n${T(REL[b.dataset.r])} → ${T(REL[to])}\n\n${T('Trimiți cererea la administrație? Rolul se schimbă după aprobare.')}`)) return true; const { error } = await sb.rpc('cere_schimbare', { p_unit: b.dataset.u, p_person: pid, p_relation: to }); if (error) toast(errMsg(error)); else { toast('Cererea a fost trimisă la administrație.'); render(); } } return true;
     case 'mem-remove': if (!confirm('Trimiți administrației cererea de a scoate persoana de pe ' + b.dataset.u + '? Persoana rămâne până la aprobare.')) return true; { const { error } = await sb.rpc('cere_stergere', { p_unit: b.dataset.u, p_person: pid }); if (error) toast(errMsg(error)); else { toast('Cererea de scoatere a fost trimisă la administrație.'); render(); } } return true;
     case 'g-mark': guardModal(b.dataset.k, pid); return true;
     case 'g-fix': guardModal('fix', pid); return true;
@@ -1857,7 +1831,6 @@ function bind() {
   on('login-form', 'submit', onLoginSubmit);
   on('pw-form', 'submit', onSetPassword);
   on('ph-form', 'submit', onPhone);
-  on('viewas', 'change', e => viewAs(e.target.value));
   on('pub-form', 'submit', onPubSubmit);
   on('vl-unit', 'change', e => { S.cache.linkUnit = e.target.value; render(); });
   on('reply-form', 'submit', onReply);
@@ -1892,7 +1865,6 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const a = b.dataset.act;
   if (await pagesClick(a, b)) return;
-  if (a === 'viewas-back' || (a === 'logout' && inDemo())) { viewAs(''); return; }
   if (a === 'logout') { await sb.auth.signOut(); S.me = null; S.units = []; S.cache = {}; location.hash = ''; return; }
   if (a === 'setlang') { setLang(b.dataset.l); return; }
   if (a === 'login-code') { S.loginStep = 'email'; render(); }

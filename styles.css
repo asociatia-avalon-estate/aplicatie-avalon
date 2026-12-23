@@ -435,14 +435,6 @@ table.users .ucell{max-width:190px}
 .map .m-sign circle{fill:#fff;stroke:#d0021b;stroke-width:3.5}
 .map .m-sign text{fill:#111;font-family:var(--body);font-weight:700;font-size:12px}
 
-/* „Vezi ca…” – conturi demo */
-.viewas{display:inline-flex;align-items:center;gap:6px;margin-left:12px;color:var(--muted,#667)}
-.viewas svg{width:18px;height:18px;flex:none}
-.viewas select{font:inherit;font-size:14px;border:1px solid var(--line);border-radius:10px;padding:5px 8px;background:#fff;color:inherit;max-width:190px}
-.demobar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0;padding:10px max(24px,env(safe-area-inset-left,0px));background:var(--gold-soft);color:var(--gold);border-bottom:1px solid var(--line);font-size:15px}
-.demobar svg{width:18px;height:18px;flex:none}
-.demobar .btn{margin-left:auto}
-@media (max-width:860px){.viewas{margin-left:auto}.viewas select{max-width:150px}.top .langbtn{margin-left:8px}.demobar{padding-inline:16px}}
 
 /* hartă: locuri libere cu hașură, mașini doar contur (mai fin) */
 .map .m-hatch-l{stroke:var(--accent);stroke-width:1.4;opacity:.6}
@@ -714,9 +706,6 @@ p,.note span{text-wrap:pretty}
 @media (max-width:620px){.chip{font-size:14px}}
 /* mobil, admin: „Vezi ca…” pe rândul lui în antet (altfel antetul era mai lat decât ecranul) */
 @media (max-width:620px){
-  .top:has(.viewas){flex-wrap:wrap;row-gap:6px}
-  .top .viewas{order:3;flex:1 1 100%;margin-left:0;display:flex;align-items:center;gap:8px}
-  .top .viewas select{max-width:none;flex:1;min-width:0}
 }
 /* harta până la Bloc A1c: la deschidere se vede accesul + locurile (primele ~650 din 992 unități), restul se derulează la dreapta */
 .mapscroll > svg.map{width:min(152.6%,1240px);min-width:0;max-width:none;max-height:none;margin:0}
@@ -780,3 +769,7 @@ table.veh tr.v-row:focus-visible{outline:2px solid var(--accent);outline-offset:
 .vh-zone input{width:18px;height:18px;margin:0}
 .vh-zones .muted{margin:0}
 #veh-form{gap:14px}
+
+/* rolul unei persoane, apăsabil de proprietar */
+.linkbtn.rel{padding:0;font-size:inherit;align-self:auto}
+@media (max-width:860px){.top .langbtn{margin-left:8px}}
