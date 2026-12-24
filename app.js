@@ -2,7 +2,7 @@
 // Date și login: Supabase. Cheia de mai jos e cheia PUBLICĂ (sigură în browser);
 // accesul la date e controlat în baza de date prin Row Level Security.
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
-import { startI18n, setLang, isEN } from './i18n.js?v=26';
+import { startI18n, setLang, isEN } from './i18n.js?v=27';
 
 // buton RO / EN (limba se ține minte în browser)
 const langBtn = () => `<div class="langbtn" role="group" aria-label="Limba / Language" data-notr>${ic('globe')}<button type="button" data-act="setlang" data-l="ro" aria-pressed="${!isEN()}">RO</button><button type="button" data-act="setlang" data-l="en" aria-pressed="${isEN()}">EN</button></div>`;
@@ -814,12 +814,11 @@ function mdLite(t) {
   lines.forEach(l => { if (/^\s*[-•]\s+/.test(l)) { flush(); if (!inUl) { html += '<ul>'; inUl = true; } html += `<li>${inl(l.replace(/^\s*[-•]\s+/, ''))}</li>`; } else { if (inUl) { html += '</ul>'; inUl = false; } if (!l.trim()) flush(); else para.push(l); } });
   flush(); if (inUl) html += '</ul>'; return html;
 }
-function emailHTML(a) {
-  return `<div class="mail"><div class="mail-meta"><span><b>De la:</b> Asociația Avalon Estate &lt;aplicatie.avalonestate@gmail.com&gt;</span><span><b>Subiect:</b> ${esc(a.title_ro) || '<i>(fără subiect)</i>'}${a.title_en ? ` <span data-notr>/ ${esc(a.title_en)}</span>` : ''}</span></div>
-  <div class="mail-bg"><div class="mail-brand">${logo(34)}<span><span class="t1">ASOCIAȚIA DE PROPRIETARI</span><br><span class="t2">AVALON ESTATE</span></span></div>
-  <div class="mail-card"><h1>${esc(a.title_ro) || 'Titlul anunțului'}</h1><div class="mail-body">${mdLite(a.body_ro) || '<p class="ph">Textul anunțului apare aici pe măsură ce scrii.</p>'}</div>
-  ${a.title_en || a.body_en || a.trPending ? `<div class="mail-en" data-notr><div class="mail-en-l">English</div>${a.trPending && !a.title_en && !a.body_en ? '<p class="ph">Translating…</p>' : `<h2>${esc(a.title_en || '')}</h2><div class="mail-body">${mdLite(a.body_en || '')}</div>`}</div>` : ''}</div>
-  <div class="mail-foot">Asociația de Proprietari Avalon Estate · Ai primit acest email pentru că ai cont în aplicația asociației.</div></div></div>`;
+// anunțul așa cum îl văd locatarii în aplicație (în română, apoi în engleză)
+function annPreviewHTML(d) {
+  const en = d.titleEn || d.bodyEn, busy = !!S.cache.trBusy, chip = `<div class="row"><span class="chip ${ANN_CATS[d.kind] || 'line'}">${esc(d.kind)}</span></div>`;
+  return `<article class="card stack ann">${chip}<h3 data-notr>${esc(d.title) || '…'}</h3><div class="ann-body" data-notr>${mdLite(d.body)}</div>${d.title || d.body ? '' : '<p class="muted small">Textul anunțului apare aici pe măsură ce scrii.</p>'}</article>
+  ${en || busy ? `<article class="card stack ann" data-notr><span class="muted small">English</span>${en ? `<h3>${esc(d.titleEn)}</h3><div class="ann-body">${mdLite(d.bodyEn)}</div>` : '<p class="muted small">Translating…</p>'}</article>` : ''}`;
 }
 async function latestAnnHTML() {
   const [{ data: ann }, { data: reads }] = await Promise.all([sb.from('announcements').select('*').order('published_at', { ascending: false }).limit(20), sb.from('announcement_reads').select('announcement_id').eq('person_id', S.me.id)]);
@@ -927,17 +926,16 @@ async function pageAnn() {
   if (unread.length) setTimeout(() => sb.from('announcement_reads').upsert(unread.map(id => ({ announcement_id: id, person_id: S.me.id })), { onConflict: 'announcement_id,person_id', ignoreDuplicates: true }).then(() => {}), 0);
   const readCount = id => (reads || []).filter(r => r.announcement_id === id).length;
   const card = a => { const isNew = !mine.has(a.id); return `<article class="card stack ann ${isNew && !admin ? 'is-new' : ''}">
-    <div class="row between"><div class="row" style="gap:8px">${isNew && !admin ? '<span class="chip bad">nou</span>' : ''}<span class="chip ${ANN_CATS[a.kind] || 'line'}">${esc(a.kind)}</span><span class="muted small">${fmtDate(a.published_at)}, ora ${fmtTime(a.published_at)} · ${esc(audTxt(a))}</span>${admin ? `<span class="chip line">${a.in_app === false ? 'doar email' : a.by_email ? 'aplicație + email' : 'doar aplicație'}</span>` : ''}</div>
+    <div class="row between"><div class="row" style="gap:8px">${isNew && !admin ? '<span class="chip bad">nou</span>' : ''}<span class="chip ${ANN_CATS[a.kind] || 'line'}">${esc(a.kind)}</span><span class="muted small">${fmtDate(a.published_at)}, ora ${fmtTime(a.published_at)} · ${esc(audTxt(a))}</span></div>
     ${admin ? `<button class="btn quiet sm" data-act="ann-del" data-id="${a.id}" aria-label="Șterge anunțul">${ic('trash')}</button>` : ''}</div>
     <h3 data-notr>${esc(annT(a))}</h3><div class="ann-body">${mdLite(annB(a))}</div>
-    ${admin && a.by_email ? `<div class="row"><button class="btn quiet sm" data-act="ann-mail" data-id="${a.id}">${S.cache.annMail === a.id ? 'Ascunde emailul' : 'Vezi emailul'}</button></div>${S.cache.annMail === a.id ? `<div class="preview">${emailHTML(a)}</div>` : ''}` : ''}
     ${admin ? `<span class="muted small">Citit de ${readCount(a.id)} ${readCount(a.id) === 1 ? 'persoană' : 'persoane'}</span>` : ''}</article>`; };
   return `<div class="head"><div class="stack" style="gap:4px"><h1>Anunțuri</h1><p class="muted">${admin ? 'Trimite un mesaj tuturor locatarilor sau doar unui bloc. Îl văd în aplicație, la Anunțuri și pe pagina de start.' : 'Mesajele de la administrație și comitet: evenimente, lucrări, convocări.'}</p></div></div>
   ${admin ? await composerHTML() + '<h2>Trimise</h2>' : ''}
   <label class="gsearch" style="max-width:none" for="ann-q">${ic('search')}<input id="ann-q" type="search" value="${esc(S.cache.aq || '')}" placeholder="Caută în anunțuri, după titlu, text, tip sau bloc" autocomplete="off"></label>
   <div class="stack" style="gap:16px">${shown.map(card).join('') || (S.cache.aq ? `<p class="muted">Niciun anunț pentru „${esc(S.cache.aq)}”.</p>` : '<p class="muted">Niciun anunț încă.</p>')}</div>`;
 }
-const annDraft = () => S.cache.annDraft || (S.cache.annDraft = { title: '', body: '', kind: 'Informare', aud: '', app: true, email: false, titleEn: '', bodyEn: '', enManual: false, trFor: '' });
+const annDraft = () => S.cache.annDraft || (S.cache.annDraft = { title: '', body: '', kind: 'Informare', aud: '', titleEn: '', bodyEn: '', enManual: false, trFor: '' });
 async function composerHTML() {
   const d = annDraft(), blocks = [...new Set((await unitsList()).map(u => u.building).filter(Boolean))].sort();
   return `<div class="composer"><form class="card stack" id="an-form"><h3>Anunț nou</h3>
@@ -953,19 +951,16 @@ async function composerHTML() {
     <label class="f">Titlu în engleză<input id="an-title-en" class="an-f an-en-f" maxlength="160" value="${esc(d.titleEn)}" data-notr></label>
     <label class="f">Mesaj în engleză<textarea id="an-body-en" class="an-f an-en-f bigtext sm" data-notr>${esc(d.bodyEn)}</textarea></label>
     <p class="muted small" id="an-tr-st"></p></div>
-   <div class="stack" style="gap:2px"><span class="small muted">Unde trimiți anunțul</span>
-    <label class="sw" for="an-app"><span>Trimite în aplicație</span><input type="checkbox" id="an-app" class="an-f" ${d.app ? 'checked' : ''}></label>
-    <label class="sw" for="an-email"><span>Trimite și pe email, cu șablonul de alături</span><input type="checkbox" id="an-email" class="an-f" ${d.email ? 'checked' : ''}></label>
-    <p class="err" id="an-err"></p></div>
-   <div class="row"><button class="btn" type="submit">${ic('mega')} Trimite anunțul</button><span class="muted small">Trimiterea pe email se activează după ce conectăm adresa asociației la trimiterea în masă; până atunci anunțul apare în aplicație.</span></div></form>
-  <div class="preview"><div class="row between"><b class="small muted">PREVIZUALIZARE EMAIL</b><span class="chip line">se actualizează pe măsură ce scrii</span></div><div id="ann-preview">${emailHTML({ title_ro: d.title, body_ro: d.body, in_app: d.app })}</div></div></div>`;
+   <p class="err" id="an-err"></p>
+   <div class="row"><button class="btn" type="submit">${ic('mega')} Trimite anunțul</button><span class="muted small">Anunțul apare în aplicație, la Anunțuri.</span></div></form>
+  <div class="preview"><div class="row between"><b class="small muted">PREVIZUALIZARE</b><span class="chip line">se actualizează pe măsură ce scrii</span></div><div id="ann-preview">${annPreviewHTML(d)}</div></div></div>`;
 }
 function readAnnDraft() {
   const d = annDraft(), g = id => document.getElementById(id); if (!g('an-title')) return d;
-  Object.assign(d, { title: g('an-title').value, body: g('an-body').value, kind: g('an-kind').value, aud: g('an-aud').value, app: g('an-app').checked, email: g('an-email').checked, titleEn: g('an-title-en')?.value ?? d.titleEn, bodyEn: g('an-body-en')?.value ?? d.bodyEn });
+  Object.assign(d, { title: g('an-title').value, body: g('an-body').value, kind: g('an-kind').value, aud: g('an-aud').value, titleEn: g('an-title-en')?.value ?? d.titleEn, bodyEn: g('an-body-en')?.value ?? d.bodyEn });
   annPreview(); return d;
 }
-const annPreview = () => { const d = annDraft(), p = document.getElementById('ann-preview'); if (p) p.innerHTML = emailHTML({ title_ro: d.title, body_ro: d.body, in_app: d.app, title_en: d.titleEn, body_en: d.bodyEn, trPending: !!S.cache.trBusy }); };
+const annPreview = () => { const d = annDraft(), p = document.getElementById('ann-preview'); if (p) p.innerHTML = annPreviewHTML(d); };
 // traducerea automată în engleză (funcția „traduce” din Supabase), la 1,5 s după ce te oprești din scris
 let trTimer = null, trSeq = 0;
 function annTrSoon() { clearTimeout(trTimer); trTimer = setTimeout(() => annTranslate(false), 1500); }
@@ -988,9 +983,8 @@ function fillEn() { const d = annDraft(), t = document.getElementById('an-title-
 function insertAt(el, before, after = '', ph = '') { const a = el.selectionStart, b = el.selectionEnd, sel = el.value.slice(a, b) || ph; el.value = el.value.slice(0, a) + before + sel + after + el.value.slice(b); el.focus(); el.setSelectionRange(a + before.length, a + before.length + sel.length); readAnnDraft(); annTrSoon(); }
 async function onAnn(e) {
   e.preventDefault(); const d = readAnnDraft(), err = document.getElementById('an-err');
-  if (!d.app && !d.email) { err.textContent = 'Alege cel puțin un canal: aplicație sau email.'; return; }
   clearTimeout(trTimer); if (!d.enManual && d.trFor !== d.title + '\n\u0000' + d.body) await annTranslate(false);
-  const { error } = await sb.from('announcements').insert({ kind: d.kind, title_ro: d.title.trim(), body_ro: d.body.trim(), title_en: d.titleEn.trim() || null, body_en: d.bodyEn.trim() || null, target_blocks: d.aud ? [d.aud] : null, in_app: d.app, by_email: d.email, created_by: S.me.id });
+  const { error } = await sb.from('announcements').insert({ kind: d.kind, title_ro: d.title.trim(), body_ro: d.body.trim(), title_en: d.titleEn.trim() || null, body_en: d.bodyEn.trim() || null, target_blocks: d.aud ? [d.aud] : null, in_app: true, by_email: false, created_by: S.me.id });
   if (error) { err.textContent = errMsg(error); return; }
   S.cache.annDraft = null; toast('Anunț publicat.'); render();
 }
@@ -1272,8 +1266,8 @@ function pageInstall() {
   return S.session ? `<div class="head"><div class="stack" style="gap:4px"><h1>Instalează aplicația</h1></div></div>${body}` : body;
 }
 function pageProfile() {
-  const me = S.me, nt = me.notif || {}, ACC = { locatar: 'Locatar', admin: 'Admin', paza: 'Pază' };
-  return `<div class="head"><div class="stack" style="gap:4px"><h1>Contul meu</h1><p class="muted">Datele tale și notificările.</p></div></div>
+  const me = S.me, ACC = { locatar: 'Locatar', admin: 'Admin', paza: 'Pază' };
+  return `<div class="head"><div class="stack" style="gap:4px"><h1>Contul meu</h1><p class="muted">Datele tale și parola.</p></div></div>
   <div class="grid g2"><div class="stack" style="gap:16px">
    <form class="card stack" id="pf-form"><h2 class="ct">Date de contact</h2>
     <div class="form-grid"><label class="f">Prenume<input id="pf-fn" value="${esc(me.first_name)}" required autocomplete="given-name"></label><label class="f">Nume<input id="pf-ln" value="${esc(me.last_name)}" required autocomplete="family-name"></label>
@@ -1287,9 +1281,6 @@ function pageProfile() {
     <label class="f">Acces în aplicație<input value="${ACC[me.access] || me.access}" disabled></label>
     <p class="muted small">Le poate schimba doar administrația. Dacă ceva nu e corect, deschide un tichet.</p></div>`}
   </div><div class="stack" style="gap:16px">
-   ${isAdmin() ? '' : `<div class="card stack"><h2 class="ct">Notificări pe email</h2>
-    ${[['anunturi', 'Primesc anunțurile și pe email'], ['tichete', 'Răspunsuri la tichetele mele'], ['parcare', 'Confirmări de rezervare'], ['documente', 'Documente noi']].map(([k, l]) => `<label class="sw" for="nt-${k}"><span>${l}</span><input type="checkbox" id="nt-${k}" class="nt-sw" data-k="${k}" ${nt[k] ? 'checked' : ''}></label>`).join('')}
-    <p class="muted small">Preferința se salvează acum; emailurile automate pornesc odată cu trimiterea pe email din aplicație.</p></div>`}
    <div class="card stack"><h2 class="ct">Datele tale personale</h2><p class="muted small">Cum folosim datele tale: ${gdprLink()}</p></div>
    <div class="card stack"><h2 class="ct">Parolă</h2><p class="muted small">Îți alegi o parolă nouă aici, fără email.</p><div class="row"><button class="btn quiet" data-act="pw">Schimbă parola</button><button class="btn quiet" data-act="logout">${ic('out')} Deconectare</button></div></div>
   </div></div>`;
@@ -1725,7 +1716,7 @@ function bindPages() {
     const { error } = await sb.rpc('request_member', { p_unit: e.target.dataset.u, p_first: v('um-first'), p_last: v('um-last'), p_email: v('um-email'), p_relation: v('um-role') });
     if (error) { document.getElementById('um-err').textContent = errMsg(error); return; } toast('Cererea a fost trimisă administrației.'); render(); });
   document.querySelectorAll('.an-f').forEach(el => el.addEventListener('input', () => { readAnnDraft(); if (el.classList.contains('an-en-f')) annDraft().enManual = true; else if (el.id === 'an-title' || el.id === 'an-body') annTrSoon(); }));
-  document.querySelectorAll('.nt-sw').forEach(el => el.addEventListener('change', async () => { const notif = { ...(S.me.notif || {}), [el.dataset.k]: el.checked }; const { error } = await sb.from('people').update({ notif }).eq('id', S.me.id); if (error) return toast(errMsg(error)); S.me.notif = notif; toast('Salvat.'); }));
+
   [['u-block', 'ublock'], ['u-acc', 'uacc'], ['u-stat', 'ustat'], ['rz-src', 'rzSrc'], ['rz-st', 'rzSt'], ['rz-month', 'rzMonth'], ['rep-month', 'repMonth']].forEach(([id, k]) => on(id, 'change', e => { S.cache[k] = e.target.value; render(); }));
   document.querySelectorAll('.accsel[data-pid]').forEach(el => el.addEventListener('change', async e => {
     const p = S.cache.people.find(x => x.id === el.dataset.pid), v = e.target.value;
@@ -1759,7 +1750,6 @@ async function pagesClick(a, b) {
     case 'c-edit': contactModal(pid); return true;
     case 'ann-del': if (!confirm('Ștergi anunțul? Dispare pentru toți locatarii.')) return true; { const { error } = await sb.from('announcements').delete().eq('id', pid); if (error) toast(errMsg(error)); else render(); } return true;
     case 'ann-tr': readAnnDraft(); annTranslate(true); return true;
-    case 'ann-mail': S.cache.annMail = S.cache.annMail === pid ? null : pid; render(); return true;
     case 'emoji-toggle': S.cache.emojiOpen = !S.cache.emojiOpen; document.getElementById('emojis')?.toggleAttribute('hidden', !S.cache.emojiOpen); b.setAttribute('aria-expanded', !!S.cache.emojiOpen); return true;
     case 'emoji': { const t = document.getElementById('an-body'); if (t) insertAt(t, b.dataset.e); } return true;
     case 'fmt': { const t = document.getElementById('an-body'); if (!t) return true; const f = b.dataset.f; if (f === 'b') insertAt(t, '**', '**', 'text'); else if (f === 'i') insertAt(t, '*', '*', 'text'); else insertAt(t, '\n- ', '', 'element'); } return true;

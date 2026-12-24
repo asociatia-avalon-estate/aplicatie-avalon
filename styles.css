@@ -195,18 +195,6 @@ table.veh{min-width:720px}
 .emojis::-webkit-scrollbar{width:10px}.emojis::-webkit-scrollbar-track{background:var(--line);border-radius:10px}.emojis::-webkit-scrollbar-thumb{background:var(--muted);border-radius:10px}.emojis button{border:0;background:transparent;font-size:22px;cursor:pointer;border-radius:8px;padding:3px}.emojis button:hover{background:var(--paper)}
 .ann-body p{margin:0 0 8px}.ann-body ul{margin:0 0 8px;padding-left:22px}
 .preview{display:flex;flex-direction:column;gap:8px}
-.mail{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;color:#1a1a1a;font-family:"Helvetica Neue",Helvetica,Arial,sans-serif}
-.mail-meta{display:flex;flex-direction:column;gap:2px;padding:10px 14px;border-bottom:1px solid #e5e5e5;font-size:13px;color:#444;background:#fafafa}
-.mail-bg{background:#f4f4f4;padding:18px 14px}
-.mail-brand{display:flex;align-items:center;gap:8px;margin:0 auto 12px;max-width:520px;color:#1f6b52}.mail-brand .t1{font-size:13px;letter-spacing:.12em}.mail-brand .t2{font-size:11px;letter-spacing:.08em;color:#56685f}
-.mail-card{background:#fff;max-width:520px;margin:0 auto;padding:26px 26px 22px;border-radius:4px}
-.mail-card h1{font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;font-weight:800;font-size:26px;line-height:1.2;margin:0 0 16px;color:#111;letter-spacing:0}.mail-card h1 .sep{color:#b9821c}
-.mail-card h2{font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;font-weight:700;font-size:19px;margin:0 0 10px;color:#111;letter-spacing:0}
-.mail-body{font-size:15px;line-height:1.6;color:#222}.mail-body p{margin:0 0 12px}.mail-body ul{margin:0 0 12px;padding-left:20px}.mail-body a{color:#1f6b52}.mail-body .ph{color:#999}
-.mail-ev{background:#f6ecd6;border-radius:6px;padding:10px 12px;font-size:14px;margin:4px 0 14px;color:#3a2f17}
-.mail-btns{margin:6px 0 4px}.mail-btn{display:inline-block;background:#1f6b52;color:#fff;border-radius:6px;padding:10px 18px;font-size:14px;font-weight:700}
-.mail-en{border-top:2px solid #f0f0f0;margin-top:18px;padding-top:16px}.mail-lang{font-size:11px;letter-spacing:.14em;color:#999;margin-bottom:8px}
-.mail-foot{max-width:520px;margin:12px auto 0;font-size:11px;color:#888;text-align:center;line-height:1.5}
 .modal-bg{position:fixed;inset:0;background:rgba(10,25,20,.45);z-index:50}
 .modal{position:fixed;z-index:51;left:50%;top:50%;transform:translate(-50%,-50%);width:min(460px,calc(100vw - 32px));background:var(--paper);border-radius:16px;padding:20px;box-shadow:0 20px 60px rgba(0,0,0,.3);display:flex;flex-direction:column;gap:14px}
 .modal h2{font-size:24px}
@@ -503,7 +491,6 @@ body{margin:0}
 .tel{user-select:all;white-space:nowrap}
 .pk-note{margin:0;color:#d9730d;font-weight:700;font-size:15px;line-height:1.35}
 
-.mail-en{margin-top:18px;padding-top:14px;border-top:1px dashed #d8d8d8}.mail-en-l{font:700 11px/1 "Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#b9821c;margin-bottom:8px}.mail-en h2{font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;font-weight:800;font-size:20px;line-height:1.2;margin:0 0 10px;color:#111}.mail-en .ph{color:#999;font-size:14px}
 .bigtext.sm{min-height:110px}.an-en{padding-top:4px;border-top:1px dashed var(--line,#ddd)}
 /* hartă: traseul vizitatorului de la barieră până la locuri */
 .map .m-route{fill:none;stroke:#2f6fd6;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
