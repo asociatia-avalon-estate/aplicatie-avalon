@@ -695,6 +695,11 @@ async function pageVehicles() {
 `;
 }
 // fereastra „Adaugă o mașină” / „Mută mașina”: pe fiecare zonă, o bifă și locul de parcare din zona respectivă
+// același loc, trecut în două conturi din barieră, apare o singură dată: locul de acum al mașinii, altfel cel mai liber
+const uniqSpots = (list, here) => list.filter((o, i) => {
+  const same = list.filter(x => x.spot === o.spot);
+  return o === (same.find(here) || same.reduce((a, b) => (b.n < a.n ? b : a)));
+});
 async function vehModal(id) {
   const v = id ? (S.vehList || []).find(x => x.id === id) : null;
   if (id && !v) return;
@@ -709,7 +714,7 @@ async function vehModal(id) {
   const zoneRow = z => {
     const sel = cur.find(c => c.location === z), here = o => !!sel && sel.id === o.id && sel.label === o.spot;
     // cu mașina în complex se poate schimba doar locul din același cont (bariera nu e atinsă)
-    const ps = optsFor(z).filter(o => !v?.inside || (sel && o.id === sel.id));
+    const ps = uniqSpots(optsFor(z).filter(o => !v?.inside || (sel && o.id === sel.id)), here);
     if (!ps.length) return '';
     const on = one || v?.inside || (v ? !!sel : true);
     const pick = ps.find(here) || ps.find(o => o.n < o.max) || ps[0], val = o => esc(o.id + '|' + o.spot);
