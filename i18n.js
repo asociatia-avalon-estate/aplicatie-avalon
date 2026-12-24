@@ -157,6 +157,8 @@ const EN = {
 "Avalon-Exterior: # vizitatori / fără cont": "Avalon-Exterior: # visitors / no account",
 "Azi": "Today",
 "Ieri": "Yesterday",
+"Mașina e trecută de două ori pe același cont. Șterge întâi una dintre ele, apoi o poți muta.": "This car is registered twice on the same account. Delete one of them first, then you can move it.",
+"Loc de parcare trecut pe": "Parking space registered to",
 "Vrei să primești notificări din aplicație?": "Do you want app notifications?",
 "Le poți opri oricând din Contul meu.": "You can turn them off any time in My account.",
 "Da, activează": "Yes, turn on",
@@ -612,7 +614,7 @@ const EN = {
 "Pe ce loc de parcare": "Which parking space",
 "Locurile mele": "My spaces",
 "Zonă": "Zone",
-"Mașinile tale care intră la barieră, pe locurile tale de parcare. Cu „Modifică” muți o mașină pe altă zonă sau alt loc.": "Your cars that the barrier lets in, on your own parking spots. Use “Edit” to move a car to another zone or spot.",
+"Mașinile care intră la barieră pe locurile tale de parcare. Proprietarii și membrii de familie din apartament văd și modifică aceeași listă.": "Cars that the barrier lets in on your parking spots. Owners and family members of the home see and edit the same list.",
 "Mută mașina": "Move the car",
 "Vizitatorul poate parca pe orice loc liber marcat cu verde pe hartă. Locurile nu sunt dedicate. Locul marcat cu roșu e doar pentru curier sau taxi.": "Your visitor can park in any free space marked in green on the map. Spaces are not assigned. The spot marked in red is only for couriers or taxis.",
 "Loc rezervat pentru curier sau taxi": "Spot reserved for couriers or taxis",
@@ -891,6 +893,7 @@ const LUNI = ['ianuarie', 'februarie', 'martie', 'aprilie', 'mai', 'iunie', 'iul
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const mon = m => { const i = LUNI.indexOf(String(m).toLowerCase()); return i < 0 ? m : MONTHS[i]; };
 const RULES = [
+  [/^Mașina e deja trecută pe (.+), pe același cont\. O găsești în „Parcarea mea”\.$/, 'This car is already registered to $1, on the same account. You can find it in “My parking”.'],
   [/^Nu am putut urca fișierele: (.+)$/, 'The files could not be uploaded: $1'],
   [/^Tichetul a fost trimis, dar fișierele nu: (.+)$/, 'The ticket was sent, but the files were not: $1'],
   [/^Fișierul (.+) are peste (\d+) MB\.$/, 'The file $1 is larger than $2 MB.'],

@@ -2,7 +2,7 @@
 // Date și login: Supabase. Cheia de mai jos e cheia PUBLICĂ (sigură în browser);
 // accesul la date e controlat în baza de date prin Row Level Security.
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
-import { startI18n, setLang, isEN } from './i18n.js?v=29';
+import { startI18n, setLang, isEN } from './i18n.js?v=30';
 
 // buton RO / EN (limba se ține minte în browser)
 const langBtn = () => `<div class="langbtn" role="group" aria-label="Limba / Language" data-notr>${ic('globe')}<button type="button" data-act="setlang" data-l="ro" aria-pressed="${!isEN()}">RO</button><button type="button" data-act="setlang" data-l="en" aria-pressed="${isEN()}">EN</button></div>`;
@@ -656,26 +656,40 @@ const ZONE_L = { 'Avalon-Exterior': 'Exterior', 'Avalon-Interior': 'Interior –
 const ZONE_ORD = Object.keys(ZONE_L);
 const zoneSort = zs => [...(zs || [])].sort((a, b) => ZONE_ORD.indexOf(a) - ZONE_ORD.indexOf(b));
 const zoneTxt = zs => zoneSort(zs).map(z => ZONE_L[z] || z).join(', ');
+// aceeași mașină, trecută pe zone diferite (de ex. exterior la unul, subteran la celălalt), apare o singură dată, cu toate locurile ei
+const ST_ORD = ['bad', 'warn', 'line', 'ok'];
+function vehMerge(list) {
+  const out = [];
+  for (const v of list) {
+    const zs = v.places.map(p => p.location), g = out.find(x => plateNorm(x.plate) === plateNorm(v.plate) && !x.places.some(p => zs.includes(p.location)));
+    if (g) { g.recs.push(v); g.places = [...g.places, ...v.places]; g.inside = g.inside || v.inside; g.fam = g.fam || v.fam; }
+    else out.push({ id: v.id, plate: v.plate, inside: v.inside, fam: v.fam, places: v.places, recs: [v] });
+  }
+  return out.sort((a, b) => a.plate.localeCompare(b.plate));
+}
+const vehBtns = v => `<td class="v-del"><button class="btn quiet sm" data-act="veh-edit" data-id="${v.id}" aria-label="Modifică ${esc(v.plate)}">Modifică</button>${v.inside ? '<span class="small muted">nu se poate șterge cât e în complex</span>' : `<button class="btn quiet sm" data-act="veh-del" data-id="${v.id}" data-p="${esc(v.plate)}" aria-label="Șterge ${esc(v.plate)}">${ic('x')}</button>`}</td>`;
 async function pageVehicles() {
   const unit = S.units[0]?.code;
-  const [{ data: veh, error }, { data: pk }, { data: vp }] = await Promise.all([
+  const [{ data: veh, error }, { data: pk }, { data: vp }, { data: fam }] = await Promise.all([
     sb.from('vehicles').select('*, parking_accounts(metrici_name, spaces, location)').eq('person_id', S.me.id).order('plate'),
     unit ? sb.rpc('my_unit_parking', { p_unit: unit }) : Promise.resolve({ data: null }),
-    sb.rpc('my_vehicle_places')
+    sb.rpc('my_vehicle_places'), sb.rpc('parcarea_familiei')
   ]);
   if (error) throw error;
-  S.vehList = veh || []; S.vehPlaces = vp || {};
-  const spaces = pk?.spaces || 0, inside = pk?.inside ?? (veh || []).filter(v => v.inside).length, accounts = spaces ? [1] : [];
+  // o singură listă: mașinile mele și ale celorlalți proprietari / membri de familie de pe același apartament
+  S.vehList = vehMerge([...(veh || []).map(v => ({ ...v, places: vp?.[v.id] || [] })), ...(fam?.masini || []).map(v => ({ ...v, fam: true }))]);
+  S.vehPlaces = Object.fromEntries(S.vehList.map(v => [v.id, v.places]));
+  const spaces = pk?.spaces || 0, inside = pk?.inside ?? S.vehList.filter(v => v.inside).length, accounts = spaces ? [1] : [];
   const MS = { de_adaugat: ['Se trimite la barieră…', 'line'], activ: ['Are acces', 'ok'], in_cont: ['Are acces', 'ok'], suspendat: ['Oprit temporar: locurile sunt ocupate', 'warn'], fara_parcare: ['Fără loc de parcare', 'line'], eroare: ['Nu a ajuns la barieră, reîncercăm', 'bad'] };
   const st = v => !v.active ? ['Inactiv', 'line'] : v.expires_at && new Date(v.expires_at) < new Date() ? ['Expirat', 'bad'] : v.source === 'app' ? (MS[v.metrici_state] || MS.de_adaugat) : ['Are acces', 'ok'];
-  const rows = (veh || []).map(v => {
-    const s = st(v), pl = (S.vehPlaces[v.id] || []).slice().sort((a, b) => ZONE_ORD.indexOf(a.location) - ZONE_ORD.indexOf(b.location));
+  const rows = S.vehList.map(v => {
+    const s = v.recs.map(st).sort((a, b) => ST_ORD.indexOf(a[1]) - ST_ORD.indexOf(b[1]))[0], pl = (S.vehPlaces[v.id] || []).slice().sort((a, b) => ZONE_ORD.indexOf(a.location) - ZONE_ORD.indexOf(b.location));
     const z = zoneTxt([...new Set(pl.map(p => p.location))]);
     return `<tr class="v-row" data-act="veh-edit" data-id="${v.id}" tabindex="0" title="Mută mașina pe altă zonă sau alt loc"><td class="v-pl">${plateHTML(v.plate)}</td><td class="v-acc small">${pl.length ? pl.map(p => `<span data-notr>${esc(p.label)}</span>`).join('<br>') : '<span class="muted">—</span>'}</td><td class="v-zone small">${z ? `<span class="m-only muted">Zona: </span>${esc(z)}` : '<span class="muted">—</span>'}</td>
     <td class="v-st"><span class="chip ${s[1]}">${s[0]}</span></td>
     <td class="${v.inside ? 'v-in' : 'v-out'}">${v.inside ? '<span class="chip ok"><span class="dot"></span><span class="d-only">Da</span><span class="m-only">În complex</span></span>' : '<span class="muted"><span class="d-only">Nu</span><span class="m-only">Nu e în complex</span></span>'}</td>
-    <td class="v-del"><button class="btn quiet sm" data-act="veh-edit" data-id="${v.id}" aria-label="Modifică ${esc(v.plate)}">Modifică</button>${v.inside ? '<span class="small muted">nu se poate șterge cât e în complex</span>' : `<button class="btn quiet sm" data-act="veh-del" data-id="${v.id}" data-p="${esc(v.plate)}" aria-label="Șterge ${esc(v.plate)}">${ic('x')}</button>`}</td></tr>`; }).join('');
-  return `<div class="head"><div class="stack" style="gap:4px"><h1>Parcarea mea</h1><p class="muted">Mașinile tale care intră la barieră, pe locurile tale de parcare. Cu „Modifică” muți o mașină pe altă zonă sau alt loc.</p></div><button class="btn" data-act="veh-new">${ic('plus')} Adaugă o mașină</button></div>
+    ${vehBtns(v)}</tr>`; }).join('');
+  return `<div class="head"><div class="stack" style="gap:4px"><h1>Parcarea mea</h1><p class="muted">Mașinile care intră la barieră pe locurile tale de parcare. Proprietarii și membrii de familie din apartament văd și modifică aceeași listă.</p></div><button class="btn" data-act="veh-new">${ic('plus')} Adaugă o mașină</button></div>
   ${accounts.length ? `<div class="note" style="background:var(--accent-soft)">${ic('parking')}<span><b style="color:var(--accent)">${inside} din ${spaces} ${spaces === 1 ? 'loc ocupat' : 'locuri ocupate'}.</b> Pot sta în complex în același timp maximum ${spaces} ${spaces === 1 ? 'mașină' : 'mașini'}; poți avea mai multe înregistrate. Când toate locurile sunt ocupate, celelalte mașini adăugate din aplicație sunt oprite temporar la barieră și pornesc singure când iese o mașină. „În complex” se actualizează automat de la barieră.</span></div>` : '<div class="note"><span>Unitatea ta nu are încă un loc de parcare în evidență. Dacă ai loc de parcare, scrie administrației la <a href="mailto:administrator@asociatieavalon.ro" data-notr><b>administrator@asociatieavalon.ro</b></a>.</span></div>'}
   <div class="card tablewrap"><table class="rep veh"><thead><tr><th>Număr</th><th>Loc de parcare</th><th>Zonă</th><th>Acces la barieră</th><th>În complex</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="6" class="muted">Nicio mașină înregistrată.</td></tr>'}</tbody></table></div>
 `;
@@ -684,8 +698,10 @@ async function pageVehicles() {
 async function vehModal(id) {
   const v = id ? (S.vehList || []).find(x => x.id === id) : null;
   if (id && !v) return;
-  const { data: places, error } = await sb.rpc('my_parking_places');
+  const got = v && (v.fam || v.recs.length > 1) ? await Promise.all(v.recs.map(r => sb.rpc('locuri_masina', { p_id: r.id }))) : [await sb.rpc('my_parking_places')];
+  const error = got.find(x => x.error)?.error;
   if (error) return toast(errMsg(error));
+  const places = [...new Map(got.flatMap(x => x.data || []).map(p => [p.id, p])).values()];
   const cur = v ? (S.vehPlaces?.[v.id] || []) : [];
   const zones = zoneSort([...new Set((places || []).map(p => p.location))]);
   const one = zones.length === 1;
@@ -720,7 +736,8 @@ async function onVehSave(e, v) {
   const acc = val.map(x => x.slice(0, x.indexOf('|'))), spots = val.map(x => x.slice(x.indexOf('|') + 1));
   if (rows.length && !acc.length) { err.textContent = 'Alege cel puțin o zonă.'; return; }
   let res;
-  if (v) res = await sb.rpc('muta_masina', { p_id: v.id, p_accounts: acc, p_spots: spots });
+  if (v?.recs.length > 1) res = await sb.rpc('salveaza_masina', { p_ids: v.recs.map(r => r.id), p_accounts: acc, p_spots: spots });
+  else if (v) res = await sb.rpc('muta_masina', { p_id: v.id, p_accounts: acc, p_spots: spots });
   else {
     const plate = plateNorm(document.getElementById('vh-plate').value);
     if (plate.length < 4) { err.textContent = 'Numărul pare incomplet.'; return; }
@@ -1515,9 +1532,10 @@ async function pageMyUnits() {
   const head = `<div class="head"><div class="stack" style="gap:4px"><h1>Unitățile mele</h1><p class="muted">${[...S.units, ...(S.anexe || [])].some(u => u.relation !== 'chirias') ? 'Apartamentul, locurile de parcare și boxele tale. Poți adăuga un chiriaș sau un membru de familie și poți scoate pe oricine, inclusiv un coproprietar: cererea ajunge la administrație, iar până la aprobare o poți modifica sau anula. Rolul cuiva pe apartament sau casă îl schimbi cu „Modifică”.' : 'Unitățile în care stai cu chirie, adăugate de proprietar.'}</p></div></div>`;
   if (!mine.length) return head + `<div class="card"><p class="muted">Nu ai nicio unitate legată. Dacă e o greșeală, scrie-ne dintr-un tichet.</p></div>`;
   const codes = mine.map(u => u.code);
-  const [{ data: mem, error }, { data: req, error: e2 }] = await Promise.all([
+  const [{ data: mem, error }, { data: req, error: e2 }, { data: fam }] = await Promise.all([
     sb.from('unit_members').select('id, unit_code, relation, until, person_id, people(id, first_name, last_name, email, status)').in('unit_code', codes),
-    sb.from('member_requests').select('*').eq('requested_by', S.me.id).order('updated_at', { ascending: false }).limit(50)]);
+    sb.from('member_requests').select('*').eq('requested_by', S.me.id).order('updated_at', { ascending: false }).limit(50),
+    sb.rpc('parcarea_familiei')]);
   if (error) throw error; if (e2) throw e2;
   S.cache.myReq = req || [];
   const today = dayStart(new Date());
@@ -1535,9 +1553,10 @@ async function pageMyUnits() {
       ${rq.map(r => `<div class="item" style="background:var(--warn-soft, #fff6e0)">${ic('user')}<span class="grow stack" style="gap:2px"><span><b>${esc(r.first_name + ' ' + r.last_name)}</b> <span class="chip warn">În așteptare</span></span><span class="muted small">${esc(REL[r.relation] || '')} · ${esc(r.email)}${(r.units || []).length > 1 ? ' · și pe ' + esc(r.units.filter(c => c !== u.code).join(', ')) : ''}${r.edits ? ' · modificată ' + fmtDT(r.updated_at) : ' · trimisă ' + fmtDT(r.created_at)}</span></span>
        <button class="btn quiet sm" data-act="mu-edit" data-id="${r.id}">Modifică</button><button class="btn quiet sm" data-act="mu-cancel" data-id="${r.id}">Anulează</button></div>`).join('')}
       ${!ppl.length && !rq.length ? '<p class="muted small">Nicio persoană.</p>' : ''}</div></div>`; };
-  const grp = (t, list) => list.length ? `<h2 class="ct" style="margin:18px 0 6px">${t}</h2><div class="stack">${list.map(card).join('')}</div>` : '';
+  const grp = (t, list, extra = '') => list.length || extra ? `<h2 class="ct" style="margin:18px 0 6px">${t}</h2><div class="stack">${list.map(card).join('')}${extra}</div>` : '';
+  const famSpots = (fam?.locuri || []).map(l => `<div class="card stack" style="gap:2px"><b data-notr style="font-size:18px">${esc(l.code)}</b><span class="muted small"><span>Loc de parcare trecut pe</span> <span data-notr>${esc(l.owner)}</span></span></div>`).join('');
   return head + `${recent.length ? `<div class="card stack" style="gap:6px"><b>Răspunsuri recente de la administrație</b>${recent.map(r => `<div class="row" style="gap:8px;flex-wrap:wrap"><span class="chip ${REQST[r.status][1]}">${REQST[r.status][0]}</span><span>${r.kind === 'stergere' ? 'Scoatere: ' : r.kind === 'schimbare' ? 'Schimbare de rol: ' : ''}${esc(r.first_name + ' ' + r.last_name)} · ${esc(relTxt(r.relation))} · ${esc((r.units || []).join(', '))}</span>${r.admin_note ? `<span class="muted small">„${esc(r.admin_note)}”</span>` : ''}${r.status === 'aprobat' ? `<span class="muted small">${r.kind === 'stergere' ? 'Persoana a fost scoasă de pe unitate.' : r.kind === 'schimbare' ? 'Rolul a fost schimbat.' : 'Primește invitația pe email.'}</span>` : ''}</div>`).join('')}</div>` : ''}
-   ${grp('Apartament / casă', S.units)}${grp('Locuri de parcare', (S.anexe || []).filter(u => u.kind === 'parcare'))}${grp('Boxe', (S.anexe || []).filter(u => u.kind !== 'parcare'))}`;
+   ${grp('Apartament / casă', S.units)}${grp('Locuri de parcare', (S.anexe || []).filter(u => u.kind === 'parcare'), famSpots)}${grp('Boxe', (S.anexe || []).filter(u => u.kind !== 'parcare'))}`;
 }
 function muModal(unit, rid) {
   const r = rid ? (S.cache.myReq || []).find(x => x.id === rid) : null; if (rid && !r) return;
@@ -2005,7 +2024,8 @@ document.addEventListener('click', async e => {
   if (a === 'pk-next') { readPk(); const { s: s0, e: e0 } = pkRange(), dur = e0 - s0, ns = new Date(b.dataset.k), ne = new Date(ns.getTime() + dur); S.pk.date = dateInput(ns); S.pk.from = hhmm(ns); S.pk.endDate = dateInput(ne); S.pk.to = hhmm(ne); if (S.pk.endDate !== S.pk.date && dur >= 86400000) S.pk.mode = 'zile'; showPk(); return; }
   if (a === 'veh-del') {
     if (!await askConfirm({ title: 'Ștergi mașina?', html: `<div>${plateHTML(b.dataset.p || '')}</div><p>Numărul se scoate și din barieră, deci mașina nu va mai putea intra în complex. O poți adăuga din nou oricând.</p>`, ok: 'Șterge mașina', danger: true })) return;
-    const { error } = await sb.from('vehicles').delete().eq('id', b.dataset.id);
+    const dv = (S.vehList || []).find(x => x.id === b.dataset.id);
+    const { error } = dv && (dv.fam || dv.recs.length > 1) ? await sb.rpc('sterge_masini', { p_ids: dv.recs.map(r => r.id) }) : await sb.from('vehicles').delete().eq('id', b.dataset.id);
     if (error) return toast(errMsg(error));
     S.cache.myPlates = null; toast('Mașina a fost ștearsă.'); render(); return;
   }
