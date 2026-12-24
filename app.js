@@ -2,7 +2,7 @@
 // Date și login: Supabase. Cheia de mai jos e cheia PUBLICĂ (sigură în browser);
 // accesul la date e controlat în baza de date prin Row Level Security.
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
-import { startI18n, setLang, isEN } from './i18n.js?v=28';
+import { startI18n, setLang, isEN } from './i18n.js?v=29';
 
 // buton RO / EN (limba se ține minte în browser)
 const langBtn = () => `<div class="langbtn" role="group" aria-label="Limba / Language" data-notr>${ic('globe')}<button type="button" data-act="setlang" data-l="ro" aria-pressed="${!isEN()}">RO</button><button type="button" data-act="setlang" data-l="en" aria-pressed="${isEN()}">EN</button></div>`;
@@ -1288,7 +1288,7 @@ async function pushAsk() {
     if (!S.cache.push?.permis || !S.cache.push.cheie) return;
     await new Promise(r => setTimeout(r, 1200)); // întâi se vede pagina
     if (!S.me || document.getElementById('m-wrap') || document.getElementById('pk-wrap') || document.getElementById('gdpr')) return;
-    openModal(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="pa-h"><h2 id="pa-h">Vrei să primești notificări?</h2>
+    openModal(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="pa-h"><h2 id="pa-h">Vrei să primești notificări din aplicație?</h2>
      <p class="muted">${pushWhat()}</p><p class="muted small">Le poți opri oricând din Contul meu.</p>
      <div class="row" style="justify-content:flex-end"><button type="button" class="btn ghost" data-act="m-close">Nu acum</button><button type="button" class="btn" data-act="push-on">${ic('bell')} Da, activează</button></div></div>`);
     localStorage.setItem(K, '1');
@@ -1325,7 +1325,7 @@ async function pushCard() {
     : Notification.permission === 'denied' ? '<p class="muted small">Notificările sunt blocate pe acest aparat. Le poți permite din setările telefonului sau ale browserului, la Notificări, apoi revino aici.</p>'
     : sub ? `<p class="small"><span class="chip ok">Pornite pe acest aparat</span></p><div class="row"><button class="btn quiet" data-act="push-test">Trimite o probă</button><button class="btn quiet" data-act="push-off">Oprește</button></div>`
     : `<div class="row"><button class="btn" data-act="push-on">${ic('bell')} Activează notificările</button></div>`;
-  el.innerHTML = `<h2 class="ct">Notificări pe telefon</h2><p class="muted small">${pushWhat()}</p>${body}`;
+  el.innerHTML = `<h2 class="ct">Notificări din aplicație</h2><p class="muted small">${pushWhat()}</p>${body}`;
 }
 function pageProfile() {
   const me = S.me, ACC = { locatar: 'Locatar', admin: 'Admin', paza: 'Pază' };
