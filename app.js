@@ -2,7 +2,7 @@
 // Date și login: Supabase. Cheia de mai jos e cheia PUBLICĂ (sigură în browser);
 // accesul la date e controlat în baza de date prin Row Level Security.
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
-import { startI18n, setLang, isEN } from './i18n.js?v=27';
+import { startI18n, setLang, isEN } from './i18n.js?v=28';
 
 // buton RO / EN (limba se ține minte în browser)
 const langBtn = () => `<div class="langbtn" role="group" aria-label="Limba / Language" data-notr>${ic('globe')}<button type="button" data-act="setlang" data-l="ro" aria-pressed="${!isEN()}">RO</button><button type="button" data-act="setlang" data-l="en" aria-pressed="${isEN()}">EN</button></div>`;
@@ -70,6 +70,7 @@ function errMsg(e) {
 }
 
 const ICON = {
+  bell: 'M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21h4',
   clip: 'M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l7.9-7.9',
   globe: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20',
   home: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z',
@@ -1265,6 +1266,67 @@ function pageInstall() {
   </div>`}`;
   return S.session ? `<div class="head"><div class="stack" style="gap:4px"><h1>Instalează aplicația</h1></div></div>${body}` : body;
 }
+/* ---------- notificări pe telefon (Web Push, gratuite) ----------
+   Trimite funcția Edge „push” (migrația 55). Cât e în probă, cardul apare doar conturilor din settings.push.permise. */
+const pushOk = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const pushSub = async () => pushOk() && Notification.permission === 'granted' ? (await (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription()) || null : null;
+async function pushSave(sub) {
+  const j = sub.toJSON(), aparat = isIOS() ? 'iPhone / iPad' : /android/i.test(navigator.userAgent) ? 'Android' : 'Calculator';
+  const { error } = await sb.rpc('push_activeaza', { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_lang: isEN() ? 'en' : 'ro', p_aparat: aparat });
+  if (error) throw error;
+}
+// întrebarea de la prima intrare, o singură dată pe fiecare telefon; fereastra telefonului apare abia după „Da” (așa cere iPhone-ul).
+// Pe iPhone apare la prima deschidere de pe ecranul principal, pentru că în Safari notificările nu merg.
+let pushAsking = false;
+async function pushAsk() {
+  const K = 'avalon-push-intrebat';
+  if (pushAsking || !pushOk() || Notification.permission !== 'default' || !(isIOS() ? isStandalone() : /android/i.test(navigator.userAgent))) return;
+  try { if (localStorage.getItem(K)) return; } catch { return; }
+  pushAsking = true;
+  try {
+    if (!S.cache.push) S.cache.push = (await sb.rpc('push_stare')).data;
+    if (!S.cache.push?.permis || !S.cache.push.cheie) return;
+    await new Promise(r => setTimeout(r, 1200)); // întâi se vede pagina
+    if (!S.me || document.getElementById('m-wrap') || document.getElementById('pk-wrap') || document.getElementById('gdpr')) return;
+    openModal(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="pa-h"><h2 id="pa-h">Vrei să primești notificări?</h2>
+     <p class="muted">${pushWhat()}</p><p class="muted small">Le poți opri oricând din Contul meu.</p>
+     <div class="row" style="justify-content:flex-end"><button type="button" class="btn ghost" data-act="m-close">Nu acum</button><button type="button" class="btn" data-act="push-on">${ic('bell')} Da, activează</button></div></div>`);
+    localStorage.setItem(K, '1');
+  } finally { pushAsking = false; }
+}
+async function pushOn(btn) {
+  btn.disabled = true;
+  try {
+    // cererea de permisiune trebuie să pornească direct din apăsare (altfel iPhone-ul o refuză)
+    if (await Notification.requestPermission() !== 'granted') return pushCard();
+    const reg = await navigator.serviceWorker.ready, key = S.cache.push?.cheie;
+    if (!key) throw new Error('Notificările nu sunt gata încă. Încearcă mai târziu.');
+    (await reg.pushManager.getSubscription())?.unsubscribe();
+    await pushSave(await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key }));
+    await sb.rpc('push_proba'); toast('Notificările sunt pornite.');
+  } catch (e) { toast(errMsg(e)); }
+  finally { if (document.querySelector('#m-wrap #pa-h')) closeModal(); }
+  pushCard();
+}
+async function pushOff() {
+  const sub = await pushSub().catch(() => null); if (!sub) return;
+  await sb.rpc('push_opreste', { p_endpoint: sub.endpoint }); await sub.unsubscribe().catch(() => {});
+}
+// la pornire: ține la zi legătura telefon – cont (cont nou pe același telefon, limbă schimbată)
+async function pushSync() { try { const sub = await pushSub(); if (sub) await pushSave(sub); } catch { /* încercăm la următoarea pornire */ } }
+const pushWhat = () => isAdmin() ? 'Primești un mesaj pe ecran când vine un tichet, un răspuns sau o cerere de aprobat.' : 'Primești un mesaj pe ecran când ai un răspuns la tichet, un anunț nou sau când îți intră vizitatorul.';
+async function pushCard() {
+  if (!document.getElementById('push-card')) return;
+  if (!S.cache.push) S.cache.push = (await sb.rpc('push_stare')).data;
+  const sub = await pushSub().catch(() => null), el = document.getElementById('push-card'); if (!el) return;
+  el.hidden = !S.cache.push?.permis; if (el.hidden) return;
+  const body = isIOS() && !isStandalone() ? '<p class="muted small">Pe iPhone, notificările merg doar din aplicația pusă pe ecranul principal.</p><div class="row"><a class="btn quiet" href="#instalare/ios">Vezi cum o instalezi</a></div>'
+    : !pushOk() ? '<p class="muted small">Browserul acesta nu poate primi notificări.</p>'
+    : Notification.permission === 'denied' ? '<p class="muted small">Notificările sunt blocate pe acest aparat. Le poți permite din setările telefonului sau ale browserului, la Notificări, apoi revino aici.</p>'
+    : sub ? `<p class="small"><span class="chip ok">Pornite pe acest aparat</span></p><div class="row"><button class="btn quiet" data-act="push-test">Trimite o probă</button><button class="btn quiet" data-act="push-off">Oprește</button></div>`
+    : `<div class="row"><button class="btn" data-act="push-on">${ic('bell')} Activează notificările</button></div>`;
+  el.innerHTML = `<h2 class="ct">Notificări pe telefon</h2><p class="muted small">${pushWhat()}</p>${body}`;
+}
 function pageProfile() {
   const me = S.me, ACC = { locatar: 'Locatar', admin: 'Admin', paza: 'Pază' };
   return `<div class="head"><div class="stack" style="gap:4px"><h1>Contul meu</h1><p class="muted">Datele tale și parola.</p></div></div>
@@ -1281,6 +1343,7 @@ function pageProfile() {
     <label class="f">Acces în aplicație<input value="${ACC[me.access] || me.access}" disabled></label>
     <p class="muted small">Le poate schimba doar administrația. Dacă ceva nu e corect, deschide un tichet.</p></div>`}
   </div><div class="stack" style="gap:16px">
+   <div class="card stack" id="push-card" hidden></div>
    <div class="card stack"><h2 class="ct">Datele tale personale</h2><p class="muted small">Cum folosim datele tale: ${gdprLink()}</p></div>
    <div class="card stack"><h2 class="ct">Parolă</h2><p class="muted small">Îți alegi o parolă nouă aici, fără email.</p><div class="row"><button class="btn quiet" data-act="pw">Schimbă parola</button><button class="btn quiet" data-act="logout">${ic('out')} Deconectare</button></div></div>
   </div></div>`;
@@ -1708,6 +1771,7 @@ async function downloadReportXLSX() {
 
 /* evenimente pentru paginile noi */
 function bindPages() {
+  pushCard().catch(() => {});
   const on = (id, ev, fn) => { const el = document.getElementById(id); if (el) el.addEventListener(ev, fn); };
   bindSearch('aq', 'ann-q'); bindSearch('dq', 'doc-q'); bindSearch('rq', 'rz-q');
   on('doc-form', 'submit', onDoc);
@@ -1852,7 +1916,7 @@ async function render(searchId) {
   if (seq !== renderSeq) return;
   if (typeof searchId === 'string' && same && swapAround(searchId, inner)) { bind(); return; }
   root.innerHTML = shell(inner, ['utilizatori', 'rezervari', 'raport'].includes(S.route));
-  bind();
+  bind(); pushAsk().catch(() => {});
 }
 
 // tabele / hartă mai late decât ecranul: indiciu „glisează” + umbră la margine (dispare când ajungi la capăt)
@@ -1910,8 +1974,11 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   if (b.dataset.act === 'gdpr') { e.preventDefault(); openGdpr(); return; }
   const a = b.dataset.act;
+  if (a === 'push-on') { pushOn(b); return; }
+  if (a === 'push-off') { b.disabled = true; await pushOff(); toast('Notificările sunt oprite pe acest aparat.'); pushCard(); return; }
+  if (a === 'push-test') { const { error } = await sb.rpc('push_proba'); toast(error ? errMsg(error) : 'Proba a plecat. Ajunge în câteva secunde.'); return; }
   if (await pagesClick(a, b)) return;
-  if (a === 'logout') { await sb.auth.signOut(); S.me = null; S.units = []; S.cache = {}; location.hash = ''; return; }
+  if (a === 'logout') { await Promise.race([pushOff().catch(() => {}), new Promise(r => setTimeout(r, 3000))]); await sb.auth.signOut(); S.me = null; S.units = []; S.cache = {}; location.hash = ''; return; }
   if (a === 'setlang') { setLang(b.dataset.l); return; }
   if (a === 'login-code') { S.loginStep = 'email'; render(); }
   if (a === 'login-signup') { S.loginStep = 'signup'; render(); }
@@ -1981,8 +2048,11 @@ sb.auth.onAuthStateChange((_ev, session) => {
     S.me = null; S.units = []; S.cache = {};
     if (session) { try { await loadMe(); } catch (e) { console.error(e); } }
     render();
+    if (S.me) pushSync();
   }, 0);
 });
+// notificare atinsă cât aplicația e deschisă: mergem la pagina ei
+navigator.serviceWorker?.addEventListener('message', e => { const h = e.data?.go; if (typeof h !== 'string' || h[0] !== '#') return; if (location.hash === h) render(); else location.hash = h; });
 
 /* ---------- versiune nouă ----------
    Aplicația ținută deschisă în fundal rămâne pe versiunea veche. La revenire (și din 30 în 30 de minute) comparăm versiunea
