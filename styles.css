@@ -791,3 +791,10 @@ table.veh td.v-del{white-space:nowrap}
 .gdpr-body p{margin:0 0 10px}.gdpr-body ul{margin:0 0 12px;padding-left:20px}.gdpr-body li{margin-bottom:4px}
 .gdpr-body .adr,.gdpr-body .versiune{font-size:14px;color:var(--muted)}
 .gdpr-body table{width:100%;border-collapse:collapse;margin:6px 0 16px;font-size:14px}.gdpr-body th,.gdpr-body td{border:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+/* lista de tichete: ora ultimului mesaj, sus în dreapta, cu statusul sub ea */
+.tk-end{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none}
+.tk-end time{font-size:14px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}.tk-end time b{font-weight:inherit}
+.item.unread .tk-end time{color:var(--ink);font-weight:700}
+.tk-chips{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap}
+@media (max-width:560px){.item:has(.tk-end){align-items:flex-start}.tk-end time{display:flex;flex-direction:column;align-items:flex-end;line-height:1.3}.tk-end time:not(:has(.d)){flex-direction:row;gap:4px}.tk-end .attn{margin-right:2px}}
+.tk-wait{align-self:flex-start;margin-top:4px;border-radius:99px;padding:1px 10px;font-size:13px;font-weight:600;background:var(--bad-soft);color:var(--bad)}

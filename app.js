@@ -2,7 +2,7 @@
 // Date și login: Supabase. Cheia de mai jos e cheia PUBLICĂ (sigură în browser);
 // accesul la date e controlat în baza de date prin Row Level Security.
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
-import { startI18n, setLang, isEN } from './i18n.js?v=25';
+import { startI18n, setLang, isEN } from './i18n.js?v=26';
 
 // buton RO / EN (limba se ține minte în browser)
 const langBtn = () => `<div class="langbtn" role="group" aria-label="Limba / Language" data-notr>${ic('globe')}<button type="button" data-act="setlang" data-l="ro" aria-pressed="${!isEN()}">RO</button><button type="button" data-act="setlang" data-l="en" aria-pressed="${isEN()}">EN</button></div>`;
@@ -828,7 +828,13 @@ async function latestAnnHTML() {
   return `<a class="card ann-banner" href="#anunturi">${ic('mega')}<span class="grow stack" style="gap:2px"><span class="row" style="gap:8px">${isNew ? '<span class="chip bad">nou</span>' : ''}<span class="chip ${ANN_CATS[a.kind] || 'line'}">${esc(a.kind)}</span><span class="muted small">${fmtDate(a.published_at)}</span></span><b class="title" data-notr>${esc(annT(a))}</b></span><span class="muted small">Toate anunțurile ›</span></a>`;
 }
 const docRow = d => `<div class="item">${ic('doc')}<span class="grow stack" style="gap:2px"><span class="title">${esc(d.name)}</span><span class="muted small">${esc(d.category)} · adăugat ${fmtDate(d.created_at)}</span></span>${d.url?.startsWith('storage:') ? `<button class="btn quiet sm" data-act="doc-open" data-p="${esc(d.url.slice(8))}">Deschide</button>` : d.url ? `<a class="btn quiet sm" href="${esc(d.url)}" target="_blank" rel="noopener">Deschide</a>` : '<span class="muted small">fără fișier</span>'}${isAdmin() && S.route === 'documente' ? `<button class="btn quiet sm" data-act="doc-del" data-id="${d.id}" data-p="${d.url?.startsWith('storage:') ? esc(d.url.slice(8)) : ''}" aria-label="Șterge ${esc(d.name)}">${ic('trash')}</button>` : ''}</div>`;
-const tRow = t => `<a class="item${t.unread ? ' unread' : ''}" href="#tichete/${t.id}" style="color:inherit;text-decoration:none">${t.unread ? '<span class="udot" title="Necitit" aria-label="Necitit"></span>' : ''}<span class="grow stack" style="gap:2px"><span class="title">${esc(t.title)}</span><span class="muted small">${esc(t.code || '')}${t.unit_code ? ' · ' + esc(t.unit_code) : ''} · ${esc(t.category || '')} · ${fmtDate(t.updated_at || t.created_at)}${isAdmin() && t.author_name ? ' · ' + esc(t.author_name) : ''}</span></span>${isUrgent(t) ? '<span class="chip bad">Urgentă</span>' : ''}${t.nAtt ? `<span class="attn" title="Are ${t.nAtt} ${t.nAtt === 1 ? 'fișier atașat' : 'fișiere atașate'}">${ic('clip')}${t.nAtt}</span>` : ''}${stChip(t.status)}</a>`;
+// ora din lista de tichete: azi / ieri / data, mereu cu ora
+const fmtWhen = d => { const k = fmtDate(d), y = new Date(); y.setDate(y.getDate() - 1); const w = k === fmtDate(new Date()) ? 'Azi' : k === fmtDate(y) ? 'Ieri' : ''; return `<time datetime="${new Date(d).toISOString()}" title="${fmtDT(d)}">${w ? `<span>${w}</span>` : `<span class="d">${k}</span>`} <b>${fmtTime(d)}</b></time>`; };
+// ultimul mesaj din tichet (sau tichetul însuși, dacă nu a răspuns nimeni); schimbările de status nu contează
+const tkWhen = t => t.ticket_messages?.[0]?.created_at || t.updated_at || t.created_at;
+// tichet deschis la care ultimul mesaj e al locatarului (notele interne nu sunt răspuns); se vede doar la administrație și personal
+const tkWaits = t => { if (!(isAdmin() || isStaff()) || !OPEN_ST.includes(t.status)) return false; const m = (t.ticket_messages || []).find(x => !x.internal); return !!m && !m.from_admin && !STAFF.includes(m.author_role); };
+const tRow = t => `<a class="item${t.unread ? ' unread' : ''}" href="#tichete/${t.id}" style="color:inherit;text-decoration:none">${t.unread ? '<span class="udot" title="Necitit" aria-label="Necitit"></span>' : ''}<span class="grow stack" style="gap:2px"><span class="title">${esc(t.title)}</span><span class="muted small">${esc(t.code || '')}${t.unit_code ? ' · ' + esc(t.unit_code) : ''} · ${esc(t.category || '')}${isAdmin() && t.author_name ? ' · ' + esc(t.author_name) : ''}</span>${t.ticket_messages?.length > 1 ? `<span class="muted small"><span>${t.ticket_messages[0].internal ? 'Notă internă:' : 'Ultimul răspuns:'}</span> ${t.ticket_messages[0].from_admin ? '<span>Administrație</span>' : `<span data-notr>${esc(t.ticket_messages[0].author_name || '')}</span>`}</span>` : ''}${tkWaits(t) ? '<span class="tk-wait">Așteaptă răspuns</span>' : ''}</span><span class="tk-end">${fmtWhen(tkWhen(t))}<span class="tk-chips">${isUrgent(t) ? '<span class="chip bad">Urgentă</span>' : ''}${t.nAtt ? `<span class="attn" title="Are ${t.nAtt} ${t.nAtt === 1 ? 'fișier atașat' : 'fișiere atașate'}">${ic('clip')}${t.nAtt}</span>` : ''}${stChip(t.status)}</span></span></a>`;
 const rRow = r => `<div class="item"><b style="font-family:var(--display);font-size:18px;width:44px">P</b><span class="grow stack" style="gap:2px"><span>${timeTxt(r)} · ${esc(r.unit_code)}</span><span class="muted small">${esc(r.guest_name || 'Vizitator')}${r.source === 'link' ? ' · prin link' : ''}${r.entered_at ? ` · intrat ${hhmm(r.entered_at)}${r.exited_at ? `, ieșit ${hhmm(r.exited_at)}` : ''}` : ''}</span></span>${plateHTML(r.plate)}</div>`;
 
 /* acasă – locatar */
@@ -997,19 +1003,21 @@ const TK_PRIO = [['mare', 'Urgentă'], ['medie', 'Normală'], ['mica', 'Poate a�
 const isUrgent = t => t.priority === 'mare' && !t.sigtree_id && OPEN_ST.includes(t.status);
 async function pageTickets() {
   const f = S.cache.tf2 || 'deschise', s = (S.cache.tq || '').trim(), admin = isAdmin();
-  let q = sb.from('tickets').select('id, code, title, status, category, priority, sigtree_id, unit_code, updated_at, created_at, author_name').order('updated_at', { ascending: false }).limit(300);
+  // la fiecare tichet vin și ultimele mesaje: din ele se vede când și cine a răspuns ultimul
+  const last2 = qq => qq.in('ticket_messages.kind', ['mesaj', 'nota']).order('created_at', { referencedTable: 'ticket_messages', ascending: false }).limit(5, { referencedTable: 'ticket_messages' });
+  let q = sb.from('tickets').select('id, code, title, status, category, priority, sigtree_id, unit_code, updated_at, created_at, author_name, ticket_messages(created_at, author_name, author_role, from_admin, internal)').order('updated_at', { ascending: false }).limit(300);
   if (f === 'nou') q = q.eq('status', 'nou'); else if (f === 'in_lucru') q = q.in('status', ['in_lucru', 'in_asteptare']); else if (f === 'deschise') q = q.in('status', OPEN_ST); else if (f === 'rezolvate') q = q.in('status', ['rezolvat', 'inchis', 'respins']);
   const srch = qq => { if (!s) return qq; const x = s.replace(/[%,()]/g, ' '); return qq.or(`title.ilike.%${x}%,code.ilike.%${x}%,unit_code.ilike.%${x}%,author_name.ilike.%${x}%`); };
-  q = srch(q);
+  q = last2(srch(q));
   // tichetul deschis acum devine citit (înainte de calculul celor necitite)
   if (S.param) await sb.from('ticket_reads').upsert({ ticket_id: S.param, person_id: S.me.id, read_at: new Date().toISOString(), unread: false }, { onConflict: 'ticket_id,person_id' });
   const [{ data: d0, error }, { data: am }, { data: ur }] = await Promise.all([q, sb.from('ticket_messages').select('ticket_id, attachments').not('attachments', 'is', null), sb.rpc('tickets_unread')]); if (error) throw error;
   // necititele apar primele, oricare le-ar fi statusul (și cele închise, dacă cineva a mai scris)
   const unr = new Set((ur || []).map(r => r.ticket_id)), have = new Set((d0 || []).map(t => t.id)), miss = [...unr].filter(id => !have.has(id));
   let extra = [];
-  if (miss.length) { const { data: ex } = await srch(sb.from('tickets').select('id, code, title, status, category, priority, sigtree_id, unit_code, updated_at, created_at, author_name').in('id', miss.slice(0, 200))); extra = ex || []; }
+  if (miss.length) { const { data: ex } = await last2(srch(sb.from('tickets').select('id, code, title, status, category, priority, sigtree_id, unit_code, updated_at, created_at, author_name, ticket_messages(created_at, author_name, author_role, from_admin, internal)').in('id', miss.slice(0, 200)))); extra = ex || []; }
   const data = [...d0 || [], ...extra]; data.forEach(t => { t.unread = unr.has(t.id); });
-  data.sort((a, b) => (b.unread - a.unread) || (isUrgent(b) - isUrgent(a)) || String(b.updated_at || b.created_at).localeCompare(String(a.updated_at || a.created_at)));
+  data.sort((a, b) => (b.unread - a.unread) || (isUrgent(b) - isUrgent(a)) || (tkWaits(b) - tkWaits(a)) || new Date(tkWhen(b)) - new Date(tkWhen(a)));
   const nUnr = data.filter(t => t.unread).length;
   // câte fișiere are fiecare tichet (iconița cu agrafă din listă)
   const nAtt = {}; (am || []).forEach(m => { const n = (m.attachments || []).length; if (n) nAtt[m.ticket_id] = (nAtt[m.ticket_id] || 0) + n; });
@@ -1096,7 +1104,7 @@ async function ticketDetail(id) {
     const mine = isAdmin() ? m.from_admin : m.author_id === S.me.id, role = ROLE_L[m.author_role];
     return `<div class="msg ${mine ? 'me' : ''} ${m.from_admin || role ? 'adm' : 'loc'} ${m.internal ? 'internal' : ''}"><div class="who">${m.from_admin ? 'Administrație' : role ? esc(m.author_name || '') + ' · ' + role : esc(m.author_name || (t.unit_code ? 'Ap. ' + t.unit_code : ''))}${m.internal ? ' · notă internă' : ''} · ${fmtDT(m.created_at)}</div>${esc(String(m.body || '').replace(/\r/g, '').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim())}${att(m)}</div>`;
   }).join('');
-  return `<div class="card stack" id="ticket-detail"><div class="row between"><div class="stack" style="gap:2px"><h3>${esc(t.title)}</h3><span class="muted small">${esc(t.code || '')} · ${esc(t.category || '')}${isUrgent(t) && !isAdmin() ? ' · <b class="tk-urg">Urgentă</b>' : ''} · deschis ${fmtDate(t.created_at)}${t.unit_code ? ' · ' + esc(t.unit_code) : ''}${t.author_name ? ' · ' + esc(t.author_name) : ''}</span></div>
+  return `<div class="card stack" id="ticket-detail"><div class="row between"><div class="stack" style="gap:2px"><h3>${esc(t.title)}</h3><span class="muted small">${esc(t.code || '')} · ${esc(t.category || '')}${isUrgent(t) && !isAdmin() ? ' · <b class="tk-urg">Urgentă</b>' : ''} · deschis ${fmtDT(t.created_at)}${t.unit_code ? ' · ' + esc(t.unit_code) : ''}${t.author_name ? ' · ' + esc(t.author_name) : ''}</span></div>
    <div class="row">${isAdmin() || isStaff() ? `<label class="f" style="flex-direction:row;align-items:center;gap:6px">Status <select id="tk-status" data-id="${t.id}">${Object.entries(TICKET_ST).filter(([k]) => isAdmin() || k === t.status || ['in_lucru', 'in_asteptare', 'rezolvat'].includes(k)).map(([k, [l]]) => `<option value="${k}" ${t.status === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>` : stChip(t.status)}${isAdmin() ? `<label class="f" style="flex-direction:row;align-items:center;gap:6px">Prioritate <select id="tk-prio" data-id="${t.id}">${TK_PRIO.map(([k, l]) => `<option value="${k}" ${t.priority === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>` : ''}<button class="btn quiet sm" data-act="tk-unread" data-id="${t.id}" title="Tichetul apare din nou ca necitit în listă">${ic('mail')} Marchează ca necitit</button><a class="btn quiet sm" href="#tichete" aria-label="Închide">${ic('x')}</a></div></div>
    ${contact}${fwd}
    <div class="thread">${thread || '<p class="muted">Niciun mesaj.</p>'}</div>
