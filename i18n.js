@@ -158,6 +158,8 @@ const EN = {
 "Azi": "Today",
 "Ieri": "Yesterday",
 "Mașina e trecută de două ori pe același cont. Șterge întâi una dintre ele, apoi o poți muta.": "This car is registered twice on the same account. Delete one of them first, then you can move it.",
+"acces prin": "access through",
+"Coproprietar": "Co-owner",
 "Loc de parcare trecut pe": "Parking space registered to",
 "Vrei să primești notificări din aplicație?": "Do you want app notifications?",
 "Le poți opri oricând din Contul meu.": "You can turn them off any time in My account.",
