@@ -2,7 +2,7 @@
 // Date și login: Supabase. Cheia de mai jos e cheia PUBLICĂ (sigură în browser);
 // accesul la date e controlat în baza de date prin Row Level Security.
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
-import { startI18n, setLang, isEN } from './i18n.js?v=31';
+import { startI18n, setLang, isEN } from './i18n.js?v=32';
 
 // buton RO / EN (limba se ține minte în browser)
 const langBtn = () => `<div class="langbtn" role="group" aria-label="Limba / Language" data-notr>${ic('globe')}<button type="button" data-act="setlang" data-l="ro" aria-pressed="${!isEN()}">RO</button><button type="button" data-act="setlang" data-l="en" aria-pressed="${isEN()}">EN</button></div>`;
@@ -1545,13 +1545,15 @@ async function pageMyUnits() {
   const recent = S.cache.myReq.filter(r => ['aprobat', 'respins'].includes(r.status) && Date.now() - new Date(r.updated_at) < 30 * 864e5);
   // pe locul meu de parcare au acces și proprietarii / membrii de familie din apartamentul meu (private.familia_mea)
   const homes = S.units.filter(u => ['proprietar', 'membru_familie'].includes(u.relation)).map(u => u.code);
-  const famOn = u => u.kind !== 'parcare' || u.relation !== 'proprietar' ? [] : act.filter((m, k) => homes.includes(m.unit_code) && ['proprietar', 'membru_familie'].includes(m.relation) && m.person_id !== S.me.id
+  const dat = u => u.kind === 'parcare' && u.relation === 'proprietar' && act.some(m => m.unit_code === u.code && m.relation === 'chirias'); // loc dat unui chiriaș
+  const famOn = u => u.kind !== 'parcare' || u.relation !== 'proprietar' || dat(u) ? [] : act.filter((m, k) => homes.includes(m.unit_code) && ['proprietar', 'membru_familie'].includes(m.relation) && m.person_id !== S.me.id
     && !act.some(x => x.unit_code === u.code && x.person_id === m.person_id) && act.findIndex(x => x.person_id === m.person_id && homes.includes(x.unit_code) && ['proprietar', 'membru_familie'].includes(x.relation)) === k);
   const card = u => {
     const ppl = act.filter(m => m.unit_code === u.code).sort((a, b) => (a.person_id === S.me.id ? -1 : b.person_id === S.me.id ? 1 : 0)), rq = pend.filter(r => r.kind === 'adaugare' && (r.units || []).includes(u.code));
     const owner = u.relation === 'proprietar', res = !isAnexa(u.code) && !['parcare', 'boxa', 'bicicleta'].includes(u.kind);
     return `<div class="card stack" style="gap:10px"><div class="row between" style="flex-wrap:wrap;gap:8px"><span class="stack" style="gap:2px"><b data-notr style="font-size:18px">${esc(u.code)}</b><span class="muted small">${esc(KINDL[u.kind] || 'Unitate')} · tu: ${esc(relTxt(u.relation))}</span></span>
       ${owner || (res && u.relation !== 'chirias') ? `<button class="btn ghost sm" data-act="mu-add" data-u="${esc(u.code)}">${ic('plus')} ${owner ? 'Adaugă chiriaș sau membru de familie' : 'Adaugă membru de familie'}</button>` : ''}</div>
+     ${dat(u) ? '<p class="note" style="margin:0"><span>Dat unui chiriaș: cât timp e la el, doar chiriașul pune mașini pe acest loc.</span></p>' : ''}
      <div class="list">${ppl.map(m => { const p = m.people, me = p.id === S.me.id, can = !me && owner && ['proprietar', 'membru_familie', 'chirias'].includes(m.relation), chg = can && rmq(p.id, u.code, 'schimbare'); return `<div class="item" style="flex-wrap:wrap">${ic('user')}<span class="grow stack" style="gap:2px"><span><b>${esc(fullName(p))}</b>${me ? ' <span class="chip ok">tu</span>' : ''}</span><span class="muted small">${esc(REL[m.relation] || '')}${p.email && !me ? ' · ' + esc(p.email) : ''}</span></span>
        ${chg ? `<span class="chip warn">Schimbare în așteptare: ${esc(relTxt(chg.relation))}</span><button class="btn quiet sm" data-act="mu-cancel" data-id="${chg.id}">Anulează</button>` : can ? (rmq(p.id, u.code) ? `<span class="chip warn">Scoatere în așteptare</span><button class="btn quiet sm" data-act="mu-cancel" data-id="${rmq(p.id, u.code).id}">Anulează</button>` : `${res ? `<button class="btn quiet sm" data-act="rel-ask" data-id="${p.id}" data-u="${esc(u.code)}" data-r="${m.relation}" data-n="${esc(fullName(p))}">Modifică</button>` : ''}<button class="btn quiet sm" data-act="mem-remove" data-id="${p.id}" data-u="${esc(u.code)}" data-r="${m.relation}" data-n="${esc(fullName(p))}">Scoate</button>`) : ''}</div>`; }).join('')}
       ${famOn(u).map(m => `<div class="item">${ic('user')}<span class="grow stack" style="gap:2px"><b data-notr>${esc(fullName(m.people))}</b><span class="muted small"><span>${m.relation === 'proprietar' ? 'Coproprietar' : 'Membru de familie'}</span> · <span>acces prin</span> <span data-notr>${esc(m.unit_code)}</span></span></span></div>`).join('')}
