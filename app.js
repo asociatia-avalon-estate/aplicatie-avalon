@@ -2,7 +2,7 @@
 // Date și login: Supabase. Cheia de mai jos e cheia PUBLICĂ (sigură în browser);
 // accesul la date e controlat în baza de date prin Row Level Security.
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
-import { startI18n, setLang, isEN } from './i18n.js?v=32';
+import { startI18n, setLang, isEN } from './i18n.js?v=33';
 
 // buton RO / EN (limba se ține minte în browser)
 const langBtn = () => `<div class="langbtn" role="group" aria-label="Limba / Language" data-notr>${ic('globe')}<button type="button" data-act="setlang" data-l="ro" aria-pressed="${!isEN()}">RO</button><button type="button" data-act="setlang" data-l="en" aria-pressed="${isEN()}">EN</button></div>`;
@@ -107,7 +107,7 @@ const plateHTML = p => `<span class="plate" aria-label="Număr ${esc(p)}"><span 
 
 const TICKET_ST = { nou: ['Nou', 'gold'], in_lucru: ['În lucru', 'warn'], in_asteptare: ['În așteptare', 'line'], rezolvat: ['Rezolvat', 'ok'], inchis: ['Închis', 'line'], respins: ['Respins', 'bad'] };
 const stChip = s => { const [l, c] = TICKET_ST[s] || [s, 'line']; return `<span class="chip ${c}">${l}</span>`; };
-const PERSON_ST = { neinvitat: 'Neinvitat încă', invitat: 'Invitat', inregistrat: 'Înregistrat', in_asteptare: 'În așteptare', dezactivat: 'Dezactivat', fost: 'Fost' };
+const PERSON_ST = { neinvitat: 'Fără cont', invitat: 'Fără cont', inregistrat: 'Înregistrat', in_asteptare: 'În așteptare', dezactivat: 'Dezactivat', fost: 'Fost' };
 const REL = { proprietar: 'Proprietar', chirias: 'Chiriaș', membru_familie: 'Membru de familie', fara_apartament: '–' };
 
 /* ---------- navigare ---------- */
@@ -140,8 +140,8 @@ function loginView() {
   const head = {
     parola: ['Intră în cont', ''],
     email: ['Ai uitat parola?', 'Scrie adresa de email cu care ești înregistrat la asociație. Îți trimitem un cod de 6 cifre, apoi îți alegi o parolă nouă.'],
-    signup: ['Creează cont', 'Scrie adresa de email pe care o ai la asociație (cea pe care ai primit invitația). Îți trimitem un cod de 6 cifre, apoi îți alegi parola.'],
-    invite: ['Bun venit!', 'Scrie adresa de email pe care ai primit invitația și codul de 6 cifre din email. Apoi îți alegi parola.'],
+    signup: ['Creează cont', 'Scrie adresa de email pe care o ai la asociație. Îți trimitem un cod de 6 cifre, apoi îți alegi parola.'],
+    invite: ['Bun venit!', 'Scrie adresa ta de email și codul de 6 cifre din email. Apoi îți alegi parola.'],
     code: ['Verifică emailul', `Am trimis un cod de 6 cifre la <b>${esc(S.loginEmail)}</b>. Verifică și folderul Spam.`]
   }[step];
   let form, alt = '';
@@ -774,6 +774,9 @@ async function unitsList() {
 }
 // locuri de parcare și boxe (inclusiv fostele „locuri de bicicletă”, SD.* și U3*_B*, care sunt de fapt boxe) = unități „anexe” (nu apar la rezervări, tichete, link de vizitatori)
 const isAnexa = code => /^(T\d\.P\d+|P\d+|U[13][ab]_|KLAUS |A2b_\d{3}|SD\.)/i.test(code || '');
+// filtrul „Zonă” de la Utilizatori: fiecare unitate (și parcările, boxele, spațiile comerciale) stă la blocul ei din units.building; subsolurile și parcarea exterioară sunt comune mai multor blocuri
+const BLKL = { U1: 'Subsol U1 (A1a, A1b, A1c)', U3: 'Subsol U3 (A2b, A3b)', Exterior: 'Parcare exterioară (P1–P54)', 'Avalon Estate Vile': 'Vile' };
+const BLKO = ['Avalon Estate Vile', 'U1', 'U3', 'Exterior'];
 const UGROUP = { ap: { l: 'Apartament / casă / spațiu', ph: 'caută: A1b.3.5, T3.B7, H12', kinds: ['apartament', 'townhouse', 'vila', 'comercial', 'alta'] },
   pk: { l: 'Loc de parcare', ph: 'caută: U1a_063, T3.P6, P51, U3a_010', kinds: ['parcare'] },
   bx: { l: 'Boxă', ph: 'caută: U1a_SD_01, U3a_B001', kinds: ['boxa', 'bicicleta'] } };
@@ -1398,14 +1401,14 @@ function emailModal() {
 /* utilizatori */
 const accOpts = cur => Object.entries(ACCESS).filter(([k]) => isSuper() || k !== 'admin' || cur === 'admin');
 const ACCESS = { locatar: ['Locatar', 'line'], admin: ['Admin', 'ok'], administrator: ['Administrator', 'ok'], paza: ['Pază', 'gold'], handyman: ['Handyman', 'gold'], facility: ['Facility Manager', 'gold'], contabilitate: ['Contabilitate', 'gold'] };
-const USTAT = { neinvitat: ['Neinvitat încă', 'line'], invitat: ['Invitat', 'gold'], inregistrat: ['Înregistrat', 'ok'], in_asteptare: ['În așteptare', 'warn'], dezactivat: ['Dezactivat', 'line'], fost: ['Fost locatar', 'line'] };
+const USTAT = { neinvitat: ['Fără cont', 'line'], invitat: ['Fără cont', 'line'], inregistrat: ['Înregistrat', 'ok'], in_asteptare: ['În așteptare', 'warn'], dezactivat: ['Dezactivat', 'line'], fost: ['Fost locatar', 'line'] };
 const uStatus = p => { const v = USTAT[p.status] || [p.status, 'line']; return `<span class="chip ${v[1]}">${v[0]}</span>`; };
 const activeUnits = p => (p.unit_members || []).filter(m => !m.until || new Date(m.until) >= dayStart(new Date()));
 const miniPlates = l => l.length ? `<div class="mplates">${l.map(x => `<span class="mplate" title="${esc(x)}">${esc(x)}</span>`).join('')}</div>` : '<span class="muted small">—</span>';
 async function loadPeople(force) {
   if (S.cache.people && !force) return S.cache.people;
   const [{ data, error }, { data: veh }] = await Promise.all([
-    sb.from('people').select('id, first_name, last_name, email, phone, access, status, invited_at, invites_count, until_date, added_by_unit, auth_user_id, unit_members(id, unit_code, relation, until), parking_accounts(id, location, spaces, metrici_name, spots)').order('last_name').limit(3000),
+    sb.from('people').select('id, first_name, last_name, email, phone, access, status, until_date, added_by_unit, auth_user_id, unit_members(id, unit_code, relation, until), parking_accounts(id, location, spaces, metrici_name, spots)').order('last_name').limit(3000),
     sb.from('vehicles').select('person_id, plate, active').eq('active', true).limit(5000)
   ]);
   if (error) throw error;
@@ -1418,40 +1421,43 @@ async function audit(personId, field, from, to) { await sb.from('audit_log').ins
 const PKLOC = { 'Avalon-Exterior': 'Afară', 'Avalon-Interior': 'Subteran', 'Avalon-Interior (faza 2)': 'Subsol faza 2' };
 const pkCell = acc => (acc || []).length ? (acc || []).slice().sort((a, b) => (a.location || '').localeCompare(b.location || '')).map(a => `<div class="pkc"><b>${esc(PKLOC[a.location] || a.location || '')}</b> · ${a.spaces ?? '?'} ${a.spaces === 1 ? 'loc' : 'locuri'}${(a.spots || []).length ? `<span class="muted small" data-notr>${esc(a.spots.join(', '))}</span>` : ''}</div>`).join('') : '<span class="muted small">—</span>';
 const pkOpt = a => `${a.metrici_name}${a.spots?.length ? '' : ''} · ${a.spaces ?? '?'} ${a.spaces === 1 ? 'loc' : 'locuri'}`;
+// cine nu mai are nicio unitate activă: în tabel apare ce a fost și pe ce unități
+const fostL = k => REL[k] && REL[k] !== '–' ? 'Fost ' + REL[k].toLowerCase() : 'Fost locatar';
+const fostRel = p => [...new Set((p.unit_members || []).map(m => m.relation))];
+const fostTxt = p => fostRel(p).map(k => `<span>${fostL(k)} pe</span> <span data-notr>${(p.unit_members || []).filter(m => m.relation === k).map(m => esc(m.unit_code)).join(', ')}</span>`).join('<br>');
 async function pageUsers() {
   if (!isAdmin()) return pageMyUnits();
-  const [all, reqs] = await Promise.all([loadPeople(), loadReqs()]), q = norm(S.cache.uq || ''), b = S.cache.ublock || 'Toate', st = S.cache.ustat || 'toate', ac = S.cache.uacc || 'toate';
-  const blocks = [...new Set(all.flatMap(p => activeUnits(p).map(m => blockOf(m.unit_code))))].filter(Boolean).sort();
-  const list = all.filter(p => (b === 'Toate' || activeUnits(p).some(m => blockOf(m.unit_code) === b)) && (st === 'toate' || p.status === st) && (ac === 'toate' || p.access === ac)
+  const [all, reqs, ul] = await Promise.all([loadPeople(), loadReqs(), unitsList()]), bld = new Map(ul.map(u => [u.code, u.building])), userBlock = c => bld.get(c) || blockOf(c), q = norm(S.cache.uq || ''), b = S.cache.ublock || 'Toate', st = S.cache.ustat || 'toate', ac = S.cache.uacc || 'toate';
+  const blocks = [...new Set(all.flatMap(p => activeUnits(p).map(m => userBlock(m.unit_code))))].filter(Boolean).sort((x, y) => BLKO.indexOf(x) - BLKO.indexOf(y) || x.localeCompare(y));
+  const list = all.filter(p => (b === 'Toate' || activeUnits(p).some(m => userBlock(m.unit_code) === b)) && (st === 'toate' || p.status === st || (st === 'neinvitat' && p.status === 'invitat')) && (ac === 'toate' || p.access === ac)
     && (!q || norm([p.first_name, p.last_name, p.email, p.phone, ...(p.unit_members || []).map(m => m.unit_code), ...p.cars, ...(p.parking_accounts || []).flatMap(a => a.spots || [])].join(' ')).includes(q)))
     .sort((x, y) => (activeUnits(x)[0]?.unit_code || '~').localeCompare(activeUnits(y)[0]?.unit_code || '~', 'ro', { numeric: true }) || (x.last_name || '').localeCompare(y.last_name || ''));
-  const pend = all.filter(p => p.status === 'in_asteptare'), toInvite = all.filter(p => p.status === 'neinvitat' || p.status === 'invitat');
+  const pend = all.filter(p => p.status === 'in_asteptare');
   const shown = list;
   const rows = shown.map(p => { const um = activeUnits(p), res = um.filter(m => !isAnexa(m.unit_code)), anx = um.filter(m => isAnexa(m.unit_code)), m0 = res[0] || um[0] || (p.unit_members || [])[0];
     return `<tr><td class="ucell"><b>${esc(fullName(p))}</b><span class="muted small">${esc(p.email)}</span>${p.phone ? `<span class="muted small">${esc(p.phone)}</span>` : ''}</td>
-    <td>${(um.length ? res : (p.unit_members || [])).map(m => esc(m.unit_code)).join('<br>') || (anx.length ? '' : '<span class="muted">—</span>')}${anx.length ? `<div class="muted small" data-notr>${anx.map(m => esc(m.unit_code)).join(', ')}</div>` : ''}${p.until_date ? `<div class="muted small">până la ${fmtDate(p.until_date)}</div>` : ''}</td>
+    <td>${um.length ? res.map(m => esc(m.unit_code)).join('<br>') : fostTxt(p) || '<span class="muted">—</span>'}${anx.length ? `<div class="muted small" data-notr>${anx.map(m => esc(m.unit_code)).join(', ')}</div>` : ''}${p.until_date ? `<div class="muted small">până la ${fmtDate(p.until_date)}</div>` : ''}</td>
     <td>${p.status === 'fost' ? '<span class="muted small">—</span>' : miniPlates(p.cars)}</td>
     <td>${pkCell(p.parking_accounts)}</td>
-    <td>${m0 ? `<select class="rolesel" data-mid="${m0.id}" data-pid="${p.id}" aria-label="Relația cu unitatea pentru ${esc(fullName(p))}">${Object.entries(REL).map(([k, l]) => `<option value="${k}" ${m0.relation === k ? 'selected' : ''}>${l === '–' ? 'Fără apartament' : l}</option>`).join('')}</select>` : '<span class="muted small">Fără apartament</span>'}</td>
+    <td>${!um.length && m0 ? `<span class="muted small">${fostRel(p).map(k => `<span>${fostL(k)}</span>`).join('<br>')}</span>` : m0 ? `<select class="rolesel" data-mid="${m0.id}" data-pid="${p.id}" aria-label="Relația cu unitatea pentru ${esc(fullName(p))}">${Object.entries(REL).map(([k, l]) => `<option value="${k}" ${m0.relation === k ? 'selected' : ''}>${l === '–' ? 'Fără apartament' : l}</option>`).join('')}</select>` : '<span class="muted small">Fără apartament</span>'}</td>
     <td><select class="accsel acc-${p.access}" data-pid="${p.id}" aria-label="Acces în aplicație pentru ${esc(fullName(p))}" ${p.access === 'admin' && !isSuper() ? 'disabled' : ''}>${accOpts(p.access).map(([k, v]) => `<option value="${k}" ${p.access === k ? 'selected' : ''}>${v[0]}</option>`).join('')}</select></td>
-    <td>${uStatus(p)}${p.status === 'invitat' && p.invited_at ? `<div class="muted small">invitat ${fmtDate(p.invited_at)}</div>` : ''}</td>
+    <td>${uStatus(p)}</td>
     <td><div class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn quiet sm" data-act="u-units" data-id="${p.id}">Unități</button><button class="btn quiet sm" data-act="au-open" data-id="${p.id}">Istoric</button>
      ${p.status === 'in_asteptare' ? `<button class="btn sm" data-act="u-approve" data-id="${p.id}">Aprobă</button><button class="btn quiet sm" data-act="u-reject" data-id="${p.id}">Respinge</button>`
-      : p.status === 'neinvitat' || p.status === 'invitat' ? `<button class="btn sm inv" data-act="u-invite" data-id="${p.id}">${p.invited_at ? 'Retrimite invitația' : 'Trimite invitația'}</button>`
       : p.status === 'dezactivat' || p.status === 'fost' ? `<button class="btn sm grey" data-act="u-activate" data-id="${p.id}">Reactivează</button>`
       : p.id === S.me.id ? '' : `<button class="btn sm softbad" data-act="u-deact" data-id="${p.id}" title="Persoana nu se mai poate loga. Se poate reactiva oricând.">Dezactivează</button>`}</div></td></tr>`; }).join('');
   const opt = (v, cur, l) => `<option value="${v}" ${cur === v ? 'selected' : ''}>${l}</option>`;
   return `<div class="head"><div class="stack" style="gap:4px"><h1>Utilizatori</h1><p class="muted">Toți cei din lista asociației. <b>Relația cu apartamentul</b> spune cine e persoana (proprietar, chiriaș, familie). <b>Accesul în aplicație</b> spune ce poate face: Locatar, Admin sau Pază. Le schimbi direct din tabel.</p></div>
-   <div class="row"><button class="btn" data-act="u-add">${ic('plus')} Adaugă utilizator</button>${toInvite.length ? `<button class="btn ghost" data-act="inv-open">${ic('mail')} Trimite invitațiile (${toInvite.length})</button>` : ''}<button class="btn ghost" data-act="sale-open">${ic('home')} Schimbare proprietar</button></div></div>
+   <div class="row"><button class="btn" data-act="u-add">${ic('plus')} Adaugă utilizator</button><button class="btn ghost" data-act="sale-open">${ic('home')} Schimbare proprietar</button></div></div>
   ${reqCard(reqs)}
-  ${pend.length ? `<div class="card stack" style="border-color:var(--warn)"><h3>Cereri de aprobat (${pend.length})</h3><p class="muted small">Persoanele adăugate de locatari în apartamentul lor (familie, chiriași) au nevoie de aprobare. După aprobare le poți trimite invitația.</p>
+  ${pend.length ? `<div class="card stack" style="border-color:var(--warn)"><h3>Cereri de aprobat (${pend.length})</h3><p class="muted small">Persoanele adăugate de locatari în apartamentul lor (familie, chiriași) au nevoie de aprobare. După aprobare își fac singure cont, cu emailul din cerere.</p>
    <div class="list">${pend.map(p => `<div class="item">${ic('user')}<span class="grow stack" style="gap:2px"><span><b>${esc(fullName(p))}</b> · ${esc(REL[(p.unit_members || [])[0]?.relation] || '')}</span><span class="muted small">${esc((p.unit_members || []).map(m => m.unit_code).join(', '))} · ${esc(p.email)} · adăugat de ${esc(p.added_by_unit || 'locatari')}</span></span><button class="btn sm" data-act="u-approve" data-id="${p.id}">Aprobă</button><button class="btn quiet sm" data-act="u-reject" data-id="${p.id}">Respinge</button></div>`).join('')}</div></div>` : ''}
   <div class="card stack">
    <label class="gsearch" style="max-width:none" for="u-q">${ic('search')}<input id="u-q" type="search" value="${esc(S.cache.uq || '')}" placeholder="Caută după nume, e-mail, apartament, telefon sau număr de mașină" autocomplete="off"></label>
    <div class="form-grid fg3">
-    <label class="f">Bloc<select id="u-block">${['Toate', ...blocks].map(x => opt(x, b, x)).join('')}</select></label>
+    <label class="f">Zonă<select id="u-block">${['Toate', ...blocks].map(x => opt(x, b, BLKL[x] || x)).join('')}</select></label>
     <label class="f">Acces<select id="u-acc">${opt('toate', ac, 'Toate')}${Object.entries(ACCESS).map(([k, v]) => opt(k, ac, v[0])).join('')}</select></label>
-    <label class="f">Status<select id="u-stat">${opt('toate', st, 'Toate')}${Object.entries(USTAT).map(([k, v]) => opt(k, st, v[0])).join('')}</select></label></div>
+    <label class="f">Status<select id="u-stat">${opt('toate', st, 'Toate')}${Object.entries(USTAT).filter(([k]) => k !== 'invitat').map(([k, v]) => opt(k, st, v[0])).join('')}</select></label></div>
    <p class="muted small">${list.length} utilizatori</p>
    <div class="tablewrap"><table class="rep users"><thead><tr><th>Nume și contact</th><th>Apartament</th><th>Mașini</th><th>Parcare</th><th>Relația cu apartamentul</th><th>Acces în aplicație</th><th>Status</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="8" class="muted">Niciun utilizator găsit.</td></tr>'}</tbody></table></div></div>`;
 }
@@ -1468,35 +1474,7 @@ async function pageMembers() {
   <form class="card stack" id="mem-form" data-u="${esc(unit)}"><h3>Adaugă o persoană în apartament</h3>
    <div class="form-grid"><label class="f">Prenume<input id="um-first" required></label><label class="f">Nume<input id="um-last" required></label>
    <label class="f">E-mail<input id="um-email" type="email" required></label><label class="f">Cine este<select id="um-role"><option value="membru_familie">Membru de familie</option><option value="chirias">Chiriaș</option></select></label></div>
-   <div class="row"><button class="btn" type="submit">${ic('plus')} Trimite cererea</button><span class="muted small">Persoana primește invitația pe email după ce administrația aprobă.</span><span class="err" id="um-err"></span></div></form>`;
-}
-async function invitePerson(p) {
-  const { error } = await sb.auth.signInWithOtp({ email: p.email, options: { shouldCreateUser: true, data: { invite: '1', first_name: p.first_name || '' }, emailRedirectTo: location.origin + location.pathname + '#prima-intrare' } });
-  if (error) throw error;
-  const upd = { invited_at: new Date().toISOString(), invites_count: (p.invites_count || 0) + 1, ...(p.status === 'neinvitat' ? { status: 'invitat' } : {}) };
-  await sb.from('people').update(upd).eq('id', p.id); Object.assign(p, upd);
-  await audit(p.id, 'Invitație trimisă', null, p.email);
-}
-function inviteModal() {
-  const all = S.cache.people || [], inv = all.filter(p => p.status === 'neinvitat' || p.status === 'invitat');
-  const blocks = [...new Set(inv.flatMap(p => activeUnits(p).map(m => blockOf(m.unit_code))))].filter(Boolean).sort();
-  const targets = sc => sc === 'neinvitat' ? inv.filter(p => p.status === 'neinvitat') : sc?.startsWith('bloc:') ? inv.filter(p => activeUnits(p).some(m => blockOf(m.unit_code) === sc.slice(5))) : inv;
-  openModal(`<form class="modal pkmodal" id="inv-form" role="dialog" aria-modal="true" aria-labelledby="iv-h"><div class="row between"><h2 id="iv-h">Trimite invitațiile</h2><button type="button" class="btn quiet sm" data-act="m-close" aria-label="Închide">${ic('x')}</button></div>
-   <p class="muted small">Fiecare persoană primește pe e-mail un cod de 6 cifre. Intră în aplicație cu „Creează cont nou”, scrie codul și își alege parola. Statusul trece pe „Înregistrat” după prima intrare.</p>
-   <label class="f">Cui trimiți<select id="iv-scope"><option value="neinvitat">Doar celor „Neinvitat încă” (${targets('neinvitat').length})</option><option value="toti">Tuturor celor neînregistrați încă (${inv.length})</option>${blocks.map(x => `<option value="bloc:${esc(x)}">Doar blocul ${esc(x)} (${targets('bloc:' + x).length})</option>`).join('')}</select></label>
-   <div class="note" style="background:var(--accent-soft)">${ic('mail')}<span>Se trimite de pe adresa asociației, câte una la 3 secunde, ca să nu ajungă în spam. Contul de email are o limită pe oră și pe zi: dacă se atinge, trimiterea se oprește și o reiei mai târziu de unde a rămas. Sfat: anunțați înainte că vin invitațiile.</span></div>
-   <div id="iv-prog"></div>
-   <div class="row" style="justify-content:flex-end"><button type="button" class="btn ghost" data-act="m-close">Închide</button><button class="btn" type="submit" id="iv-go">Trimite</button></div></form>`, w => w.querySelector('#inv-form').addEventListener('submit', async ev => {
-    ev.preventDefault(); const list = targets(document.getElementById('iv-scope').value), prog = document.getElementById('iv-prog'), go = document.getElementById('iv-go');
-    if (!list.length) return; go.disabled = true; let done = 0;
-    for (const p of list) {
-      if (!document.getElementById('inv-form')) break;
-      prog.innerHTML = `<div class="pbar" role="progressbar" aria-valuenow="${done}" aria-valuemax="${list.length}"><i style="width:${Math.round(done / list.length * 100)}%"></i></div><p><b>${done}</b> din ${list.length} trimise · acum: ${esc(p.email)}</p>`;
-      try { await invitePerson(p); done++; } catch (e2) { prog.innerHTML += `<p class="err">Oprit la ${esc(p.email)}: ${esc(errMsg(e2))}. ${done} trimise. Reia mai târziu.</p>`; go.disabled = false; return; }
-      await new Promise(r => setTimeout(r, 3000));
-    }
-    prog.innerHTML = `<p><b>Gata: ${done} invitații trimise.</b></p>`; go.disabled = false; render();
-  }));
+   <div class="row"><button class="btn" type="submit">${ic('plus')} Trimite cererea</button><span class="muted small">După ce administrația aprobă, persoana își face singură cont, cu acest email.</span><span class="err" id="um-err"></span></div></form>`;
 }
 async function addUserModal() {
   const ctx = await unitCtx(), free = ctx.acc.filter(a => !a.person_id);
@@ -1507,8 +1485,7 @@ async function addUserModal() {
    <label class="f">Relația cu unitățile alese<select id="ua-rel">${Object.entries(REL).filter(([k]) => k !== 'fara_apartament').map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></label>
    <label class="f">Acces în aplicație<select id="ua-acc">${accOpts().map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join('')}</select></label>
    <label class="f full">Alt cont Metrici (dacă nu a apărut mai sus)<select id="ua-pk"><option value="">—</option>${free.map(a => `<option value="${a.id}">${esc(pkOpt(a))}</option>`).join('')}</select></label>
-   <p class="muted small full" style="margin:0">Scrie câteva caractere și alege din listă; poți alege mai multe. Lângă fiecare cod scrie cine îl ocupă acum. Fără apartament: personal / pază.</p>
-   <label class="sw" for="ua-inv"><span>Trimite invitația acum</span><input type="checkbox" id="ua-inv" checked></label></div>
+   <p class="muted small full" style="margin:0">Scrie câteva caractere și alege din listă; poți alege mai multe. Lângă fiecare cod scrie cine îl ocupă acum. Fără apartament: personal / pază.</p></div>
    <p class="err" id="ua-err"></p>
    <div class="row" style="justify-content:flex-end"><button type="button" class="btn ghost" data-act="m-close">Renunță</button><button class="btn" type="submit">Adaugă</button></div></form>`, w => {
     const pk = wireUnitPickers(w, 'ua', ctx);
@@ -1522,7 +1499,6 @@ async function addUserModal() {
       if (accs.length) { const { error: e4 } = await sb.from('parking_accounts').update({ person_id: p.id }).in('id', accs).is('person_id', null); if (e4) { err.textContent = errMsg(e4); return; }
         await audit(p.id, 'Cont de parcare', null, ctx.acc.filter(a => accs.includes(a.id)).map(pkOpt).join('; ')); }
       await audit(p.id, 'Cont nou', null, codes.length ? `${REL[rel]} ${codes.join(', ')}` : 'fără apartament');
-      if (document.getElementById('ua-inv').checked) { try { await invitePerson(p); } catch (e3) { toast('Adăugat, dar invitația nu a plecat: ' + errMsg(e3)); } }
       closeModal(); S.cache.people = null; toast('Utilizator adăugat.'); render();
     });
   });
@@ -1587,7 +1563,7 @@ function muModal(unit, rid) {
      <label class="f">Prenume<input id="mu-first" required autocomplete="off"></label><label class="f">Nume<input id="mu-last" required autocomplete="off"></label>
      <label class="f">E-mail<input id="mu-email" type="email" required autocomplete="off"></label><label class="f">Telefon (opțional)<input id="mu-phone" type="tel" autocomplete="off"></label></div>
     <div class="stack" style="gap:6px"><b>Pe ce unități</b><div id="mu-units" class="stack" style="gap:4px"></div></div>
-    <p class="muted small" style="margin:0">Cererea ajunge la administrație. După aprobare, persoana primește invitația pe email.</p><p class="err" id="mu-err"></p>
+    <p class="muted small" style="margin:0">Cererea ajunge la administrație. După aprobare, persoana își face singură cont, cu acest email.</p><p class="err" id="mu-err"></p>
     <div class="row" style="justify-content:flex-end"><button type="button" class="btn ghost" data-act="m-close">Renunță</button><button class="btn" type="submit">${r ? 'Salvează modificarea' : 'Trimite cererea'}</button></div></form>`, w => {
     const box = w.querySelector('#mu-units'), relSel = w.querySelector('#mu-rel');
     relSel.value = rel0;
@@ -1619,7 +1595,7 @@ const reqOwn = r => r.kind !== 'adaugare' && (r.old_relation || r.relation) === 
 const reqCard = reqs => reqs.length ? `<div class="card stack" style="border-color:var(--warn)"><h3>Cereri de la locatari (${reqs.length})</h3><p class="muted small">Persoane adăugate, scoase sau cu rolul schimbat de proprietari pe unitățile lor. Dacă locatarul modifică o cerere, se actualizează aici, în aceeași cerere.</p>
   <div class="list">${reqs.map(r => `<div class="item" style="flex-wrap:wrap">${ic('user')}<span class="grow stack" style="gap:2px"><span>${r.kind === 'stergere' ? '<span class="chip bad">Scoatere</span> ' : r.kind === 'schimbare' ? '<span class="chip warn">Schimbare de rol</span> ' : '<span class="chip ok">Adăugare</span> '}<b>${esc(r.first_name + ' ' + r.last_name)}</b> · ${r.kind === 'schimbare' ? `${esc(REL[r.old_relation] || REL[r.relation === 'chirias' ? 'membru_familie' : 'chirias'])} → ` : ''}${esc(REL[r.relation] || '')} · <span data-notr>${esc((r.units || []).join(', '))}</span></span>
    <span class="muted small">${esc(r.email)}${r.phone ? ' · ' + esc(r.phone) : ''} · cerută de ${esc(fullName(r.req || {}))} · ${fmtDT(r.created_at)}${r.edits ? ` · <b>modificată de ${r.edits} ${r.edits === 1 ? 'dată' : 'ori'}</b>, ultima ${fmtDT(r.updated_at)}` : ''}</span>${reqOwn(r) ? '<span class="chip bad" style="align-self:flex-start;white-space:normal">E coproprietar: verifică actele înainte de aprobare</span>' : ''}</span>
-   <span class="row" style="gap:6px">${r.kind === 'stergere' ? `<button class="btn sm" data-act="mr-approve" data-id="${r.id}" data-rm="1" data-own="${reqOwn(r) ? 1 : ''}" data-n="${esc(r.first_name + ' ' + r.last_name)}">Aprobă scoaterea</button>` : r.kind === 'schimbare' ? `<button class="btn sm" data-act="mr-approve" data-id="${r.id}" data-ch="1" data-own="${reqOwn(r) ? 1 : ''}" data-n="${esc(r.first_name + ' ' + r.last_name)}">Aprobă schimbarea</button>` : `<button class="btn sm" data-act="mr-approve" data-id="${r.id}" data-inv="1">Aprobă și trimite invitația</button><button class="btn ghost sm" data-act="mr-approve" data-id="${r.id}">Doar aprobă</button>`}<button class="btn quiet sm" data-act="mr-reject" data-id="${r.id}">Respinge</button></span></div>`).join('')}</div></div>` : '';
+   <span class="row" style="gap:6px">${r.kind === 'stergere' ? `<button class="btn sm" data-act="mr-approve" data-id="${r.id}" data-rm="1" data-own="${reqOwn(r) ? 1 : ''}" data-n="${esc(r.first_name + ' ' + r.last_name)}">Aprobă scoaterea</button>` : r.kind === 'schimbare' ? `<button class="btn sm" data-act="mr-approve" data-id="${r.id}" data-ch="1" data-own="${reqOwn(r) ? 1 : ''}" data-n="${esc(r.first_name + ' ' + r.last_name)}">Aprobă schimbarea</button>` : `<button class="btn sm" data-act="mr-approve" data-id="${r.id}">Aprobă</button>`}<button class="btn quiet sm" data-act="mr-reject" data-id="${r.id}">Respinge</button></span></div>`).join('')}</div></div>` : '';
 async function unitsModal(id) {
   const p = (S.cache.people || []).find(x => x.id === id); if (!p) return;
   const ctx = await unitCtx(), cur = activeUnits(p), myAcc = ctx.acc.filter(a => a.person_id === id), yday = dateInput(new Date(Date.now() - 86400000));
@@ -1667,7 +1643,7 @@ async function saleModal(st = {}) {
     <p class="muted small">Debifează pe cine rămâne (de exemplu un chiriaș care continuă cu noul proprietar).</p></div>
    <div class="stack" style="gap:6px"><b>Noul proprietar</b><div class="form-grid"><label class="f">Prenume<input id="sl-first" required></label><label class="f">Nume<input id="sl-last" required></label>
     <label class="f">E-mail<input id="sl-email" type="email" required></label><label class="f">Telefon<input id="sl-phone" type="tel"></label></div></div>
-   <div class="note" style="background:var(--gold-soft)">${ic('gate')}<span><b>Ce se întâmplă la confirmare:</b><br>• Persoanele bifate trec pe „Fost locatar”, nu se mai pot loga, dar rămân în istoric.<br>• Mașinile lor sunt șterse din aplicație și scoase din barieră.<br>• Linkul de vizitatori al apartamentului se schimbă; cel vechi nu mai funcționează.<br>• Rezervările de parcare de la data vânzării se anulează.<br>• Noul proprietar apare ca „Neinvitat încă”; îi trimiți invitația din tabel.</span></div>` : '<p class="muted">Scrie unitatea ca să vezi cine e în ea și ce se schimbă.</p>'}
+   <div class="note" style="background:var(--gold-soft)">${ic('gate')}<span><b>Ce se întâmplă la confirmare:</b><br>• Persoanele bifate trec pe „Fost locatar”, nu se mai pot loga, dar rămân în istoric.<br>• Mașinile lor sunt șterse din aplicație și scoase din barieră.<br>• Linkul de vizitatori al apartamentului se schimbă; cel vechi nu mai funcționează.<br>• Rezervările de parcare de la data vânzării se anulează.<br>• Noul proprietar apare ca „Fără cont”; își face singur cont, cu emailul scris aici.</span></div>` : '<p class="muted">Scrie unitatea ca să vezi cine e în ea și ce se schimbă.</p>'}
    <p class="err" id="sl-err"></p>
    <div class="row" style="justify-content:flex-end"><button type="button" class="btn ghost" data-act="m-close">Renunță</button><button class="btn" type="submit" ${unit ? '' : 'disabled'}>Confirmă schimbarea</button></div></form>`, w => {
     const u = w.querySelector('#sl-unit'); u.addEventListener('change', () => { if (units.some(x => x.code === u.value.trim())) saleModal({ unit: u.value.trim(), date: w.querySelector('#sl-date').value }); });
@@ -1857,24 +1833,23 @@ async function pagesClick(a, b) {
     case 'em-open': emailModal(); return true;
     case 'pw': S.mustSetPassword = true; render(); return true;
     case 'u-add': addUserModal(); return true;
-    case 'inv-open': inviteModal(); return true;
     case 'sale-open': saleModal(); return true;
     case 'au-open': auditModal(pid); return true;
     case 'u-units': unitsModal(pid); return true;
     case 'u-deact': deactModal(pid); return true;
-    case 'u-invite': { const p = P(); b.disabled = true; try { await invitePerson(p); toast('Invitația a plecat la ' + p.email + '.'); render(); } catch (e) { b.disabled = false; toast(errMsg(e)); } } return true;
     case 'u-deactivate': case 'u-activate': case 'u-approve': case 'u-reject': {
       const p = P(), to = a === 'u-deactivate' || a === 'u-reject' ? (a === 'u-reject' ? 'fost' : 'dezactivat') : a === 'u-approve' ? 'neinvitat' : (p.auth_user_id ? 'inregistrat' : 'neinvitat');
+      if (a === 'u-activate') { const un = activeUnits(p).map(m => m.unit_code).join(', ');
+        if (!await askConfirm({ title: 'Reactivezi contul?', html: `<p data-notr><b>${esc(fullName(p))}</b>${un ? ' · ' + esc(un) : ''}</p><p>${p.auth_user_id ? 'Persoana se va putea loga din nou în aplicație, cu parola pe care o avea.' : 'Persoana își va putea face cont în aplicație.'}</p>${un ? '' : '<p>Acum nu are nicio unitate. După reactivare, adaugă-i una din butonul „Unități”.</p>'}`, ok: 'Da, reactivează' })) return true; }
       const { error } = await sb.from('people').update({ status: to, ...(a === 'u-activate' ? { until_date: null } : {}) }).eq('id', p.id); if (error) { toast(errMsg(error)); return true; }
       await audit(p.id, 'Status', USTAT[p.status]?.[0], USTAT[to][0]); p.status = to; closeModal();
-      toast({ 'u-deactivate': 'Cont dezactivat.', 'u-activate': 'Cont reactivat.', 'u-approve': 'Cerere aprobată. Acum îi poți trimite invitația.', 'u-reject': 'Cerere respinsă.' }[a]); render(); } return true;
+      toast({ 'u-deactivate': 'Cont dezactivat.', 'u-activate': 'Cont reactivat.', 'u-approve': 'Cerere aprobată. Persoana își poate face cont.', 'u-reject': 'Cerere respinsă.' }[a]); render(); } return true;
     case 'mu-add': muModal(b.dataset.u); return true;
     case 'mu-edit': muModal(null, pid); return true;
     case 'mu-cancel': if (!confirm('Anulezi cererea? Administrația nu o mai vede.')) return true; { const { error } = await sb.rpc('anuleaza_cerere', { p_id: pid }); if (error) toast(errMsg(error)); else { toast('Cererea a fost anulată.'); render(); } } return true;
     case 'mr-approve': { if (b.dataset.own && !await askConfirm({ title: 'Aprobi pentru un coproprietar?', html: `<p data-notr><b>${esc(b.dataset.n)}</b></p><p>Persoana nu va mai apărea ca proprietar pe unitate. Aprobă doar dacă ai verificat actele.</p>`, ok: 'Aprobă', danger: true })) return true;
       b.disabled = true; const { data: np, error } = await sb.rpc('aproba_cerere', { p_id: pid }); if (error) { b.disabled = false; toast(errMsg(error)); return true; }
       S.cache.people = null; let msg = b.dataset.rm ? 'Scoatere aprobată. Persoana nu mai apare pe unitate.' : b.dataset.ch ? 'Rolul a fost schimbat.' : 'Cerere aprobată. Persoana apare acum la Utilizatori.';
-      if (b.dataset.inv) { const { data: pp } = await sb.from('people').select('*').eq('id', np).maybeSingle(); if (pp && !pp.auth_user_id) { try { await invitePerson(pp); msg = 'Cerere aprobată și invitația a plecat la ' + pp.email + '.'; } catch (e) { msg = 'Cerere aprobată, dar invitația nu a plecat: ' + errMsg(e); } } else if (pp) msg = 'Cerere aprobată. Persoana avea deja cont, vede acum și unitățile noi.'; }
       toast(msg); render(); } return true;
     case 'mr-reject': { const note = prompt('Motivul respingerii (îl vede locatarul, opțional):', ''); if (note === null) return true; const { error } = await sb.rpc('respinge_cerere', { p_id: pid, p_note: note }); if (error) toast(errMsg(error)); else { toast('Cerere respinsă.'); render(); } } return true;
     case 'tk-forward': forwardModal(b.dataset.id); return true;
