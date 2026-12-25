@@ -436,6 +436,8 @@ const EN = {
 "Generezi alt link? Cel vechi nu va mai funcționa.": "Generate a new link? The old one will stop working.",
 "Glisează stânga–dreapta ca să vezi tot": "Swipe left–right to see everything",
 "Harta parcării pentru vizitatori": "Visitor parking map",
+"Harta parcării": "Parking map",
+"Numărul de locuri libere e calculat după rezervări. Pe hartă, mașinile sunt puse orientativ, nu exact pe locul unde au parcat.": "The number of free spaces is based on bookings. Cars on the map are placed as a guide, not exactly where they are parked.",
 "Hotărâri": "Decisions",
 "Ieșire": "Exit",
 "Ieșire manuală": "Manual exit",

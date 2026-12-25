@@ -2,7 +2,7 @@
 // Date și login: Supabase. Cheia de mai jos e cheia PUBLICĂ (sigură în browser);
 // accesul la date e controlat în baza de date prin Row Level Security.
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
-import { startI18n, setLang, isEN } from './i18n.js?v=35';
+import { startI18n, setLang, isEN } from './i18n.js?v=36';
 
 // buton RO / EN (limba se ține minte în browser)
 const langBtn = () => `<div class="langbtn" role="group" aria-label="Limba / Language" data-notr>${ic('globe')}<button type="button" data-act="setlang" data-l="ro" aria-pressed="${!isEN()}">RO</button><button type="button" data-act="setlang" data-l="en" aria-pressed="${isEN()}">EN</button></div>`;
@@ -114,7 +114,7 @@ const REL = { proprietar: 'Proprietar', chirias: 'Chiriaș', membru_familie: 'Me
 const isTenantOnly = () => { const all = [...(S.units || []), ...(S.anexe || [])]; return all.length > 0 && all.every(u => u.relation === 'chirias'); };
 function menu() {
   const a = S.me?.access;
-  if (a === 'paza') return [['paza', 'Vizitatori azi', 'gate'], ['tichete', 'Tichete', 'ticket']];
+  if (a === 'paza') return [['paza', 'Vizitatori azi', 'gate'], ['harta', 'Harta parcării', 'parking'], ['tichete', 'Tichete', 'ticket']];
   if (a === 'contabilitate') return [['tichete', 'Tichete', 'ticket'], ['raport', 'Raport parcări', 'chart']];
   if (a === 'handyman' || a === 'facility') return [['tichete', 'Tichete', 'ticket']];
   // fără „Acasă”: adminul pornește din Tichete, utilizatorul din Parcare
@@ -389,15 +389,18 @@ function mapSVG({ busy = new Set() } = {}) {
   return `<svg class="map gmap" viewBox="0 0 1280 704" role="group" aria-label="Planul de acces: intră pe banda 2, urmează aleea principală, apoi virează la dreapta între blocurile A1a și A1b, unde sunt locurile pentru vizitatori"><g text-anchor="middle">${g}</g></svg>`;
 }
 
+// câte locuri sunt ocupate acum și care se desenează ocupate pe hartă
+function spotsNow(occ, now) {
+  const active = occ.filter(o => new Date(o.starts_at) <= now && new Date(o.ends_at) > now), n = Math.min(active.length, SPOTS_N);
+  return { busy: busyPick(n, active.map(o => o.starts_at + o.spot_code).sort().join('|')), free: SPOTS_N - n };
+}
 async function pageParking() {
   const now = new Date(), from = new Date(now.getTime() - 86400000), to = new Date(now.getTime() + 31 * 86400000 - 86400000);
   const { data: occ, error } = await sb.rpc('spot_occupancy', { p_from: from.toISOString(), p_to: to.toISOString() });
   if (error) throw error;
   S.cache.occ = occ || [];
   const { data: bst } = await sb.rpc('bariera_stare');
-  const active = S.cache.occ.filter(o => new Date(o.starts_at) <= now && new Date(o.ends_at) > now);
-  const nBusy = Math.min(active.length, SPOTS_N), free = SPOTS_N - nBusy;
-  const busy = busyPick(nBusy, active.map(o => o.starts_at + o.spot_code).sort().join('|'));
+  const { busy, free } = spotsNow(S.cache.occ, now);
   const can = S.units.length > 0;
   // sus harta, dedesubt locurile libere + butonul și linkul pentru vizitatori, apoi rezervările mele (nu mai e pagină separată)
   return `<div class="head pk-head"><h1>Parcare vizitatori</h1></div>${bariereJosHTML(bst)}
@@ -1758,6 +1761,20 @@ async function pageGuard() {
   ${!(data || []).length ? '<p class="muted">Nicio rezervare de vizitator azi.</p>' : ''}
   <p class="muted small">Lista se actualizează singură la 30 de secunde. Intrările și ieșirile vin de la barieră. Când bariera citește numărul dar nu se ridică și îl lași să intre, apasă „A intrat”: altfel intrarea nu se socotește.</p>`;
 }
+// harta pentru pază: doar de văzut, fără rezervări
+async function pageGuardMap() {
+  const now = new Date();
+  const { data: occ, error } = await sb.rpc('spot_occupancy', { p_from: now.toISOString(), p_to: new Date(now.getTime() + 60000).toISOString() });
+  if (error) throw error;
+  const { busy, free } = spotsNow(occ || [], now);
+  return `<div class="head pk-head"><h1>Harta parcării</h1></div>
+  <div class="card pk-map"><div class="mapscroll">${mapSVG({ busy })}</div></div>
+  <div class="card pkhero">
+    <div class="pkcount"><span class="n">${free}<span class="of">/${SPOTS_N}</span></span><span class="l">${free === 1 ? 'loc liber acum' : 'locuri libere acum'}</span></div>
+    <p class="pk-note">Vizitatorul poate parca pe orice loc liber marcat cu verde pe hartă. Locurile nu sunt dedicate. Locul marcat cu roșu e doar pentru curier sau taxi.</p>
+    <p class="muted small">Numărul de locuri libere e calculat după rezervări. Pe hartă, mașinile sunt puse orientativ, nu exact pe locul unde au parcat.</p>
+  </div>`;
+}
 function guardModal(kind, id) {
   const r = (S.cache.gres || []).find(x => x.id === id); if (!r) return;
   const n = new Date(), marks = (S.cache.gmarks || []).filter(m => m.reservation_id === id);
@@ -1944,7 +1961,12 @@ async function pagesClick(a, b) {
   }
   return false;
 }
-setInterval(() => { if (S.me && S.route === 'paza' && !document.getElementById('m-wrap') && document.activeElement?.id !== 'g-q') render(); }, 30000);
+async function guardRefresh() {
+  if (!S.me || !['paza', 'harta'].includes(S.route) || document.getElementById('m-wrap') || document.activeElement?.id === 'g-q') return;
+  const x = document.querySelector('.mapscroll')?.scrollLeft; await render();
+  const m = document.querySelector('.mapscroll'); if (x && m) m.scrollLeft = x; // harta glisată pe telefon rămâne unde era
+}
+setInterval(guardRefresh, 30000);
 
 
 /* ---------- randare ---------- */
@@ -1981,10 +2003,11 @@ async function render(searchId) {
   if (!String(S.me.phone || '').replace(/\D/g, '').length) { root.innerHTML = phoneView(); bind(); return; }
   if (S.route === 'tichet') { location.replace(`#tichete/${S.param || ''}`); return; }
   if (S.route === 'tichet-nou') { S.cache.newTicket = true; location.replace('#tichete'); return; }
-  const pages = { instalare: pageInstall, unitati: pageMyUnits, acasa: pageHome, parcare: pageParking, istoric: pageHistory, vehicule: pageVehicles, paza: pageGuard, tichete: pageTickets, anunturi: pageAnn, documente: pageDocs, contacte: pageContacts, profil: pageProfile, utilizatori: pageUsers, raport: pageReport, rezervari: pageReservations };
+  const pages = { instalare: pageInstall, unitati: pageMyUnits, acasa: pageHome, parcare: pageParking, istoric: pageHistory, vehicule: pageVehicles, paza: pageGuard, harta: pageGuardMap, tichete: pageTickets, anunturi: pageAnn, documente: pageDocs, contacte: pageContacts, profil: pageProfile, utilizatori: pageUsers, raport: pageReport, rezervari: pageReservations };
   let fn = pages[S.route] || pageHome;
   if (S.route === 'paza' && !isGuard()) fn = pageHome;
   if (isAdmin() && ['unitati', 'vehicule', 'istoric', 'paza', 'parcare', 'contacte'].includes(S.route)) { location.replace('#tichete'); return; }
+  if (S.route === 'harta' && !isGuardOnly()) { location.replace('#' + menu()[0][0]); return; }
   if (S.route === 'istoric') { location.replace('#parcare'); return; } // rezervările mele sunt acum pe pagina Parcare vizitatori
   if (isTenantOnly() && ['unitati', 'documente'].includes(S.route)) { location.replace('#parcare'); return; }
   if (!isStaff() && (S.route === 'acasa' || !pages[S.route])) { location.replace('#' + menu()[0][0]); return; }
