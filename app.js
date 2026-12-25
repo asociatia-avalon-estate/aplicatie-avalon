@@ -963,7 +963,7 @@ async function pageAnn() {
 }
 const annDraft = () => S.cache.annDraft || (S.cache.annDraft = { title: '', body: '', kind: 'Informare', aud: '', titleEn: '', bodyEn: '', enManual: false, trFor: '' });
 async function composerHTML() {
-  const d = annDraft(), blocks = [...new Set((await unitsList()).map(u => u.building).filter(Boolean))].sort();
+  const d = annDraft(), blocks = [...new Set((await unitsList()).filter(u => !['parcare', 'boxa', 'bicicleta'].includes(u.kind)).map(u => u.building).filter(Boolean))].sort(); // doar blocurile cu locuințe: la subsoluri și parcări anunțul nu ar ajunge la nimeni
   return `<div class="composer"><form class="card stack" id="an-form"><h3>Anunț nou</h3>
    <div class="form-grid"><label class="f">Tip<select id="an-kind" class="an-f">${Object.keys(ANN_CATS).map(c => `<option ${d.kind === c ? 'selected' : ''}>${c}</option>`).join('')}</select></label>
     <label class="f">Către<select id="an-aud" class="an-f"><option value="">Toți locatarii</option>${blocks.map(b => `<option value="${esc(b)}" ${d.aud === b ? 'selected' : ''}>Bloc ${esc(b)}</option>`).join('')}</select></label></div>
@@ -1457,7 +1457,7 @@ async function pageUsers() {
    <div class="form-grid fg3">
     <label class="f">Zonă<select id="u-block">${['Toate', ...blocks].map(x => opt(x, b, BLKL[x] || x)).join('')}</select></label>
     <label class="f">Acces<select id="u-acc">${opt('toate', ac, 'Toate')}${Object.entries(ACCESS).map(([k, v]) => opt(k, ac, v[0])).join('')}</select></label>
-    <label class="f">Status<select id="u-stat">${opt('toate', st, 'Toate')}${Object.entries(USTAT).filter(([k]) => k !== 'invitat').map(([k, v]) => opt(k, st, v[0])).join('')}</select></label></div>
+    <label class="f">Status<select id="u-stat">${opt('toate', st, 'Toate')}${Object.entries(USTAT).filter(([k]) => !['invitat', 'in_asteptare'].includes(k)).map(([k, v]) => opt(k, st, v[0])).join('')}</select></label></div>
    <p class="muted small">${list.length} utilizatori</p>
    <div class="tablewrap"><table class="rep users"><thead><tr><th>Nume și contact</th><th>Apartament</th><th>Mașini</th><th>Parcare</th><th>Relația cu apartamentul</th><th>Acces în aplicație</th><th>Status</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="8" class="muted">Niciun utilizator găsit.</td></tr>'}</tbody></table></div></div>`;
 }
