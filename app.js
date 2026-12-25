@@ -2,7 +2,7 @@
 // Date și login: Supabase. Cheia de mai jos e cheia PUBLICĂ (sigură în browser);
 // accesul la date e controlat în baza de date prin Row Level Security.
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
-import { startI18n, setLang, isEN } from './i18n.js?v=34';
+import { startI18n, setLang, isEN } from './i18n.js?v=35';
 
 // buton RO / EN (limba se ține minte în browser)
 const langBtn = () => `<div class="langbtn" role="group" aria-label="Limba / Language" data-notr>${ic('globe')}<button type="button" data-act="setlang" data-l="ro" aria-pressed="${!isEN()}">RO</button><button type="button" data-act="setlang" data-l="en" aria-pressed="${isEN()}">EN</button></div>`;
@@ -130,7 +130,7 @@ function parseHash() {
   const [r, p] = h.split('/');
   S.route = r; S.param = p ? decodeURIComponent(p) : null;
 }
-window.addEventListener('hashchange', () => { closeModal(); document.getElementById('pk-wrap')?.remove(); document.querySelector('.sheet')?.remove(); parseHash(); render(); });
+window.addEventListener('hashchange', () => { closeModal(); S.pk = null; pkGone(); document.querySelector('.sheet')?.remove(); parseHash(); render(); });
 
 /* ---------- login ----------
    Pași: 'parola' (email + parolă, implicit) → sau 'email' (cer cod) → 'code' (introduc codul)
@@ -300,6 +300,14 @@ const ALL_SPOTS = MAP_SPOTS.filter(s => !OFF_SPOTS.has(s)), SPOTS_N = ALL_SPOTS.
 const GAP_MS = 0; // fără pauză între rezervări: orele se taxează după intrarea/ieșirea reală la barieră
 const ORIENT = 'Locul ales e orientativ: după rezervare, vizitatorul poate parca pe orice loc liber marcat pentru vizitatori.';
 const hhmm = d => fmtTime(d);
+// un formular se trimite o singură dată: cât prima trimitere e în lucru, a doua atingere nu face nimic
+const inLucru = new WeakSet();
+function oData(fn) {
+  return async e => {
+    const f = e.target; if (inLucru.has(f)) { e.preventDefault(); return; }
+    inLucru.add(f); try { await fn(e); } finally { inLucru.delete(f); }
+  };
+}
 const nowMin = () => { const x = new Date(); x.setSeconds(0, 0); return x; };
 const inPast = s => s < new Date(Date.now() - 5 * 60000);
 const roundUp30 = d => { const x = new Date(d); x.setSeconds(0, 0); const m = x.getMinutes(); if (m === 0) return x; x.setMinutes(m <= 30 ? 30 : 60); return x; };
@@ -472,6 +480,14 @@ async function pagePublic(token) {
 // rezervări cu cel mult 30 de zile înainte: datele de după limită nu se pot alege (fără mesaj)
 const maxDay = () => dateInput(new Date(Date.now() + 30 * 86400000));
 const clampDay = el => { if (el && el.value && el.value > el.max) el.value = el.max; };
+// linkul public: când se mută sosirea, plecarea se mută odată cu ea
+function pubFollow() {
+  const g = id => document.getElementById(id), at = (d, t) => new Date(`${g(d).value}T${g(t).value}`); if (!g('pb-date')) return;
+  let dur = at('pb-end', 'pb-to') - at('pb-date', 'pb-from');
+  const move = () => { const s = at('pb-date', 'pb-from'); if (isNaN(s)) return; const e = new Date(s.getTime() + dur); g('pb-end').min = g('pb-date').value; g('pb-end').value = dateInput(e); g('pb-to').value = hhmm(e); };
+  const keep = () => { const d = at('pb-end', 'pb-to') - at('pb-date', 'pb-from'); if (d > 0) dur = d; };
+  ['pb-date', 'pb-from'].forEach(i => g(i).addEventListener('change', move)); ['pb-end', 'pb-to'].forEach(i => g(i).addEventListener('change', keep));
+}
 async function onPubSubmit(e) {
   e.preventDefault();
   ['pb-date', 'pb-end'].forEach(i => clampDay(document.getElementById(i)));
@@ -540,7 +556,7 @@ function nextFree(spot, start, durMs) {
 function openPk() {
   const s = nowMin(), e = new Date(s.getTime() + 1 * 3600000); // implicit 1 oră
   // implicit „Câteva ore”; dacă ora de plecare e mai mică decât cea de sosire, înseamnă a doua zi
-  S.pk = { mode: 'ore', date: dateInput(s), from: hhmm(s), endDate: dateInput(e), to: hhmm(e), plate: '', guest: '', unit: S.units[0]?.code };
+  S.pk = { mode: 'ore', date: dateInput(s), from: hhmm(s), endDate: dateInput(e), to: hhmm(e), plate: '', guest: '', unit: S.units[0]?.code, dur: 3600000 };
   showPk();
 }
 const freeSpotsIn = (s, e) => ALL_SPOTS.filter(sp => !(S.cache.occ || []).some(o => o.spot_code === sp && clashes(o, s, e)));
@@ -556,7 +572,28 @@ function pkStatusHTML() {
   if (e <= new Date()) return '<p class="err">Intervalul ales e deja în trecut.</p>';
   if (inPast(s)) return '<p class="err">Ora sosirii a trecut. Alege ora de acum sau mai târziu.</p>';
   if (!freeSpotsIn(s, e).length) return '<div class="note" style="background:var(--bad-soft)"><span><b style="color:var(--bad)">Toate locurile sunt rezervate</b> în intervalul ales. Alege altă oră.</span></div>';
+  if (p.mode !== 'zile' && dateInput(e) !== dateInput(s)) return `<p class="muted small">Plecarea e a doua zi, ${fmtDT(e)}.</p>`;
   return '';
+}
+const pkIsDur = h => { const { s, e } = pkRange(); return S.pk.mode !== 'zile' && e - s === h * 3600000; };
+// plecarea = sosirea + durata aleasă
+function pkSetEnd(s, ms) { const e = new Date(s.getTime() + ms); S.pk.dur = ms; S.pk.endDate = dateInput(e); S.pk.to = hhmm(e); }
+// scrie valorile în fereastra deschisă, fără s-o refacă (pe telefon refacerea pierdea atingeri și poziția de derulare)
+function pkSync() {
+  const p = S.pk, w = document.getElementById('pk-wrap'); if (!p || !w) return;
+  const set = (id, v) => { const el = w.querySelector('#' + id); if (el && el.value !== v) el.value = v; };
+  set('pm-date', p.date); set('pm-from', p.from); set('pm-to', p.to); set('pm-plate', p.plate);
+  const en = w.querySelector('#pm-end'); if (en) { en.min = p.date; set('pm-end', p.endDate); }
+  w.querySelectorAll('[data-act="pk-dur"]').forEach(b => b.setAttribute('aria-pressed', pkIsDur(+b.dataset.h)));
+  w.querySelectorAll('[data-act="pk-plate"]').forEach(b => b.setAttribute('aria-pressed', plateNorm(p.plate) === b.dataset.p));
+  w.querySelector('#pk-status').innerHTML = pkStatusHTML();
+}
+function onPkField(id) {
+  readPk(); const p = S.pk; if (!p) return;
+  // se mută sosirea: plecarea se mută odată cu ea, cu aceeași durată
+  if ((id === 'pm-date' || id === 'pm-from') && p.from) pkSetEnd(new Date(`${p.date}T${p.from}`), p.dur);
+  else if (id === 'pm-to' || id === 'pm-end') { const { s, e } = pkRange(); if (e > s) p.dur = e - s; }
+  pkSync();
 }
 async function pkModalHTML() {
   await tarif();
@@ -574,7 +611,7 @@ async function pkModalHTML() {
   ${p.mode === 'zile' ? `<div class="form-grid"><label class="f">Ziua sosirii<input type="date" id="pm-date" class="pm-f" value="${p.date}" min="${today}" max="${max}"></label><label class="f">Ora sosirii<input type="time" id="pm-from" class="pm-f" value="${p.from}" step="60"></label>
    <label class="f">Ziua plecării<input type="date" id="pm-end" class="pm-f" value="${p.endDate}" min="${p.date}"></label><label class="f">Ora plecării<input type="time" id="pm-to" class="pm-f" value="${p.to}" step="60"></label></div>`
     : `<div class="form-grid fg3"><label class="f">Ziua<input type="date" id="pm-date" class="pm-f" value="${p.date}" min="${today}" max="${max}"></label><label class="f">De la<input type="time" id="pm-from" class="pm-f" value="${p.from}" step="60"></label><label class="f">Până la<input type="time" id="pm-to" class="pm-f" value="${p.to}" step="60"></label></div>
-   <div class="row" style="gap:6px">${[1, 2, 3, 4, 6].map(h => `<button type="button" class="chip pick" data-act="pk-dur" data-h="${h}">${h} ${h === 1 ? 'oră' : 'ore'}</button>`).join('')}</div>`}
+   <div class="row" style="gap:6px">${[1, 2, 3, 4, 6].map(h => `<button type="button" class="chip pick" data-act="pk-dur" data-h="${h}" aria-pressed="${pkIsDur(h)}">${h} ${h === 1 ? 'oră' : 'ore'}</button>`).join('')}</div>`}
   <div id="pk-status">${pkStatusHTML()}</div>
   <div class="stack" style="gap:6px">
    ${S.cache.myPlates.length ? `<div class="row">${S.cache.myPlates.map(pl => `<button type="button" class="chip pick" data-act="pk-plate" data-p="${esc(pl)}" aria-pressed="${plateNorm(p.plate) === pl}">${esc(pl)}</button>`).join('')}</div>` : ''}
@@ -582,12 +619,15 @@ async function pkModalHTML() {
   <p class="err" id="pm-err"></p>
   <div class="row" style="justify-content:flex-end"><button type="button" class="btn quiet" data-act="pk-close">Renunță</button><button class="btn" type="submit">${ic('parking')} Rezervă</button></div></form>`;
 }
+const pkGone = () => document.querySelectorAll('#pk-wrap').forEach(x => x.remove());
 async function showPk() {
-  document.getElementById('pk-wrap')?.remove();
-  if (!S.pk) return;
-  const w = document.createElement('div'); w.id = 'pk-wrap'; w.innerHTML = await pkModalHTML(); document.body.appendChild(w);
-  w.querySelector('#pk-form').addEventListener('submit', onPkSubmit);
-  w.querySelectorAll('.pm-f').forEach(el => el.addEventListener('change', () => { readPk(); if (el.id === 'pm-date' || el.id === 'pm-from' || el.id === 'pm-to' || el.id === 'pm-end') document.getElementById('pk-status').innerHTML = pkStatusHTML(); }));
+  const p = S.pk; if (!p) { pkGone(); return; }
+  const html = await pkModalHTML();
+  if (S.pk !== p) return; // între timp s-a închis sau s-a deschis alta
+  pkGone();
+  const w = document.createElement('div'); w.id = 'pk-wrap'; w.innerHTML = html; document.body.appendChild(w);
+  w.querySelector('#pk-form').addEventListener('submit', oData(onPkSubmit));
+  w.querySelectorAll('.pm-f').forEach(el => el.addEventListener('change', () => onPkField(el.id)));
 }
 function readPk() {
   const p = S.pk, g = id => document.getElementById(id); if (!p || !g('pm-date')) return;
@@ -609,7 +649,7 @@ async function onPkSubmit(e) {
   const btn = e.submitter || document.querySelector('#pk-form button[type=submit]'); if (btn?.disabled) return; if (btn) btn.disabled = true;
   const { data: rz, error } = await sb.from('reservations').insert({ spot_code: spot, unit_code: p.unit || S.units[0]?.code, created_by: S.me.id, source: isAdmin() ? 'admin' : 'app', plate, guest_name: p.guest.trim() || null, starts_at: s.toISOString(), ends_at: en.toISOString() }).select('id').single();
   if (error) { if (btn) btn.disabled = false; err.textContent = errMsg(error); return; }
-  S.pk = null; S.cache.myPlates = null; document.getElementById('pk-wrap')?.remove();
+  S.pk = null; S.cache.myPlates = null; pkGone();
   if (S.route === 'parcare') render();
   // așteptăm confirmarea de la barieră; fereastra de așteptare nu se închide cu clic pe fundal
   openModal(`<div class="modal b2modal" role="status" aria-live="polite">${b2WaitHTML()}<p class="muted small">Trimitem numărul <b data-notr>${esc(plate)}</b> la barieră. Durează de obicei câteva secunde.</p></div>`);
@@ -729,7 +769,7 @@ async function vehModal(id) {
    ${v?.inside ? `<p class="note small">${canSave ? 'Mașina e acum în complex. Poți schimba locul, dar nu și zona, până iese.' : 'Mașina e acum în complex. O poți muta după ce iese.'}</p>` : `<p class="muted small">${v ? 'Mașina se scoate din locurile debifate și intră pe cele noi în câteva secunde.' : 'Mașina intră pe locul ales din fiecare zonă bifată și bariera o recunoaște în câteva secunde.'} Pe un loc poți înregistra maximum 5 mașini.</p>`}
    <p class="err" id="vh-err"></p>
    <div class="row" style="justify-content:flex-end"><button type="button" class="btn ghost" data-act="m-close">Renunță</button><button class="btn" type="submit"${canSave ? '' : ' disabled'}>${v ? 'Salvează' : `${ic('plus')} Adaugă mașina`}</button></div></form>`, w => {
-    w.querySelector('#veh-form').addEventListener('submit', e => onVehSave(e, v));
+    w.querySelector('#veh-form').addEventListener('submit', oData(e => onVehSave(e, v)));
     w.querySelectorAll('input[name="vh-zone"]').forEach(cb => cb.addEventListener('change', () => { const s = cb.closest('.vh-zrow').querySelector('select'); if (s) s.disabled = !cb.checked; }));
   });
 }
@@ -1141,13 +1181,13 @@ async function forwardModal(id) {
     ${grp.map(([r, l]) => `<div class="stack" style="gap:4px"><b>${ROLE_L[r]}</b>${l.length ? l.map(p => `<label class="sw small"><span>${esc(fullName(p))}${p.status !== 'inregistrat' ? ' <span class="muted">(nu s-a logat încă)</span>' : ''}</span><input type="checkbox" class="fw-p" value="${p.id}"></label>`).join('') : `<span class="muted small">Nimeni cu acest rol. Îl adaugi din Utilizatori, cu accesul „${ROLE_L[r]}”.</span>`}</div>`).join('')}
     <p class="err" id="fw-err"></p>
     <div class="row" style="justify-content:flex-end"><button type="button" class="btn ghost" data-act="m-close">Renunță</button><button class="btn" type="submit">Trimite</button></div></form>`, w => {
-    w.querySelector('#fw-form').addEventListener('submit', async ev => {
+    w.querySelector('#fw-form').addEventListener('submit', oData(async ev => {
       ev.preventDefault(); const ids = [...w.querySelectorAll('.fw-p:checked')].map(i => i.value);
       if (!ids.length) { w.querySelector('#fw-err').textContent = 'Alege cel puțin o persoană.'; return; }
       const { error: e2 } = await sb.rpc('trimite_tichet', { p_id: id, p_people: ids });
       if (e2) { w.querySelector('#fw-err').textContent = errMsg(e2); return; }
       closeModal(); toast('Tichetul a fost trimis.'); render();
-    });
+    }));
   });
 }
 async function onReply(e) {
@@ -1244,7 +1284,7 @@ function contactModal(id) {
     <label class="f">E-mail<input id="ct-email" type="email" value="${esc(c.email || '')}" placeholder="nume@exemplu.ro"></label>
     <label class="f">Notă (program, când suni)<input id="ct-note" value="${esc(c.note || '')}" placeholder="ex. Luni–vineri, 9:00–17:00"></label></div>
    <p class="err" id="ct-err"></p><p class="muted small">Modificarea apare imediat la toți locatarii.</p>
-   <div class="row" style="justify-content:flex-end"><button type="button" class="btn ghost" data-act="m-close">Renunță</button><button class="btn" type="submit">${id === 'new' ? ic('plus') + ' Adaugă contactul' : 'Salvează'}</button></div></form>`, w => w.querySelector('#ct-form').addEventListener('submit', onContact));
+   <div class="row" style="justify-content:flex-end"><button type="button" class="btn ghost" data-act="m-close">Renunță</button><button class="btn" type="submit">${id === 'new' ? ic('plus') + ' Adaugă contactul' : 'Salvează'}</button></div></form>`, w => w.querySelector('#ct-form').addEventListener('submit', oData(onContact)));
 }
 async function onContact(e) {
   e.preventDefault(); const id = e.target.dataset.id, v = k => document.getElementById(k).value.trim() || null;
@@ -1412,14 +1452,14 @@ function emailModal() {
    <label class="f">E-mail nou<input id="em-new" type="email" required autocomplete="email" placeholder="nume@exemplu.ro"></label>
    <label class="f">Scrie-l încă o dată<input id="em-new2" type="email" required autocomplete="off"></label>
    <p class="err" id="em-err"></p>
-   <div class="row" style="justify-content:flex-end"><button type="button" class="btn ghost" data-act="m-close">Renunță</button><button class="btn" type="submit">${isAdmin() ? 'Trimite linkul de confirmare' : 'Trimite cererea'}</button></div></form>`, w => w.querySelector('#em-form').addEventListener('submit', async ev => {
+   <div class="row" style="justify-content:flex-end"><button type="button" class="btn ghost" data-act="m-close">Renunță</button><button class="btn" type="submit">${isAdmin() ? 'Trimite linkul de confirmare' : 'Trimite cererea'}</button></div></form>`, w => w.querySelector('#em-form').addEventListener('submit', oData(async ev => {
     ev.preventDefault(); const a = document.getElementById('em-new').value.trim().toLowerCase(), b = document.getElementById('em-new2').value.trim().toLowerCase(), err = document.getElementById('em-err');
     if (a !== b) { err.textContent = 'Cele două adrese nu sunt la fel.'; return; }
     if (a === S.me.email.toLowerCase()) { err.textContent = 'Aceasta e deja adresa ta.'; return; }
     if (!isAdmin()) { const { error } = await sb.rpc('cere_date', { p_email: a }); if (error) { err.textContent = errMsg(error); return; } closeModal(); toast('Cererea a fost trimisă administrației.'); render(); return; }
     const error = await sendEmailLink(a); if (error) { err.textContent = errMsg(error); return; }
     closeModal(); toast('Ți-am trimis linkul de confirmare la ' + a + '.'); render();
-  }));
+  })));
 }
 
 /* utilizatori */
@@ -1508,15 +1548,15 @@ async function addUserModal() {
    ${unitPickers('ua', ctx)}
    <label class="f">Relația cu unitățile alese<select id="ua-rel">${Object.entries(REL).filter(([k]) => k !== 'fara_apartament').map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></label>
    <label class="f">Acces în aplicație<select id="ua-acc">${accOpts().map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join('')}</select></label>
-   <label class="f full">Alt cont Metrici (dacă nu a apărut mai sus)<select id="ua-pk"><option value="">—</option>${free.map(a => `<option value="${a.id}">${esc(pkOpt(a))}</option>`).join('')}</select></label>
+   <label class="f full">Alt cont Metrici (dacă nu a apărut mai sus)<select id="ua-alt"><option value="">—</option>${free.map(a => `<option value="${a.id}">${esc(pkOpt(a))}</option>`).join('')}</select></label>
    <p class="muted small full" style="margin:0">Scrie câteva caractere și alege din listă; poți alege mai multe. Lângă fiecare cod scrie cine îl ocupă acum. Fără apartament: personal / pază.</p></div>
    <p class="err" id="ua-err"></p>
    <div class="row" style="justify-content:flex-end"><button type="button" class="btn ghost" data-act="m-close">Renunță</button><button class="btn" type="submit">Adaugă</button></div></form>`, w => {
     const pk = wireUnitPickers(w, 'ua', ctx);
-    w.querySelector('#ua-form').addEventListener('submit', async ev => {
+    w.querySelector('#ua-form').addEventListener('submit', oData(async ev => {
       ev.preventDefault(); const v = id => document.getElementById(id).value.trim(), err = document.getElementById('ua-err');
       if (pk.pending()) { err.textContent = 'Ai scris un cod care nu e ales din listă. Alege-l din listă sau șterge-l.'; return; }
-      const codes = pk.codes(), rel = v('ua-rel'), accs = [...new Set([...pk.accounts(), v('ua-pk')].filter(Boolean))];
+      const codes = pk.codes(), rel = v('ua-rel'), accs = [...new Set([...pk.accounts(), v('ua-alt')].filter(Boolean))];
       const { data: p, error } = await sb.from('people').insert({ first_name: v('ua-first'), last_name: v('ua-last'), email: v('ua-email').toLowerCase(), phone: v('ua-phone') || null, access: v('ua-acc'), status: 'neinvitat' }).select('*').single();
       if (error) { err.textContent = /duplicate|unique/i.test(error.message) ? 'Există deja o persoană cu acest email.' : errMsg(error); return; }
       if (codes.length) { const { error: e2 } = await sb.from('unit_members').insert(codes.map(c => ({ unit_code: c, person_id: p.id, relation: rel, since: dateInput(new Date()) }))); if (e2) { err.textContent = errMsg(e2); return; } }
@@ -1524,7 +1564,7 @@ async function addUserModal() {
         await audit(p.id, 'Cont de parcare', null, ctx.acc.filter(a => accs.includes(a.id)).map(pkOpt).join('; ')); }
       await audit(p.id, 'Cont nou', null, codes.length ? `${REL[rel]} ${codes.join(', ')}` : 'fără apartament');
       closeModal(); S.cache.people = null; toast('Utilizator adăugat.'); render();
-    });
+    }));
   });
 }
 // unitățile unui utilizator existent: ce are acum (apartamente, parcări, boxe, conturi Metrici) + adăugare / scoatere
@@ -1597,7 +1637,7 @@ function muModal(unit, rid) {
       box.innerHTML = list.map(u => `<label class="sw small"><span><b data-notr>${esc(u.code)}</b> · ${esc(KINDL[u.kind] || 'Unitate')}</span><input type="checkbox" class="mu-u" value="${esc(u.code)}" ${keep.has(u.code) ? 'checked' : ''}></label>`).join('') || '<span class="muted small">Nicio unitate potrivită.</span>';
     };
     draw(); relSel.addEventListener('change', draw);
-    w.querySelector('#mu-form').addEventListener('submit', async ev => {
+    w.querySelector('#mu-form').addEventListener('submit', oData(async ev => {
       ev.preventDefault(); const v = id => w.querySelector('#' + id).value.trim(), err = w.querySelector('#mu-err'), btn = ev.submitter || w.querySelector('button[type=submit]');
       const units = [...box.querySelectorAll('.mu-u:checked')].map(i => i.value);
       if (!units.length) { err.textContent = 'Alege cel puțin o unitate.'; return; }
@@ -1606,7 +1646,7 @@ function muModal(unit, rid) {
       const { error } = r ? await sb.rpc('modifica_cerere', { p_id: r.id, ...args }) : await sb.rpc('cere_persoana', args);
       if (error) { btn.disabled = false; err.textContent = errMsg(error); return; }
       closeModal(); toast(r ? 'Cererea a fost actualizată.' : 'Cererea a fost trimisă la administrație.'); render();
-    });
+    }));
   });
 }
 // administrație: cererile de chiriași / familie trimise de locatari
@@ -1637,7 +1677,7 @@ async function unitsModal(id) {
    <p class="err" id="un-err"></p>
    <div class="row" style="justify-content:flex-end"><button type="button" class="btn ghost" data-act="m-close">Renunță</button><button class="btn" type="submit">Salvează</button></div></form>`, w => {
     const pk = wireUnitPickers(w, 'un', ctx, id);
-    w.querySelector('#un-form').addEventListener('submit', async ev => {
+    w.querySelector('#un-form').addEventListener('submit', oData(async ev => {
       ev.preventDefault(); const err = document.getElementById('un-err'), rel = document.getElementById('un-rel').value;
       if (pk.pending()) { err.textContent = 'Ai scris un cod care nu e ales din listă. Alege-l din listă sau șterge-l.'; return; }
       const add = pk.codes().filter(c => !cur.some(m => m.unit_code === c)), rm = [...w.querySelectorAll('.un-rm:checked')], un = [...w.querySelectorAll('.un-unacc:checked')], accs = pk.accounts();
@@ -1647,7 +1687,7 @@ async function unitsModal(id) {
       if (un.length) { const { error } = await sb.from('parking_accounts').update({ person_id: null }).in('id', un.map(x => x.value)).eq('person_id', id); if (error) { err.textContent = errMsg(error); return; } await audit(id, 'Cont de parcare dezlegat', un.map(x => x.dataset.c).join('; '), null); }
       if (accs.length) { const { error } = await sb.from('parking_accounts').update({ person_id: id }).in('id', accs).is('person_id', null); if (error) { err.textContent = errMsg(error); return; } await audit(id, 'Cont de parcare', null, ctx.acc.filter(a => accs.includes(a.id)).map(pkOpt).join('; ')); }
       closeModal(); S.cache.people = null; toast('Unități salvate.'); render();
-    });
+    }));
   });
 }
 async function auditModal(id) {
@@ -1676,13 +1716,13 @@ async function saleModal(st = {}) {
    <p class="err" id="sl-err"></p>
    <div class="row" style="justify-content:flex-end"><button type="button" class="btn ghost" data-act="m-close">Renunță</button><button class="btn" type="submit" ${unit ? '' : 'disabled'}>Confirmă schimbarea</button></div></form>`, w => {
     const u = w.querySelector('#sl-unit'); u.addEventListener('change', () => { if (units.some(x => x.code === u.value.trim())) saleModal({ unit: u.value.trim(), date: w.querySelector('#sl-date').value }); });
-    w.querySelector('#sale-form').addEventListener('submit', async ev => {
+    w.querySelector('#sale-form').addEventListener('submit', oData(async ev => {
       ev.preventDefault(); const v = id => document.getElementById(id).value.trim(), err = document.getElementById('sl-err');
       const leave = [...w.querySelectorAll('.sl-p')].filter(x => x.checked).map(x => x.dataset.id);
       const { data, error } = await sb.rpc('owner_change', { p_unit: v('sl-unit'), p_date: v('sl-date'), p_leave: leave, p_first: v('sl-first'), p_last: v('sl-last'), p_email: v('sl-email'), p_phone: v('sl-phone') });
       if (error) { err.textContent = errMsg(error); return; }
       closeModal(); S.cache.people = null; toast(`Gata: ${v('sl-unit')} are proprietar nou. ${leave.length} ${leave.length === 1 ? 'cont trecut' : 'conturi trecute'} pe „Fost locatar”, ${data.vehicles} mașini scoase, ${data.reservations} rezervări anulate.`); render();
-    });
+    }));
   });
 }
 
@@ -1734,13 +1774,13 @@ function guardModal(kind, id) {
    <p class="muted small">${inn ? 'Confirmă că mașina a intrat (bariera nu a ridicat-o singură). Fără confirmare, o citire a numărului nu se socotește intrare. Modifică ora dacă mașina a intrat mai devreme.' : 'Marchează ieșirea doar dacă bariera nu a înregistrat-o. Modifică ora dacă mașina a ieșit mai devreme.'} Marcajul se salvează ca observație.</p>
    <div class="form-grid"><label class="f">Data<input type="date" id="gm-date" value="${dateInput(n)}" max="${dateInput(n)}"></label><label class="f">Ora ${inn ? 'intrării' : 'ieșirii'}<input type="time" id="gm-time" value="${hhmm(n)}"></label></div>
    <p class="err" id="gm-err"></p>
-   <div class="row" style="justify-content:flex-end"><button type="button" class="btn quiet" data-act="m-close">Renunță</button><button class="btn" type="submit">${inn ? 'Confirmă intrarea' : 'Confirmă ieșirea'}</button></div></form>`, w => w.querySelector('#gm-form').addEventListener('submit', async ev => {
+   <div class="row" style="justify-content:flex-end"><button type="button" class="btn quiet" data-act="m-close">Renunță</button><button class="btn" type="submit">${inn ? 'Confirmă intrarea' : 'Confirmă ieșirea'}</button></div></form>`, w => w.querySelector('#gm-form').addEventListener('submit', oData(async ev => {
     ev.preventDefault(); const at = new Date(`${document.getElementById('gm-date').value}T${document.getElementById('gm-time').value}`);
     if (at > new Date()) { document.getElementById('gm-err').textContent = 'Ora nu poate fi în viitor.'; return; }
     const { error } = await sb.from('guard_marks').insert({ reservation_id: id, kind, at: at.toISOString(), created_by: S.me.id });
     if (error) { document.getElementById('gm-err').textContent = errMsg(error); return; }
     closeModal(); toast(inn ? 'Intrare marcată.' : 'Ieșire marcată.'); render();
-  }));
+  })));
 }
 
 /* admin: raport parcări vizitatori + toate rezervările */
@@ -1816,11 +1856,11 @@ function bindPages() {
   pushCard().catch(() => {});
   const on = (id, ev, fn) => { const el = document.getElementById(id); if (el) el.addEventListener(ev, fn); };
   bindSearch('aq', 'ann-q'); bindSearch('dq', 'doc-q'); bindSearch('rq', 'rz-q');
-  on('doc-form', 'submit', onDoc);
+  on('doc-form', 'submit', oData(onDoc));
   on('mem-unit', 'change', e => { S.cache.memUnit = e.target.value; render(); });
-  on('mem-form', 'submit', async e => { e.preventDefault(); const v = id => document.getElementById(id).value.trim();
+  on('mem-form', 'submit', oData(async e => { e.preventDefault(); const v = id => document.getElementById(id).value.trim();
     const { error } = await sb.rpc('request_member', { p_unit: e.target.dataset.u, p_first: v('um-first'), p_last: v('um-last'), p_email: v('um-email'), p_relation: v('um-role') });
-    if (error) { document.getElementById('um-err').textContent = errMsg(error); return; } toast('Cererea a fost trimisă administrației.'); render(); });
+    if (error) { document.getElementById('um-err').textContent = errMsg(error); return; } toast('Cererea a fost trimisă administrației.'); render(); }));
   document.querySelectorAll('.an-f').forEach(el => el.addEventListener('input', () => { readAnnDraft(); if (el.classList.contains('an-en-f')) annDraft().enManual = true; else if (el.id === 'an-title' || el.id === 'an-body') annTrSoon(); }));
 
   [['u-block', 'ublock'], ['u-acc', 'uacc'], ['u-stat', 'ustat'], ['rz-src', 'rzSrc'], ['rz-st', 'rzSt'], ['rz-month', 'rzMonth'], ['rep-month', 'repMonth']].forEach(([id, k]) => on(id, 'change', e => { S.cache[k] = e.target.value; render(); }));
@@ -1980,18 +2020,18 @@ addEventListener('resize', () => scrollHints());
 function bind() {
   const on = (id, ev, fn) => { const el = document.getElementById(id); if (el) el.addEventListener(ev, fn); };
   requestAnimationFrame(scrollHints);
-  on('login-form', 'submit', onLoginSubmit);
-  on('pw-form', 'submit', onSetPassword);
-  on('ph-form', 'submit', onPhone);
-  on('pub-form', 'submit', onPubSubmit);
+  on('login-form', 'submit', oData(onLoginSubmit));
+  on('pw-form', 'submit', oData(onSetPassword));
+  on('ph-form', 'submit', oData(onPhone));
+  on('pub-form', 'submit', oData(onPubSubmit)); pubFollow();
   on('vl-unit', 'change', e => { S.cache.linkUnit = e.target.value; render(); });
-  on('reply-form', 'submit', onReply);
-  on('nt-form', 'submit', onNewTicket);
+  on('reply-form', 'submit', oData(onReply));
+  on('nt-form', 'submit', oData(onNewTicket));
   on('nt-photos', 'change', onFilesPicked);
   on('reply-photos', 'change', onFilesPicked);
-  on('an-form', 'submit', onAnn);
-  on('ct-form', 'submit', onContact);
-  on('pf-form', 'submit', onProfile);
+  on('an-form', 'submit', oData(onAnn));
+  on('ct-form', 'submit', oData(onContact));
+  on('pf-form', 'submit', oData(onProfile));
   bindPages();
   bindSearch('tq', 't-q'); bindSearch('uq', 'u-q'); bindSearch('gq', 'g-q');
   on('tk-prio', 'change', async e => {
@@ -2040,10 +2080,15 @@ document.addEventListener('click', async e => {
   if (a === 'b2-ok') { closeModal(); if (S.session && !S.route.startsWith('v-') && S.route !== 'parcare') location.hash = '#parcare'; return; }
   if (a === 'inst-android' || a === 'pwa-install') { b.disabled = true; const ok = await installNow(); b.disabled = false; if (!ok) location.hash = '#instalare/android'; else render(); return; }
   if (a === 'pk-new') { openPk(); return; }
-  if (a === 'pk-close') { S.pk = null; document.getElementById('pk-wrap')?.remove(); return; }
-  if (a === 'pk-mode') { readPk(); S.pk.mode = b.dataset.m; if (S.pk.mode === 'zile' && S.pk.endDate === S.pk.date) { const d = new Date(S.pk.date + 'T00:00'); d.setDate(d.getDate() + 1); S.pk.endDate = dateInput(d); } showPk(); return; }
-  if (a === 'pk-dur') { readPk(); const st = new Date(`${S.pk.date}T${S.pk.from}`), en = new Date(st.getTime() + (+b.dataset.h) * 3600000); S.pk.endDate = dateInput(en); S.pk.to = hhmm(en); showPk(); return; }
-  if (a === 'pk-plate') { readPk(); S.pk.plate = b.dataset.p; showPk(); return; }
+  if (a === 'pk-close') { S.pk = null; pkGone(); return; }
+  if (a === 'pk-mode') { if (!S.pk) return; readPk(); S.pk.mode = b.dataset.m; if (S.pk.mode === 'zile' && S.pk.endDate === S.pk.date) { const d = new Date(S.pk.date + 'T00:00'); d.setDate(d.getDate() + 1); S.pk.endDate = dateInput(d); } { const { s, e } = pkRange(); if (e > s) S.pk.dur = e - s; } showPk(); return; }
+  if (a === 'pk-dur') {
+    if (!S.pk) return; readPk();
+    let st = new Date(`${S.pk.date}T${S.pk.from}`); // oră ștearsă sau trecută între timp: se pornește de acum
+    if (isNaN(st) || inPast(st)) { st = nowMin(); S.pk.date = dateInput(st); S.pk.from = hhmm(st); }
+    pkSetEnd(st, (+b.dataset.h) * 3600000); pkSync(); return;
+  }
+  if (a === 'pk-plate') { if (!S.pk) return; readPk(); S.pk.plate = b.dataset.p; pkSync(); return; }
   if (a === 'pk-next') { readPk(); const { s: s0, e: e0 } = pkRange(), dur = e0 - s0, ns = new Date(b.dataset.k), ne = new Date(ns.getTime() + dur); S.pk.date = dateInput(ns); S.pk.from = hhmm(ns); S.pk.endDate = dateInput(ne); S.pk.to = hhmm(ne); if (S.pk.endDate !== S.pk.date && dur >= 86400000) S.pk.mode = 'zile'; showPk(); return; }
   if (a === 'veh-del') {
     if (!await askConfirm({ title: 'Ștergi mașina?', html: `<div>${plateHTML(b.dataset.p || '')}</div><p>Numărul se scoate și din barieră, deci mașina nu va mai putea intra în complex. O poți adăuga din nou oricând.</p>`, ok: 'Șterge mașina', danger: true })) return;
@@ -2073,7 +2118,7 @@ document.addEventListener('click', async e => {
 });
 
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches?.('tr.v-row')) { e.preventDefault(); vehModal(e.target.dataset.id); } });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.pk) { S.pk = null; document.getElementById('pk-wrap')?.remove(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.pk) { S.pk = null; pkGone(); } });
 
 /* ---------- pornire ---------- */
 startI18n();

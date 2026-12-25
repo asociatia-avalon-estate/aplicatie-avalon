@@ -636,6 +636,7 @@ const EN = {
 "Persoanele și serviciile importante ale asociației.": "The association's key people and services.",
 "Persoanele și serviciile importante ale asociației. Ce modifici aici apare imediat la toți locatarii.": "The association's key people and services. What you change here appears right away for all residents.",
 "Plecarea trebuie să fie după sosire.": "Departure must be after arrival.",
+  "Plecarea e a doua zi, # #.": "Departure is the next day, # #.",
 "Poate intra acum": "Can enter now",
 "Pot intra acum": "Can enter now",
 "Poți rezerva maximum # zile.": "You can book at most # days.",
