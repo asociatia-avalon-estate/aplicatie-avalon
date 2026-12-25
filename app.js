@@ -2,7 +2,7 @@
 // Date și login: Supabase. Cheia de mai jos e cheia PUBLICĂ (sigură în browser);
 // accesul la date e controlat în baza de date prin Row Level Security.
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
-import { startI18n, setLang, isEN } from './i18n.js?v=33';
+import { startI18n, setLang, isEN } from './i18n.js?v=34';
 
 // buton RO / EN (limba se ține minte în browser)
 const langBtn = () => `<div class="langbtn" role="group" aria-label="Limba / Language" data-notr>${ic('globe')}<button type="button" data-act="setlang" data-l="ro" aria-pressed="${!isEN()}">RO</button><button type="button" data-act="setlang" data-l="en" aria-pressed="${isEN()}">EN</button></div>`;
@@ -1352,8 +1352,21 @@ async function pushCard() {
     : `<div class="row"><button class="btn" data-act="push-on">${ic('bell')} Activează notificările</button></div>`;
   el.innerHTML = `<h2 class="ct">Notificări din aplicație</h2><p class="muted small">${pushWhat()}</p>${body}`;
 }
-function pageProfile() {
-  const me = S.me, ACC = { locatar: 'Locatar', admin: 'Admin', paza: 'Pază' };
+// cererea mea de schimbare a numelui / emailului (member_requests kind 'date', migrația 63); administrația își schimbă direct datele
+async function dateReq() {
+  if (isAdmin()) return {};
+  const { data } = await sb.from('member_requests').select('*').eq('requested_by', S.me.id).eq('kind', 'date').order('updated_at', { ascending: false }).limit(20);
+  const all = data || [], pend = all.find(x => x.status === 'in_asteptare'), ok = all.filter(x => x.status === 'aprobat').sort((x, y) => (y.decided_at || '').localeCompare(x.decided_at || ''))[0];
+  return { pend, ok: ok && ok.email.toLowerCase() !== S.me.email.toLowerCase() ? ok : null, no: !pend && all[0]?.status === 'respins' && Date.now() - new Date(all[0].updated_at) < 30 * 864e5 ? all[0] : null };
+}
+const dateNote = ({ pend, ok, no }) => {
+  const me = S.me, nm = pend && fullName(pend) !== fullName(me), em = pend && pend.email.toLowerCase() !== me.email.toLowerCase() && pend.email !== ok?.email, sent = ok && S.session?.user?.new_email === ok.email;
+  return (pend ? `<div class="note" style="background:var(--gold-soft)">${ic('history')}<span class="stack" style="gap:6px"><b>Așteaptă aprobarea administrației</b>${nm ? `<span><span>Nume nou:</span> <b data-notr>${esc(fullName(pend))}</b></span>` : ''}${em ? `<span><span>E-mail nou:</span> <b data-notr style="overflow-wrap:anywhere">${esc(pend.email)}</b></span>` : ''}<span class="row"><button type="button" class="btn quiet sm" data-act="mu-cancel" data-id="${pend.id}">Anulează cererea</button></span></span></div>` : '')
+    + (ok ? `<div class="note" style="background:var(--accent-soft)">${ic('mail')}<span class="stack" style="gap:6px"><b>E-mailul nou a fost aprobat</b><b data-notr style="overflow-wrap:anywhere">${esc(ok.email)}</b><span>${sent ? 'Ți-am trimis un link pe adresa nouă. E-mailul se schimbă după ce apeși pe el.' : 'Mai e un pas: îți trimitem un link pe adresa nouă, iar e-mailul se schimbă după ce apeși pe el.'}</span><span class="row"><button type="button" class="btn sm" data-act="em-confirm" data-e="${esc(ok.email)}">${sent ? 'Trimite din nou linkul' : 'Trimite linkul de confirmare'}</button></span></span></div>` : '')
+    + (no ? `<div class="note" style="background:var(--gold-soft)">${ic('user')}<span><b>Modificarea cerută nu a fost aprobată.</b>${no.admin_note ? ` <span data-notr>${esc(no.admin_note)}</span>` : ''}</span></div>` : '');
+};
+async function pageProfile() {
+  const dr = await dateReq(), me = S.me, ACC = { locatar: 'Locatar', admin: 'Admin', paza: 'Pază' };
   return `<div class="head"><div class="stack" style="gap:4px"><h1>Contul meu</h1><p class="muted">Datele tale și parola.</p></div></div>
   <div class="grid g2"><div class="stack" style="gap:16px">
    <form class="card stack" id="pf-form"><h2 class="ct">Date de contact</h2>
@@ -1361,8 +1374,8 @@ function pageProfile() {
     <label class="f full">Telefon<input id="pf-ph" type="tel" value="${esc(me.phone || '')}" autocomplete="tel"></label></div>
     <div class="stack" style="gap:6px"><span class="muted small">E-mail (contul de logare)</span>
      <div class="row between" style="gap:8px"><b style="overflow-wrap:anywhere">${esc(me.email)}</b><button type="button" class="btn quiet sm" data-act="em-open">Schimbă e-mailul</button></div>
-     ${S.session?.user?.new_email ? `<div class="note" style="background:var(--gold-soft)">${ic('mail')}<span>Am trimis un link de confirmare la <b>${esc(S.session.user.new_email)}</b>. E-mailul se schimbă după ce apeși pe link.</span></div>` : ''}</div>
-    <div class="row"><button class="btn" type="submit">Salvează</button><span class="muted small">Numele și telefonul se schimbă imediat.</span></div></form>
+     ${!dr.ok && S.session?.user?.new_email ? `<div class="note" style="background:var(--gold-soft)">${ic('mail')}<span>Am trimis un link de confirmare la <b>${esc(S.session.user.new_email)}</b>. E-mailul se schimbă după ce apeși pe link.</span></div>` : ''}</div>
+    <div class="row"><button class="btn" type="submit">Salvează</button><span class="muted small">${isAdmin() ? 'Numele și telefonul se schimbă imediat.' : 'Telefonul se schimbă imediat. Numele și e-mailul se schimbă după ce aprobă administrația.'}</span></div>${dateNote(dr)}</form>
    ${isAdmin() ? '' : `<div class="card stack"><h2 class="ct">Apartament și acces</h2>
     ${S.units.map(u => `<div class="form-grid"><label class="f">Unitate<input value="${esc(u.code)}" disabled></label><label class="f">Relația cu unitatea<input value="${esc(REL[u.relation] || '')}" disabled></label></div>`).join('') || '<p class="muted small">Nicio unitate legată.</p>'}
     <label class="f">Acces în aplicație<input value="${ACC[me.access] || me.access}" disabled></label>
@@ -1375,25 +1388,36 @@ function pageProfile() {
 }
 async function onProfile(e) {
   e.preventDefault();
-  const upd = { first_name: document.getElementById('pf-fn').value.trim(), last_name: document.getElementById('pf-ln').value.trim(), phone: document.getElementById('pf-ph').value.trim() || null };
+  const fn = document.getElementById('pf-fn').value.trim(), ln = document.getElementById('pf-ln').value.trim(), upd = { phone: document.getElementById('pf-ph').value.trim() || null };
+  if (isAdmin()) Object.assign(upd, { first_name: fn, last_name: ln });
   const { error } = await sb.from('people').update(upd).eq('id', S.me.id);
   if (error) return toast(errMsg(error));
-  Object.assign(S.me, upd); toast('Salvat.'); render();
+  Object.assign(S.me, upd);
+  if (!isAdmin() && (fn !== S.me.first_name || ln !== S.me.last_name)) {
+    const { error: e2 } = await sb.rpc('cere_date', { p_first: fn, p_last: ln });
+    if (e2) return toast(errMsg(e2));
+    toast('Cererea a fost trimisă administrației.');
+  } else toast('Salvat.');
+  render();
+}
+async function sendEmailLink(a) {
+  const { data, error } = await sb.auth.updateUser({ email: a }, { emailRedirectTo: location.origin + location.pathname });
+  if (!error && data?.user) S.session.user = data.user;
+  return error;
 }
 function emailModal() {
   openModal(`<form class="modal" id="em-form" role="dialog" aria-modal="true" aria-labelledby="em-h"><div class="row between"><h2 id="em-h">Schimbă e-mailul</h2><button type="button" class="btn quiet sm" data-act="m-close" aria-label="Închide">${ic('x')}</button></div>
-   <p class="muted small">E-mailul e și contul tău de logare. Îți trimitem un link de confirmare pe adresa nouă; schimbarea intră în vigoare după ce apeși pe el.</p>
+   <p class="muted small">${isAdmin() ? 'E-mailul e și contul tău de logare. Îți trimitem un link de confirmare pe adresa nouă; schimbarea intră în vigoare după ce apeși pe el.' : 'E-mailul e și contul tău de logare. Schimbarea o aprobă administrația. După aprobare, confirmi adresa nouă din „Contul meu”; până atunci intri cu adresa de acum.'}</p>
    <label class="f">E-mail actual<input value="${esc(S.me.email)}" disabled></label>
    <label class="f">E-mail nou<input id="em-new" type="email" required autocomplete="email" placeholder="nume@exemplu.ro"></label>
    <label class="f">Scrie-l încă o dată<input id="em-new2" type="email" required autocomplete="off"></label>
    <p class="err" id="em-err"></p>
-   <div class="row" style="justify-content:flex-end"><button type="button" class="btn ghost" data-act="m-close">Renunță</button><button class="btn" type="submit">Trimite linkul de confirmare</button></div></form>`, w => w.querySelector('#em-form').addEventListener('submit', async ev => {
+   <div class="row" style="justify-content:flex-end"><button type="button" class="btn ghost" data-act="m-close">Renunță</button><button class="btn" type="submit">${isAdmin() ? 'Trimite linkul de confirmare' : 'Trimite cererea'}</button></div></form>`, w => w.querySelector('#em-form').addEventListener('submit', async ev => {
     ev.preventDefault(); const a = document.getElementById('em-new').value.trim().toLowerCase(), b = document.getElementById('em-new2').value.trim().toLowerCase(), err = document.getElementById('em-err');
     if (a !== b) { err.textContent = 'Cele două adrese nu sunt la fel.'; return; }
     if (a === S.me.email.toLowerCase()) { err.textContent = 'Aceasta e deja adresa ta.'; return; }
-    const { data, error } = await sb.auth.updateUser({ email: a }, { emailRedirectTo: location.origin + location.pathname });
-    if (error) { err.textContent = errMsg(error); return; }
-    if (data?.user) S.session.user = data.user;
+    if (!isAdmin()) { const { error } = await sb.rpc('cere_date', { p_email: a }); if (error) { err.textContent = errMsg(error); return; } closeModal(); toast('Cererea a fost trimisă administrației.'); render(); return; }
+    const error = await sendEmailLink(a); if (error) { err.textContent = errMsg(error); return; }
     closeModal(); toast('Ți-am trimis linkul de confirmare la ' + a + '.'); render();
   }));
 }
@@ -1516,7 +1540,7 @@ async function pageMyUnits() {
   const codes = mine.map(u => u.code);
   const [{ data: mem, error }, { data: req, error: e2 }, { data: fam }] = await Promise.all([
     sb.from('unit_members').select('id, unit_code, relation, until, person_id, people(id, first_name, last_name, email, status)').in('unit_code', codes),
-    sb.from('member_requests').select('*').eq('requested_by', S.me.id).order('updated_at', { ascending: false }).limit(50),
+    sb.from('member_requests').select('*').eq('requested_by', S.me.id).neq('kind', 'date').order('updated_at', { ascending: false }).limit(50),
     sb.rpc('parcarea_familiei')]);
   if (error) throw error; if (e2) throw e2;
   S.cache.myReq = req || [];
@@ -1591,9 +1615,14 @@ async function loadReqs() {
   if (error) { console.error(error); return []; }
   return (S.cache.reqs = data || []);
 }
-const reqOwn = r => r.kind !== 'adaugare' && (r.old_relation || r.relation) === 'proprietar';
-const reqCard = reqs => reqs.length ? `<div class="card stack" style="border-color:var(--warn)"><h3>Cereri de la locatari (${reqs.length})</h3><p class="muted small">Persoane adăugate, scoase sau cu rolul schimbat de proprietari pe unitățile lor. Dacă locatarul modifică o cerere, se actualizează aici, în aceeași cerere.</p>
-  <div class="list">${reqs.map(r => `<div class="item" style="flex-wrap:wrap">${ic('user')}<span class="grow stack" style="gap:2px"><span>${r.kind === 'stergere' ? '<span class="chip bad">Scoatere</span> ' : r.kind === 'schimbare' ? '<span class="chip warn">Schimbare de rol</span> ' : '<span class="chip ok">Adăugare</span> '}<b>${esc(r.first_name + ' ' + r.last_name)}</b> · ${r.kind === 'schimbare' ? `${esc(REL[r.old_relation] || REL[r.relation === 'chirias' ? 'membru_familie' : 'chirias'])} → ` : ''}${esc(REL[r.relation] || '')} · <span data-notr>${esc((r.units || []).join(', '))}</span></span>
+const reqOwn = r => !['adaugare', 'date'].includes(r.kind) && (r.old_relation || r.relation) === 'proprietar';
+const dateItem = r => { const q = r.req || {}, nm = fullName(q) !== fullName(r), em = (q.email || '').toLowerCase() !== r.email.toLowerCase();
+  return `<div class="item" style="flex-wrap:wrap">${ic('user')}<span class="grow stack" style="gap:2px"><span><span class="chip warn">Date de contact</span> <b data-notr>${esc(fullName(q))}</b> · <span data-notr>${esc((r.units || []).join(', '))}</span></span>
+   ${nm ? `<span><span>Nume:</span> <span data-notr>${esc(fullName(q))} → <b>${esc(fullName(r))}</b></span></span>` : ''}${em ? `<span style="overflow-wrap:anywhere"><span>E-mail:</span> <span data-notr>${esc(q.email || '')} → <b>${esc(r.email)}</b></span></span>` : ''}
+   <span class="muted small">${fmtDT(r.created_at)}${em ? ' · <span>E-mailul se schimbă după ce persoana confirmă adresa nouă.</span>' : ''}</span></span>
+   <span class="row" style="gap:6px"><button class="btn sm" data-act="mr-approve" data-id="${r.id}" data-dt="1">Aprobă</button><button class="btn quiet sm" data-act="mr-reject" data-id="${r.id}">Respinge</button></span></div>`; };
+const reqCard = reqs => reqs.length ? `<div class="card stack" style="border-color:var(--warn)"><h3>Cereri de la locatari (${reqs.length})</h3><p class="muted small">Persoane adăugate, scoase sau cu rolul schimbat de proprietari pe unitățile lor și modificări de nume sau e-mail. Dacă locatarul modifică o cerere, se actualizează aici, în aceeași cerere.</p>
+  <div class="list">${reqs.map(r => r.kind === 'date' ? dateItem(r) : `<div class="item" style="flex-wrap:wrap">${ic('user')}<span class="grow stack" style="gap:2px"><span>${r.kind === 'stergere' ? '<span class="chip bad">Scoatere</span> ' : r.kind === 'schimbare' ? '<span class="chip warn">Schimbare de rol</span> ' : '<span class="chip ok">Adăugare</span> '}<b>${esc(r.first_name + ' ' + r.last_name)}</b> · ${r.kind === 'schimbare' ? `${esc(REL[r.old_relation] || REL[r.relation === 'chirias' ? 'membru_familie' : 'chirias'])} → ` : ''}${esc(REL[r.relation] || '')} · <span data-notr>${esc((r.units || []).join(', '))}</span></span>
    <span class="muted small">${esc(r.email)}${r.phone ? ' · ' + esc(r.phone) : ''} · cerută de ${esc(fullName(r.req || {}))} · ${fmtDT(r.created_at)}${r.edits ? ` · <b>modificată de ${r.edits} ${r.edits === 1 ? 'dată' : 'ori'}</b>, ultima ${fmtDT(r.updated_at)}` : ''}</span>${reqOwn(r) ? '<span class="chip bad" style="align-self:flex-start;white-space:normal">E coproprietar: verifică actele înainte de aprobare</span>' : ''}</span>
    <span class="row" style="gap:6px">${r.kind === 'stergere' ? `<button class="btn sm" data-act="mr-approve" data-id="${r.id}" data-rm="1" data-own="${reqOwn(r) ? 1 : ''}" data-n="${esc(r.first_name + ' ' + r.last_name)}">Aprobă scoaterea</button>` : r.kind === 'schimbare' ? `<button class="btn sm" data-act="mr-approve" data-id="${r.id}" data-ch="1" data-own="${reqOwn(r) ? 1 : ''}" data-n="${esc(r.first_name + ' ' + r.last_name)}">Aprobă schimbarea</button>` : `<button class="btn sm" data-act="mr-approve" data-id="${r.id}">Aprobă</button>`}<button class="btn quiet sm" data-act="mr-reject" data-id="${r.id}">Respinge</button></span></div>`).join('')}</div></div>` : '';
 async function unitsModal(id) {
@@ -1831,6 +1860,7 @@ async function pagesClick(a, b) {
     case 'emoji': { const t = document.getElementById('an-body'); if (t) insertAt(t, b.dataset.e); } return true;
     case 'fmt': { const t = document.getElementById('an-body'); if (!t) return true; const f = b.dataset.f; if (f === 'b') insertAt(t, '**', '**', 'text'); else if (f === 'i') insertAt(t, '*', '*', 'text'); else insertAt(t, '\n- ', '', 'element'); } return true;
     case 'em-open': emailModal(); return true;
+    case 'em-confirm': { b.disabled = true; const error = await sendEmailLink(b.dataset.e); if (error) { b.disabled = false; toast(errMsg(error)); return true; } toast('Ți-am trimis linkul de confirmare la ' + b.dataset.e + '.'); render(); } return true;
     case 'pw': S.mustSetPassword = true; render(); return true;
     case 'u-add': addUserModal(); return true;
     case 'sale-open': saleModal(); return true;
@@ -1849,7 +1879,7 @@ async function pagesClick(a, b) {
     case 'mu-cancel': if (!confirm('Anulezi cererea? Administrația nu o mai vede.')) return true; { const { error } = await sb.rpc('anuleaza_cerere', { p_id: pid }); if (error) toast(errMsg(error)); else { toast('Cererea a fost anulată.'); render(); } } return true;
     case 'mr-approve': { if (b.dataset.own && !await askConfirm({ title: 'Aprobi pentru un coproprietar?', html: `<p data-notr><b>${esc(b.dataset.n)}</b></p><p>Persoana nu va mai apărea ca proprietar pe unitate. Aprobă doar dacă ai verificat actele.</p>`, ok: 'Aprobă', danger: true })) return true;
       b.disabled = true; const { data: np, error } = await sb.rpc('aproba_cerere', { p_id: pid }); if (error) { b.disabled = false; toast(errMsg(error)); return true; }
-      S.cache.people = null; let msg = b.dataset.rm ? 'Scoatere aprobată. Persoana nu mai apare pe unitate.' : b.dataset.ch ? 'Rolul a fost schimbat.' : 'Cerere aprobată. Persoana apare acum la Utilizatori.';
+      S.cache.people = null; let msg = b.dataset.rm ? 'Scoatere aprobată. Persoana nu mai apare pe unitate.' : b.dataset.ch ? 'Rolul a fost schimbat.' : b.dataset.dt ? 'Modificarea a fost aprobată.' : 'Cerere aprobată. Persoana apare acum la Utilizatori.';
       toast(msg); render(); } return true;
     case 'mr-reject': { const note = prompt('Motivul respingerii (îl vede locatarul, opțional):', ''); if (note === null) return true; const { error } = await sb.rpc('respinge_cerere', { p_id: pid, p_note: note }); if (error) toast(errMsg(error)); else { toast('Cerere respinsă.'); render(); } } return true;
     case 'tk-forward': forwardModal(b.dataset.id); return true;
