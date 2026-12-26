@@ -160,6 +160,8 @@ table.rep{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;
 .rolesel,.accsel{border:1px solid var(--line);background:var(--paper);border-radius:8px;padding:3px 6px;font-size:15px;max-width:160px}
 table.users{min-width:860px}
 table.rez{min-width:1320px}
+/* ștergerea rămâne la vedere în dreapta, oricât de lat e tabelul */
+.rez .stick{position:sticky;right:-1px;z-index:1;background:var(--paper);box-shadow:-10px 0 10px -10px rgba(21,48,43,.28);text-align:right;white-space:nowrap}
 .fg4{grid-template-columns:repeat(4,minmax(0,1fr))}
 .fg3{grid-template-columns:repeat(3,minmax(0,1fr))}@media (max-width:620px){.fg3{grid-template-columns:minmax(0,1fr)}}
 .accsel.acc-admin,.accsel.acc-administrator{background:var(--ok-soft);color:var(--ok);font-weight:700}.accsel.acc-paza{background:var(--gold-soft);color:var(--gold);font-weight:700}
@@ -786,3 +788,13 @@ table.veh td.v-del{white-space:nowrap}
 @media (max-width:560px){.item:has(.tk-end){align-items:flex-start}.tk-end time{display:flex;flex-direction:column;align-items:flex-end;line-height:1.3}.tk-end time:not(:has(.d)){flex-direction:row;gap:4px}.tk-end .attn{margin-right:2px}}
 .tk-wait{align-self:flex-start;margin-top:4px;border-radius:99px;padding:1px 10px;font-size:13px;font-weight:600;background:var(--bad-soft);color:var(--bad)}
 #push-card[hidden]{display:none}
+
+/* corectarea rezervărilor pe telefon: detaliile din raport încap pe ecran, butoanele stau unul sub altul în tabel */
+@media (max-width:860px){
+  .rep tr.det .list{position:sticky;left:6px;width:calc(100vw - 80px)}
+  .rep tr.det .item>b:first-child{display:none}
+  .rep tr.det .item>.grow{flex:1 0 100%}
+  .rep tr.det .item>.row{margin-left:auto}
+  .rez .stick .btn{display:flex;margin-left:auto}
+  .rez .stick .btn+.btn{margin-top:6px}
+}

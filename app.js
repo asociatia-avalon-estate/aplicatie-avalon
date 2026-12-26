@@ -2,7 +2,7 @@
 // Date și login: Supabase. Cheia de mai jos e cheia PUBLICĂ (sigură în browser);
 // accesul la date e controlat în baza de date prin Row Level Security.
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
-import { startI18n, setLang, isEN } from './i18n.js?v=36';
+import { startI18n, setLang, isEN } from './i18n.js?v=37';
 
 // buton RO / EN (limba se ține minte în browser)
 const langBtn = () => `<div class="langbtn" role="group" aria-label="Limba / Language" data-notr>${ic('globe')}<button type="button" data-act="setlang" data-l="ro" aria-pressed="${!isEN()}">RO</button><button type="button" data-act="setlang" data-l="en" aria-pressed="${isEN()}">EN</button></div>`;
@@ -97,7 +97,7 @@ const ICON = {
   copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
   chart: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
   history: 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2',
-  trash: 'M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6',
+  edit: 'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4', trash: 'M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6',
   car: 'M3 13l2-5a2 2 0 0 1 2-1h10a2 2 0 0 1 2 1l2 5v5a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1v-1H7v1a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM3 13h18M7 16h.01M17 16h.01'
 };
 const ic = (n, cls = 'ico') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[n]}"/></svg>`;
@@ -130,7 +130,7 @@ function parseHash() {
   const [r, p] = h.split('/');
   S.route = r; S.param = p ? decodeURIComponent(p) : null;
 }
-window.addEventListener('hashchange', () => { closeModal(); S.pk = null; pkGone(); document.querySelector('.sheet')?.remove(); parseHash(); render(); });
+window.addEventListener('hashchange', () => { closeModal(); S.pk = null; S.cache.repMonth = null; pkGone(); document.querySelector('.sheet')?.remove(); parseHash(); render(); });
 
 /* ---------- login ----------
    Pași: 'parola' (email + parolă, implicit) → sau 'email' (cer cod) → 'code' (introduc codul)
@@ -1813,7 +1813,7 @@ function reportRows(list) {
 }
 async function pageReport() {
   if (!isAcc()) return pageHome();
-  const t = await tarif(), m = S.cache.repMonth || prevMonth(), list = await monthRes(m), rows = reportRows(list), [y, mm] = m.split('-').map(Number);
+  const t = await tarif(), m = S.cache.repMonth || monthKeyOf(new Date()), list = await monthRes(m), rows = reportRows(list), [y, mm] = m.split('-').map(Number);
   const tot = rows.reduce((a, r) => ({ v: a.v + r.visits, h: a.h + r.real, s: a.s + r.sum }), { v: 0, h: 0, s: 0 });
   S.cache.repList = list;
   return `<div class="head"><div class="stack" style="gap:4px"><h1>Raport parcări vizitatori</h1><p class="muted">Cât au stat vizitatorii fiecărui apartament în parcare, pentru lista de întreținere. Orele vin de la barieră (Metrici).</p></div><div class="row"><button class="btn" data-act="xlsx-report">${ic('doc')} Descarcă Excel</button></div></div>
@@ -1829,9 +1829,40 @@ async function pageReport() {
    <div class="card stat" style="background:var(--accent-soft)"><span class="small" style="color:var(--accent);font-weight:700">Total de trecut pe întreținere</span><span class="n" style="font-size:38px;font-weight:800;color:var(--accent)">${lei(tot.s)}</span></div></div>
   <div class="card stack"><div class="tablewrap"><table class="rep"><thead><tr><th>Apartament</th><th class="num">Vizite</th><th class="num">Ore rezervate</th><th class="num">Ore în parcare</th><th class="num">Sumă</th><th></th></tr></thead><tbody>
    ${rows.map(r => `<tr><td><b>${esc(r.unit)}</b></td><td class="num">${r.visits}</td><td class="num">${fh(r.hours)}</td><td class="num">${fh(r.real)}</td><td class="num"><b>${lei(r.sum)}</b></td><td><button class="btn quiet sm" data-act="rep-open" data-a="${esc(r.unit)}">${S.cache.repOpen === r.unit ? 'Ascunde' : 'Detalii'}</button></td></tr>
-    ${S.cache.repOpen === r.unit ? `<tr class="det"><td colspan="6"><div class="list">${r.list.map(x => `<div class="item"><b style="font-family:var(--display);font-size:16px;width:44px">P</b><span class="grow stack" style="gap:2px"><span>rezervat ${timeTxt(x)}${x.entered_at ? ` · în parcare ${hhmm(x.entered_at)}–${x.exited_at ? hhmm(x.exited_at) : 'acum'}` : resHours(x).noShow ? ' · nu a venit' : ''} · ${lei(resCost(x))}${overMin(x) ? ` <span class="chip warn">depășit cu ${overMin(x)} min</span>` : ''}</span><span class="muted small">${esc(x.guest_name || 'Vizitator')} · ${SRC[x.source] || x.source}</span></span>${plateHTML(x.plate)}</div>`).join('')}</div></td></tr>` : ''}`).join('') || '<tr><td colspan="6" class="muted">Nicio vizită în luna aleasă.</td></tr>'}
+    ${S.cache.repOpen === r.unit ? `<tr class="det"><td colspan="6"><div class="list">${r.list.map(x => `<div class="item"><b style="font-family:var(--display);font-size:16px;width:44px">P</b><span class="grow stack" style="gap:2px"><span>rezervat ${timeTxt(x)}${x.entered_at ? ` · în parcare ${hhmm(x.entered_at)}–${x.exited_at ? hhmm(x.exited_at) : 'acum'}` : resHours(x).noShow ? ' · nu a venit' : ''} · ${lei(resCost(x))}${overMin(x) ? ` <span class="chip warn">depășit cu ${overMin(x)} min</span>` : ''}</span><span class="muted small">${esc(x.guest_name || 'Vizitator')} · ${SRC[x.source] || x.source}${x.corectat_la ? ' · <span>corectată de administrație</span>' : ''}</span></span>${plateHTML(x.plate)}${isAdmin() ? `<span class="row" style="gap:6px;flex-wrap:nowrap">${resBtns(x)}</span>` : ''}</div>`).join('')}</div></td></tr>` : ''}`).join('') || '<tr><td colspan="6" class="muted">Nicio vizită în luna aleasă.</td></tr>'}
   </tbody></table></div>
-  <div class="note">${ic('gate')}<span>Orele în parcare sunt intrarea și ieșirea reală citite de barieră. Unde mașina nu a intrat încă se arată orele rezervate, ca estimare.</span></div></div>`;
+  <div class="note">${ic('gate')}<span>Orele în parcare sunt intrarea și ieșirea reală citite de barieră. Unde mașina nu a intrat încă se arată orele rezervate, ca estimare.${isAdmin() ? ' <span>Din „Detalii” poți modifica sau șterge orice rezervare; Excelul ia datele corectate.</span>' : ''}</span></div></div>`;
+}
+const resBtns = r => `<button class="btn quiet sm" data-act="res-edit" data-id="${r.id}" aria-label="Modifică rezervarea ${esc(r.plate)}">${ic('edit')}<span class="d-only">Modifică</span></button><button class="btn quiet sm" data-act="res-del" data-id="${r.id}" data-p="${esc(r.plate)}"${r.entered_at && !r.exited_at ? ' data-in="1"' : ''} aria-label="Șterge rezervarea ${esc(r.plate)}">${ic('trash')}<span class="d-only">Șterge</span></button>`;
+// administrația corectează o rezervare (raport / rezervări); orele puse aici nu mai sunt suprascrise de barieră
+async function resEditModal(id) {
+  const [{ data: r, error }, us] = await Promise.all([sb.from('reservations').select('*').eq('id', id).maybeSingle(), unitsList(), tarif()]);
+  if (error || !r) return toast(error ? errMsg(error) : 'Rezervarea nu mai există.');
+  const loc = d => d ? `${dateInput(new Date(d))}T${pad(new Date(d).getHours())}:${pad(new Date(d).getMinutes())}` : '';
+  const dt = (i, l, v, req) => `<label class="f">${l}<input type="datetime-local" id="${i}" value="${loc(v)}"${req ? ' required' : ''}></label>`;
+  openModal(`<form class="modal pkmodal" id="re-form" role="dialog" aria-modal="true" aria-labelledby="re-h"><div class="row between"><h2 id="re-h">Modifică rezervarea</h2><button type="button" class="btn quiet sm" data-act="m-close" aria-label="Închide">${ic('x')}</button></div>
+   <div class="form-grid">
+    <label class="f">Apartament<input id="re-unit" list="re-units" required value="${esc(r.unit_code)}"><datalist id="re-units">${(Array.isArray(us) ? us : S.cache.unitsAll || []).filter(u => !['parcare', 'boxa', 'bicicleta'].includes(u.kind)).map(u => `<option value="${esc(u.code)}">`).join('')}</datalist></label>
+    <label class="f">Număr de înmatriculare<input id="re-plate" required value="${esc(r.plate)}" autocapitalize="characters" autocomplete="off"></label>
+    <label class="f">Vizitator<input id="re-guest" value="${esc(r.guest_name || '')}" autocomplete="off"></label></div>
+   <b>Rezervat</b><div class="form-grid">${dt('re-s', 'De la', r.starts_at, 1)}${dt('re-e', 'Până la', r.ends_at, 1)}</div>
+   <b>În parcare</b><div class="form-grid">${dt('re-in', 'Intrare', r.entered_at)}${dt('re-out', 'Ieșire', r.exited_at)}</div>
+   <p class="muted small">Se plătește timpul din parcare. Lasă ambele ore goale dacă vizitatorul nu a venit: atunci se plătesc orele rezervate.</p>
+   <p>Cost: <b id="re-cost" data-notr></b></p><p class="err" id="re-err"></p>
+   <div class="row" style="justify-content:flex-end"><button type="button" class="btn ghost" data-act="m-close">Renunță</button><button class="btn" type="submit">Salvează</button></div></form>`, w => {
+    const v = i => w.querySelector('#' + i).value, iso = i => v(i) ? new Date(v(i)).toISOString() : null;
+    // ora neschimbată se trimite exact cum era (cu secunde)
+    const val = (i, old) => v(i) === loc(old) ? old : iso(i);
+    const cost = () => { const n = { ...r, starts_at: val('re-s', r.starts_at), ends_at: val('re-e', r.ends_at), entered_at: val('re-in', r.entered_at), exited_at: val('re-out', r.exited_at) };
+      w.querySelector('#re-cost').textContent = n.starts_at && n.ends_at && n.ends_at > n.starts_at && !(n.exited_at && (!n.entered_at || new Date(n.exited_at) < new Date(n.entered_at))) ? lei(resCost(n)) : '–'; };
+    cost(); w.querySelector('#re-form').addEventListener('input', cost);
+    w.querySelector('#re-form').addEventListener('submit', oData(async e => {
+      e.preventDefault();
+      const { error } = await sb.rpc('corecteaza_rezervare', { p_id: id, p_unit: v('re-unit'), p_plate: v('re-plate'), p_guest: v('re-guest'), p_start: val('re-s', r.starts_at), p_end: val('re-e', r.ends_at), p_in: val('re-in', r.entered_at), p_out: val('re-out', r.exited_at) });
+      if (error) { w.querySelector('#re-err').textContent = errMsg(error); return; }
+      closeModal(); toast('Rezervarea a fost modificată.'); render();
+    }));
+  });
 }
 async function pageReservations() {
   if (!isAcc()) return pageHome();
@@ -1848,13 +1879,13 @@ async function pageReservations() {
     <label class="f">Cine a rezervat<select id="rz-src">${opt('toate', src, 'Toate')}${opt('app', src, 'Locatarul (din aplicație)')}${opt('link', src, 'Vizitatorul (prin link)')}${opt('admin', src, 'Administrația')}</select></label>
     <label class="f">Stare<select id="rz-st">${opt('toate', stf, 'Toate')}${opt('viitoare', stf, 'Urmează')}${opt('acum', stf, 'În desfășurare')}${opt('incheiata', stf, 'Încheiate')}${opt('depasite', stf, 'Au depășit intervalul')}</select></label></div>
    <p class="muted small">${list.length} rezervări · ${lei(list.reduce((a, r) => a + resCost(r), 0))}</p>
-   <div class="tablewrap"><table class="rep rez"><thead><tr><th>Rezervat</th><th>Apartament</th><th>Vizitator</th><th>Număr</th><th>Rezervat de</th><th>Intrare–ieșire (barieră)</th><th class="num">Cost</th><th></th></tr></thead><tbody>
+   <div class="tablewrap"><table class="rep rez"><thead><tr><th>Rezervat</th><th>Apartament</th><th>Vizitator</th><th>Număr</th><th>Rezervat de</th><th>Intrare–ieșire (barieră)</th><th class="num">Cost</th><th></th>${isAdmin() ? '<th class="stick"></th>' : ''}</tr></thead><tbody>
     ${list.map(r => { const s = state(r); return `<tr><td style="white-space:nowrap">${timeTxt(r)}</td><td>${esc(r.unit_code)}</td><td>${esc(r.guest_name || '—')}${r.guest_phone ? `<div class="muted small">${esc(r.guest_phone)}</div>` : ''}</td><td>${plateHTML(r.plate)}</td><td>${SRC[r.source] || r.source}</td>
-     <td style="white-space:nowrap">${r.entered_at ? `${hhmm(r.entered_at)}–${r.exited_at ? (dateInput(new Date(r.exited_at)) !== dateInput(new Date(r.entered_at)) ? fmtDT(r.exited_at) : hhmm(r.exited_at)) : 'acum'}${overMin(r) ? ` <span class="chip warn">+${overMin(r)} min</span>` : ''}` : resHours(r).noShow ? '<span class="muted">nu a venit</span>' : `<span class="chip ${RST[s][1]}">${RST[s][0]}</span>`}</td><td class="num">${lei(resCost(r))}</td><td>${isAdmin() ? `<div class="row" style="gap:6px;flex-wrap:nowrap;justify-content:flex-end">${s !== 'incheiata' || (r.entered_at && !r.exited_at) ? `<button class="btn quiet sm" data-act="res-cancel" data-id="${r.id}" data-p="${esc(r.plate)}"${r.entered_at && !r.exited_at ? ' data-in="1"' : ''}>Anulează</button>` : ''}<button class="btn quiet sm" data-act="res-del" data-id="${r.id}" data-p="${esc(r.plate)}"${r.entered_at && !r.exited_at ? ' data-in="1"' : ''} aria-label="Șterge rezervarea ${esc(r.plate)}">${ic('trash')}</button></div>` : ''}</td></tr>`; }).join('') || '<tr><td colspan="9" class="muted">Nicio rezervare pentru filtrele alese.</td></tr>'}
+     <td style="white-space:nowrap">${r.entered_at ? `${hhmm(r.entered_at)}–${r.exited_at ? (dateInput(new Date(r.exited_at)) !== dateInput(new Date(r.entered_at)) ? fmtDT(r.exited_at) : hhmm(r.exited_at)) : 'acum'}${overMin(r) ? ` <span class="chip warn">+${overMin(r)} min</span>` : ''}` : resHours(r).noShow ? '<span class="muted">nu a venit</span>' : `<span class="chip ${RST[s][1]}">${RST[s][0]}</span>`}</td><td class="num">${lei(resCost(r))}</td><td>${isAdmin() ? `${s !== 'incheiata' || (r.entered_at && !r.exited_at) ? `<button class="btn quiet sm" data-act="res-cancel" data-id="${r.id}" data-p="${esc(r.plate)}"${r.entered_at && !r.exited_at ? ' data-in="1"' : ''}>Anulează</button>` : ''}</td><td class="stick">${resBtns(r)}` : ''}</td></tr>`; }).join('') || '<tr><td colspan="9" class="muted">Nicio rezervare pentru filtrele alese.</td></tr>'}
    </tbody></table></div></div>`;
 }
 async function downloadReportXLSX() {
-  const list = S.cache.repList || [], m = S.cache.repMonth || prevMonth();
+  const list = S.cache.repList || [], m = S.cache.repMonth || monthKeyOf(new Date());
   if (!list.length) return toast('Nu există rezervări în luna aleasă.');
   if (!window.XLSX) { await new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'; s.onload = ok; s.onerror = ko; document.head.appendChild(s); }).catch(() => null); }
   if (!window.XLSX) return toast('Nu s-a putut încărca generatorul de Excel. Încearcă din nou.');
@@ -2120,6 +2151,7 @@ document.addEventListener('click', async e => {
     if (error) return toast(errMsg(error));
     S.cache.myPlates = null; toast('Mașina a fost ștearsă.'); render(); return;
   }
+  if (a === 'res-edit') return resEditModal(b.dataset.id);
   if (a === 'res-del') {
     if (!await askConfirm({ title: 'Ștergi rezervarea?', html: `<div>${plateHTML(b.dataset.p || '')}</div><p>Rezervarea dispare definitiv din listă și din raportul de parcări, deci nu se mai plătește. Nu se poate recupera. Dacă numărul e încă în barieră, se scoate în cel mult un minut.</p>${b.dataset.in ? '<p class="err">Mașina e acum în parcare. După ștergere, bariera nu o mai recunoaște la ieșire: paza va trebui să ridice bariera manual.</p>' : ''}`, ok: 'Șterge rezervarea', danger: true })) return;
     const { error } = await sb.from('reservations').delete().eq('id', b.dataset.id);
