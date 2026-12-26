@@ -2,7 +2,7 @@
 // Date și login: Supabase. Cheia de mai jos e cheia PUBLICĂ (sigură în browser);
 // accesul la date e controlat în baza de date prin Row Level Security.
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
-import { startI18n, setLang, isEN } from './i18n.js?v=37';
+import { startI18n, setLang, isEN } from './i18n.js?v=38';
 
 // buton RO / EN (limba se ține minte în browser)
 const langBtn = () => `<div class="langbtn" role="group" aria-label="Limba / Language" data-notr>${ic('globe')}<button type="button" data-act="setlang" data-l="ro" aria-pressed="${!isEN()}">RO</button><button type="button" data-act="setlang" data-l="en" aria-pressed="${isEN()}">EN</button></div>`;
@@ -1224,21 +1224,23 @@ async function onNewTicket(e) {
 }
 
 /* documente */
-const DCATS = ['Toate', 'Regulamente', 'Ședințe', 'Hotărâri', 'Contracte', 'Financiar', 'Formulare', 'Informări', 'Altele'];
+const DCATS = ['Regulamente', 'Ghiduri', 'Adunări Generale', 'Decizii CEX', 'Formulare', 'Altele', 'Toate'];
 async function pageDocs() {
   const { data, error } = await sb.from('documents').select('*').order('created_at', { ascending: false }); if (error) throw error;
   const cat = S.cache.dcat || 'Toate', q = norm(S.cache.dq || '');
-  const m = (data || []).filter(d => (cat === 'Toate' || d.category === cat) && (!q || q.split(' ').every(w => norm(`${d.name} ${d.tags || ''} ${d.category}`).includes(w))));
-  return `<div class="head"><div class="stack" style="gap:4px"><h1>Documente</h1><p class="muted">Regulamente, procese-verbale, hotărâri, contracte și formulare. Aici le găsești după nume.</p></div>${isAdmin() && !S.cache.newDoc ? `<button class="btn" data-act="new-doc">${ic('plus')} Adaugă document</button>` : ''}</div>
+  const m = (data || []).filter(d => (cat === 'Toate' || d.category === cat) && (!q || q.split(' ').every(w => norm(`${d.name} ${d.tags || ''} ${d.category}`).includes(w))))
+    // documentele puse în aceeași zi: după număr, cel mai mare primul (deciziile CEX)
+    .sort((a, b) => b.created_at.localeCompare(a.created_at) || b.name.localeCompare(a.name, 'ro', { numeric: true }));
+  return `<div class="head"><div class="stack" style="gap:4px"><h1>Documente</h1><p class="muted">Regulamente, ghiduri, procese-verbale, decizii CEX și formulare. Aici le găsești după nume.</p></div>${isAdmin() && !S.cache.newDoc ? `<button class="btn" data-act="new-doc">${ic('plus')} Adaugă document</button>` : ''}</div>
   ${S.cache.newDoc ? `<form class="card stack" id="doc-form"><div class="row between"><h3>Document nou</h3><button type="button" class="btn quiet sm" data-act="cancel-doc">Renunță</button></div>
    <div class="form-grid"><label class="f full">Nume<input id="dc-name" required placeholder="ex. Proces-verbal AG – noiembrie 2026"></label>
-   <label class="f">Categorie<select id="dc-cat">${DCATS.slice(1).map(c => `<option>${c}</option>`).join('')}</select></label>
+   <label class="f">Categorie<select id="dc-cat">${DCATS.slice(0, -1).map(c => `<option>${c}</option>`).join('')}</select></label>
    <label class="f">Fișier (PDF, max 50 MB)<input id="dc-file" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.png"></label>
    <label class="f">sau link (Google Drive / OneDrive)<input id="dc-link" type="url" placeholder="https://..."></label>
    <label class="f full">Cuvinte-cheie (opțional, ajută la căutare)<input id="dc-tags" placeholder="ex. pv adunare generala"></label></div>
    <div class="row"><button class="btn" type="submit">Salvează</button><span class="err" id="dc-err"></span></div></form>` : ''}
   <div class="card stack">
-   <label class="gsearch" style="max-width:none" for="doc-q">${ic('search')}<input id="doc-q" type="search" placeholder="Caută după nume, ex. ROI, proces-verbal, contract" value="${esc(S.cache.dq || '')}" autocomplete="off"></label>
+   <label class="gsearch" style="max-width:none" for="doc-q">${ic('search')}<input id="doc-q" type="search" placeholder="Caută după nume, ex. ROI, ghid, proces-verbal" value="${esc(S.cache.dq || '')}" autocomplete="off"></label>
    <div class="row chips">${DCATS.map(c => `<button class="chip pick" aria-pressed="${cat === c}" data-act="dcat" data-c="${c}">${c}</button>`).join('')}</div>
    <div class="list" id="doc-list">${m.map(docRow).join('') || `<p class="muted" style="padding:12px 4px">${(data || []).length ? 'Niciun document pentru căutarea ta.' : 'Documentele din arhiva Sigtree vor fi încărcate aici în curând.'}</p>`}</div></div>`;
 }
