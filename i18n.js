@@ -236,7 +236,7 @@ const EN = {
 "Categorie": "Category",
 "Caută după apartament, număr de mașină sau vizitator": "Search by apartment, plate or visitor",
 "Caută după nume, e-mail, apartament, telefon sau număr de mașină": "Search by name, email, apartment, phone or plate",
-"Caută după nume, ex. ROI, ghid, proces-verbal": "Search by name, e.g. rules, guide, minutes",
+"Caută după nume, ex. ROI, Decizie CEX, Cerere adeziune": "Search by name, e.g. ROI, Decizie CEX, Cerere adeziune",
 "Caută după titlu, cod, apartament sau nume": "Search by title, code, apartment or name",
 "Caută în anunțuri, după titlu, text, tip sau bloc": "Search announcements by title, text, type or block",
 "Caută în tichetele tale": "Search your tickets",
