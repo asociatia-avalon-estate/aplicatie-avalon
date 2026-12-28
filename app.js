@@ -2,7 +2,7 @@
 // Date și login: Supabase. Cheia de mai jos e cheia PUBLICĂ (sigură în browser);
 // accesul la date e controlat în baza de date prin Row Level Security.
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
-import { startI18n, setLang, isEN } from './i18n.js?v=39';
+import { startI18n, setLang, isEN } from './i18n.js?v=40';
 
 // buton RO / EN (limba se ține minte în browser)
 const langBtn = () => `<div class="langbtn" role="group" aria-label="Limba / Language" data-notr>${ic('globe')}<button type="button" data-act="setlang" data-l="ro" aria-pressed="${!isEN()}">RO</button><button type="button" data-act="setlang" data-l="en" aria-pressed="${isEN()}">EN</button></div>`;
@@ -677,6 +677,7 @@ async function pageHistory(embed = false) {
     if (r.entered_at) return ` · intrat ${hhmm(r.entered_at)}, ieșit ${dateInput(new Date(r.entered_at)) === dateInput(new Date(r.exited_at)) ? hhmm(r.exited_at) : fmtDT(r.exited_at)}`;
     if (r.barrier_read_at) return ` · citit la barieră ${hhmm(r.barrier_read_at)}, intrarea nu e confirmată`;
     if (r.metrici_state === 'trimis') return ' · numărul e în barieră';
+    if (r.metrici_state === 'de_trimis' && new Date(r.starts_at) - now > 90 * 60000) return ' · numărul intră în barieră cu 90 de minute înainte';
     if (r.metrici_state === 'de_trimis') return ' · se trimite la barieră…';
     if (r.metrici_state === 'eroare') return ' · <span class="err">nu a ajuns la barieră, reîncercăm</span>';
     return ''; };

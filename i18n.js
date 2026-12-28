@@ -877,6 +877,7 @@ const EN = {
 "sau link (Google Drive / OneDrive)": "or link (Google Drive / OneDrive)",
 "se actualizează pe măsură ce scrii": "updates as you type",
 "se trimite la barieră…": "sending to the barrier…",
+"numărul intră în barieră cu # de minute înainte": "the plate goes into the barrier # minutes before arrival",
 "spune ce poate face: Locatar, Admin sau Pază. Le schimbi direct din tabel.": "says what they can do: Resident, Admin or Security. Change it right in the table.",
 "spune cine e persoana (proprietar, chiriaș, familie).": "says who the person is (owner, tenant, family).",
 "tu": "you",
