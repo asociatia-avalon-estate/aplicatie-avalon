@@ -1826,12 +1826,12 @@ async function pageReport() {
    <label class="f">Ore taxate maxim la 24 h<input type="number" id="rep-cap" min="1" max="24" step="1" ${isAdmin() ? '' : 'readonly'} value="${t.ore_plafon ?? 10}"></label>
    <div class="f"><span>&nbsp;</span>${isAdmin() ? '<button class="btn quiet" data-act="tarif-save">Salvează tariful</button>' : ''}</div></div>
    <p class="muted small">Regula: fiecare oră începută, maximum ${(t.lei_pe_ora ?? 5) * (t.ore_plafon ?? 10)} lei pentru fiecare 24 de ore; după 24 h taxarea reîncepe. Vizitatorul care nu a venit: se plătesc orele rezervate.</p></div>
-  <div class="grid g3 stats">
+  <div class="grid g3 stats rpt-stats">
    <div class="card stat"><span class="muted small">Vizite în ${LUNI[mm - 1]} ${y}</span><span class="n">${tot.v}</span></div>
    <div class="card stat"><span class="muted small">Ore în parcare (barieră)</span><span class="n">${fh(tot.h)}</span></div>
-   <div class="card stat" style="background:var(--accent-soft)"><span class="small" style="color:var(--accent);font-weight:700">Total de trecut pe întreținere</span><span class="n" style="font-size:38px;font-weight:800;color:var(--accent)">${lei(tot.s)}</span></div></div>
-  <div class="card stack"><div class="tablewrap"><table class="rep"><thead><tr><th>Apartament</th><th class="num">Vizite</th><th class="num">Ore rezervate</th><th class="num">Ore în parcare</th><th class="num">Sumă</th><th></th></tr></thead><tbody>
-   ${rows.map(r => `<tr><td><b>${esc(r.unit)}</b></td><td class="num">${r.visits}</td><td class="num">${fh(r.hours)}</td><td class="num">${fh(r.real)}</td><td class="num"><b>${lei(r.sum)}</b></td><td><button class="btn quiet sm" data-act="rep-open" data-a="${esc(r.unit)}">${S.cache.repOpen === r.unit ? 'Ascunde' : 'Detalii'}</button></td></tr>
+   <div class="card stat rpt-tot" style="background:var(--accent-soft)"><span class="small" style="color:var(--accent);font-weight:700">Total de trecut pe întreținere</span><span class="n" style="font-size:38px;font-weight:800;color:var(--accent)">${lei(tot.s)}</span></div></div>
+  <div class="card stack"><div class="tablewrap"><table class="rep rpt"><thead><tr><th>Apartament</th><th class="num">Vizite</th><th class="num">Ore rezervate</th><th class="num">Ore în parcare</th><th class="num"><span>Sumă</span><span class="m-lei" data-notr> (lei)</span></th><th></th></tr></thead><tbody>
+   ${rows.map(r => `<tr><td><b>${esc(r.unit)}</b></td><td class="num">${r.visits}</td><td class="num">${fh(r.hours)}</td><td class="num">${fh(r.real)}</td><td class="num"><b data-notr>${lei(r.sum).replace(' lei', '')}<span class="d-lei"> lei</span></b></td><td><button class="btn quiet sm" data-act="rep-open" data-a="${esc(r.unit)}" aria-expanded="${S.cache.repOpen === r.unit}"><span>${S.cache.repOpen === r.unit ? 'Ascunde' : 'Detalii'}</span></button></td></tr>
     ${S.cache.repOpen === r.unit ? `<tr class="det"><td colspan="6"><div class="list">${r.list.map(x => `<div class="item"><b style="font-family:var(--display);font-size:16px;width:44px">P</b><span class="grow stack" style="gap:2px"><span>rezervat ${timeTxt(x)}${x.entered_at ? ` · în parcare ${hhmm(x.entered_at)}–${x.exited_at ? hhmm(x.exited_at) : 'acum'}` : resHours(x).noShow ? ' · nu a venit' : ''} · ${lei(resCost(x))}${overMin(x) ? ` <span class="chip warn">depășit cu ${overMin(x)} min</span>` : ''}</span><span class="muted small">${esc(x.guest_name || 'Vizitator')} · ${SRC[x.source] || x.source}${x.corectat_la ? ' · <span>corectată de administrație</span>' : ''}</span></span>${plateHTML(x.plate)}${isAdmin() ? `<span class="row" style="gap:6px;flex-wrap:nowrap">${resBtns(x)}</span>` : ''}</div>`).join('')}</div></td></tr>` : ''}`).join('') || '<tr><td colspan="6" class="muted">Nicio vizită în luna aleasă.</td></tr>'}
   </tbody></table></div>
   <div class="note">${ic('gate')}<span>Orele în parcare sunt intrarea și ieșirea reală citite de barieră. Unde mașina nu a intrat încă se arată orele rezervate, ca estimare.${isAdmin() ? ' <span>Din „Detalii” poți modifica sau șterge orice rezervare; Excelul ia datele corectate.</span>' : ''}</span></div></div>`;
@@ -1877,7 +1877,7 @@ async function pageReservations() {
   return `<div class="head"><div class="stack" style="gap:4px"><h1>Rezervări parcare</h1><p class="muted">Toate rezervările făcute de locatari și de vizitatori prin linkuri, cu intrarea și ieșirea citite de barieră.</p></div></div>
   <div class="card stack">
    <label class="gsearch" style="max-width:none" for="rz-q">${ic('search')}<input id="rz-q" type="search" value="${esc(S.cache.rq || '')}" placeholder="Caută după apartament, număr de mașină sau vizitator" autocomplete="off"></label>
-   <div class="form-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+   <div class="form-grid rz-f">
     <label class="f">Luna<input type="month" id="rz-month" value="${m}"></label>
     <label class="f">Cine a rezervat<select id="rz-src">${opt('toate', src, 'Toate')}${opt('app', src, 'Locatarul (din aplicație)')}${opt('link', src, 'Vizitatorul (prin link)')}${opt('admin', src, 'Administrația')}</select></label>
     <label class="f">Stare<select id="rz-st">${opt('toate', stf, 'Toate')}${opt('viitoare', stf, 'Urmează')}${opt('acum', stf, 'În desfășurare')}${opt('incheiata', stf, 'Încheiate')}${opt('depasite', stf, 'Au depășit intervalul')}</select></label></div>
@@ -2065,9 +2065,15 @@ function scrollHints() {
       const can = el.scrollWidth > el.clientWidth + 4;
       el.classList.toggle('can-scroll', can);
       el.classList.toggle('at-end', el.scrollLeft + el.clientWidth >= el.scrollWidth - 4);
-      let h = el.previousElementSibling?.classList.contains('swipe-hint') ? el.previousElementSibling : null;
+      let h = el.previousElementSibling; if (h?.classList.contains('swipe-line')) h = h.previousElementSibling; if (!h?.classList.contains('swipe-hint')) h = null;
       if (can && !h) { h = document.createElement('div'); h.className = 'swipe-hint'; h.innerHTML = '<span aria-hidden="true">⇆</span> Glisează stânga–dreapta ca să vezi tot'; el.before(h); }
       if (h) h.hidden = !can;
+      // linia de derulare (iPhone nu arată bara proprie)
+      if (el.classList.contains('tablewrap')) {
+        let l = h?.nextElementSibling?.classList.contains('swipe-line') ? h.nextElementSibling : null;
+        if (can && h && !l) { l = document.createElement('div'); l.className = 'swipe-line'; l.setAttribute('aria-hidden', 'true'); l.innerHTML = '<i></i>'; h.after(l); }
+        if (l) { l.hidden = !can; l.firstChild.style.width = `${el.clientWidth / el.scrollWidth * 100}%`; l.firstChild.style.marginLeft = `${Math.max(0, el.scrollLeft) / el.scrollWidth * 100}%`; }
+      }
     };
     if (!el.dataset.sh) { el.dataset.sh = '1'; el.addEventListener('scroll', upd, { passive: true }); }
     upd();

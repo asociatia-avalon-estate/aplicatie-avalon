@@ -798,3 +798,37 @@ table.veh td.v-del{white-space:nowrap}
   .rez .stick .btn{display:flex;margin-left:auto}
   .rez .stick .btn+.btn{margin-top:6px}
 }
+
+/* raport parcări pe telefon: totalul pe tot rândul, tabelul încape fără glisare */
+.swipe-line{height:5px;border-radius:5px;background:var(--accent-soft);overflow:hidden;margin:0 0 6px}
+.swipe-line[hidden]{display:none}
+.swipe-line i{display:block;height:100%;border-radius:5px;background:var(--accent)}
+.rpt-tot .n{white-space:nowrap}
+.m-lei{display:none}
+.form-grid.rz-f{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (min-width:861px){.swipe-line{display:none}}
+@media (max-width:860px){.tablewrap.can-scroll{scrollbar-width:none}.tablewrap::-webkit-scrollbar{display:none}}
+@media (max-width:620px){
+  .form-grid.rz-f{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .rz-f .f:first-child{grid-column:1/-1}
+  .rpt .m-lei{display:inline}.rpt .d-lei{display:none}
+  .stats.rpt-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .rpt-stats .rpt-tot{grid-column:1/-1}
+  table.rep.rpt{min-width:0}
+  .rpt th{vertical-align:bottom;line-height:1.2;padding:6px 4px;font-size:12px}
+  .rpt td{padding:7px 4px}
+  .rpt th:first-child,.rpt td:first-child{padding-left:0}
+  .rpt th:last-child,.rpt tr:not(.det) td:last-child{padding-right:0;text-align:right}
+  .rpt tr.det td{padding:0}
+  .rep.rpt tr.det .list{position:static;width:auto}
+  .rpt tr:not(.det) td{white-space:nowrap}
+  .rpt [data-act="rep-open"]{position:relative;min-width:38px;padding-inline:0;justify-content:center}
+  .rpt [data-act="rep-open"] span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .rpt [data-act="rep-open"]::after{content:"";width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
+  .rpt [data-act="rep-open"][aria-expanded="true"]::after{transform:translateY(2px) rotate(225deg)}
+}
+/* iPhone: câmpurile de dată / lună ies din chenar cu aspectul lor implicit */
+@supports (-webkit-touch-callout:none){
+  .f input:is([type="month"],[type="date"],[type="time"],[type="datetime-local"]){-webkit-appearance:none;appearance:none;min-width:0;max-width:100%}
+  .f input::-webkit-date-and-time-value{text-align:left}
+}
