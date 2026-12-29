@@ -2,7 +2,7 @@
 // Date și login: Supabase. Cheia de mai jos e cheia PUBLICĂ (sigură în browser);
 // accesul la date e controlat în baza de date prin Row Level Security.
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
-import { startI18n, setLang, isEN } from './i18n.js?v=43';
+import { startI18n, setLang, isEN } from './i18n.js?v=44';
 
 // buton RO / EN (limba se ține minte în browser)
 const langBtn = () => `<div class="langbtn" role="group" aria-label="Limba / Language" data-notr>${ic('globe')}<button type="button" data-act="setlang" data-l="ro" aria-pressed="${!isEN()}">RO</button><button type="button" data-act="setlang" data-l="en" aria-pressed="${isEN()}">EN</button></div>`;
@@ -1302,15 +1302,14 @@ const PLATFORMIS = 'https://www.platformis.ro/autentificare-s', PLATFORMIS_FARA_
 const CONT_ASOC = { nume: 'Asociația de Proprietari Avalon Estate', cui: '49339736', iban: 'RO18 RNCB 0072 1779 5113 0001', banca: 'BCR' };
 function pageDues() {
   const line = (l, v, copy) => `<div class="due-l"><span class="muted small">${l}</span><span class="due-v"><span data-notr>${esc(v)}</span>${copy ? `<button class="btn quiet sm" data-act="copy-t" data-t="${esc(copy)}" aria-label="Copiază">${ic('copy')}<span>Copiază</span></button>` : ''}</span></div>`;
-  return `<div class="head"><div class="stack" style="gap:4px"><h1>Întreținere</h1><p class="muted">Suma de plată și facturile sunt în Platformis.</p></div></div>
-  <div class="grid g2 dues"><section class="card stack"><h2 class="ct">Plată online</h2><p>Intri în contul tău Platformis, vezi suma și plătești cu cardul.</p>
-   <a class="btn" href="${PLATFORMIS}" target="_blank" rel="noopener">${ic('card')} Deschide Platformis</a>
-   <a class="btn quiet" href="${PLATFORMIS_FARA_CONT}" target="_blank" rel="noopener">Plătește fără cont Platformis</a>
-   <p class="due-note">Fără cont ai nevoie de codul client. Îl găsești pe orice factură de întreținere.</p></section>
-  <section class="card stack"><h2 class="ct">Transfer bancar</h2>
+  return `<div class="head"><h1>Întreținere</h1></div>
+  <div class="grid g2 dues"><section class="due-opt"><h2 class="ct">Plată online</h2><div class="card stack">
+   <a class="btn ghost" href="${PLATFORMIS}" target="_blank" rel="noopener">Deschide Platformis</a>
+   <a class="btn ghost" href="${PLATFORMIS_FARA_CONT}" target="_blank" rel="noopener">Plătește fără cont Platformis</a>
+   <p class="due-note">Fără cont ai nevoie de codul client. Îl găsești pe orice factură de întreținere.</p></div></section>
+  <section class="due-opt"><h2 class="ct">Transfer bancar</h2><div class="card stack">
    ${line('Beneficiar', CONT_ASOC.nume, CONT_ASOC.nume)}${line('IBAN', CONT_ASOC.iban, CONT_ASOC.iban.replace(/\s/g, ''))}${line('Banca', CONT_ASOC.banca)}${line('CUI', CONT_ASOC.cui)}
-   <p>La detaliile plății scrie numărul facturii și unitatea, de exemplu <b data-notr>Factura 12345 A1b.2.3</b>.</p>
-   <p class="muted small">Plata prin bancă apare în Platformis după câteva zile, când asociația încarcă extrasul.</p></section></div>`;
+   <p>La detaliile plății scrie numărul facturii și unitatea, de exemplu <b data-notr>Factura 12345 A1b.2.3</b>.</p></div></section></div>`;
 }
 function contactModal(id) {
   const c = id === 'new' ? { section: '', role: '', name: '', phone: '', email: '', note: '' } : (S.cache.contacts || []).find(x => x.id === id); if (!c) return;

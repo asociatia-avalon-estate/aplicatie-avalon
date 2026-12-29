@@ -841,3 +841,6 @@ table.veh td.v-del{white-space:nowrap}
 .due-v{display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:600;font-variant-numeric:tabular-nums}
 .due-v .btn{flex:none}
 .due-note{color:#b0560a}
+.dues{gap:24px 16px;margin-top:8px}
+.due-opt{display:flex;flex-direction:column;gap:8px;min-width:0}
+.due-opt>.card{flex:1}
