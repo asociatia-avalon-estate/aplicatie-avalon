@@ -2,7 +2,7 @@
 // Date și login: Supabase. Cheia de mai jos e cheia PUBLICĂ (sigură în browser);
 // accesul la date e controlat în baza de date prin Row Level Security.
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
-import { startI18n, setLang, isEN } from './i18n.js?v=42';
+import { startI18n, setLang, isEN } from './i18n.js?v=43';
 
 // buton RO / EN (limba se ține minte în browser)
 const langBtn = () => `<div class="langbtn" role="group" aria-label="Limba / Language" data-notr>${ic('globe')}<button type="button" data-act="setlang" data-l="ro" aria-pressed="${!isEN()}">RO</button><button type="button" data-act="setlang" data-l="en" aria-pressed="${isEN()}">EN</button></div>`;
@@ -1306,7 +1306,7 @@ function pageDues() {
   <div class="grid g2 dues"><section class="card stack"><h2 class="ct">Plată online</h2><p>Intri în contul tău Platformis, vezi suma și plătești cu cardul.</p>
    <a class="btn" href="${PLATFORMIS}" target="_blank" rel="noopener">${ic('card')} Deschide Platformis</a>
    <a class="btn quiet" href="${PLATFORMIS_FARA_CONT}" target="_blank" rel="noopener">Plătește fără cont Platformis</a>
-   <p class="muted small">Fără cont îți trebuie codul client, din emailul lunar cu informarea de plată. Plata online are un comision, afișat înainte să confirmi.</p></section>
+   <p class="due-note">Fără cont ai nevoie de codul client. Îl găsești pe orice factură de întreținere.</p></section>
   <section class="card stack"><h2 class="ct">Transfer bancar</h2>
    ${line('Beneficiar', CONT_ASOC.nume, CONT_ASOC.nume)}${line('IBAN', CONT_ASOC.iban, CONT_ASOC.iban.replace(/\s/g, ''))}${line('Banca', CONT_ASOC.banca)}${line('CUI', CONT_ASOC.cui)}
    <p>La detaliile plății scrie numărul facturii și unitatea, de exemplu <b data-notr>Factura 12345 A1b.2.3</b>.</p>

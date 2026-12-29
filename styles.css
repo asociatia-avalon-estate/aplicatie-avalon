@@ -840,3 +840,4 @@ table.veh td.v-del{white-space:nowrap}
 .due-l{display:flex;flex-direction:column;gap:2px}
 .due-v{display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:600;font-variant-numeric:tabular-nums}
 .due-v .btn{flex:none}
+.due-note{color:#b0560a}

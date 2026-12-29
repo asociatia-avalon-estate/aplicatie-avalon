@@ -306,7 +306,7 @@ const EN = {
 "Intri în contul tău Platformis, vezi suma și plătești cu cardul.": "Sign in to your Platformis account, see the amount and pay by card.",
 "Deschide Platformis": "Open Platformis",
 "Plătește fără cont Platformis": "Pay without a Platformis account",
-"Fără cont îți trebuie codul client, din emailul lunar cu informarea de plată. Plata online are un comision, afișat înainte să confirmi.": "Without an account you need the client code from your monthly payment email. Online payment has a fee, shown before you confirm.",
+"Fără cont ai nevoie de codul client. Îl găsești pe orice factură de întreținere.": "Without an account you need the client code. You can find it on any maintenance invoice.",
 "Transfer bancar": "Bank transfer",
 "Beneficiar": "Beneficiary",
 "Banca": "Bank",
