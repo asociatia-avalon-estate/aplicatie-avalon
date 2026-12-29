@@ -2,7 +2,7 @@
 // Date și login: Supabase. Cheia de mai jos e cheia PUBLICĂ (sigură în browser);
 // accesul la date e controlat în baza de date prin Row Level Security.
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
-import { startI18n, setLang, isEN } from './i18n.js?v=44';
+import { startI18n, setLang, isEN } from './i18n.js?v=45';
 
 // buton RO / EN (limba se ține minte în browser)
 const langBtn = () => `<div class="langbtn" role="group" aria-label="Limba / Language" data-notr>${ic('globe')}<button type="button" data-act="setlang" data-l="ro" aria-pressed="${!isEN()}">RO</button><button type="button" data-act="setlang" data-l="en" aria-pressed="${isEN()}">EN</button></div>`;
@@ -1768,7 +1768,8 @@ async function saleModal(st = {}) {
 /* pază */
 async function pageGuard() {
   const now = new Date(), d0 = dayStart(now), d1 = new Date(d0.getTime() + 86400000);
-  const { data, error } = await sb.from('reservations').select('*').eq('status', 'activa').lt('starts_at', d1.toISOString()).or(`ends_at.gt.${new Date(d0.getTime() - 3600000).toISOString()},visitor_inside.eq.true`).order('starts_at');
+  const zi = n => { const d = new Date(d0); d.setDate(d.getDate() - n); return d; }, old = zi(3).toISOString(); // încheiatele rămân în listă azi + 3 zile în urmă
+  const { data, error } = await sb.from('reservations').select('*').eq('status', 'activa').lt('starts_at', d1.toISOString()).or(`ends_at.gt.${old},exited_at.gt.${old},visitor_inside.eq.true`).order('starts_at');
   if (error) throw error;
   const ids = (data || []).map(r => r.id), { data: marks } = ids.length ? await sb.from('guard_marks').select('*').in('reservation_id', ids) : { data: [] };
   const mk = (r, k) => (marks || []).filter(m => m.reservation_id === r.id && m.kind === k).sort((a, b) => b.at.localeCompare(a.at))[0];
@@ -1783,19 +1784,24 @@ async function pageGuard() {
   const abia = r => st(r) === 'inauntru' && r.entered_at && !mk(r, 'in') && now - new Date(r.entered_at) < 4 * 60000; // citit acum la intrare: paza ridică bariera
   const GST = { depasit: ['A depășit intervalul', 'bad'], inauntru: ['În parcare', 'ok'], poate: ['Poate intra acum', 'gold'], urmeaza: ['Urmează', 'line'], iesit: ['A ieșit', 'line'], absent: ['Nu a venit', 'line'] };
   const list = data || [];
+  const ora = (d, r) => fmtDate(d) === fmtDate(r.starts_at) ? hhmm(d) : `${fmtDate(d).slice(0, 5)} ${hhmm(d)}`; // altă zi decât sosirea: și data
   const card = r => { const s = st(r), gi = mk(r, 'in'), go = mk(r, 'out');
     return `<article class="gcard ${abia(r) ? 'poate' : s}"><div class="gspot">P</div><div class="grow stack" style="gap:6px;min-width:0">
      <div class="row" style="gap:10px">${plateHTML(r.plate)}${abia(r) ? '<span class="chip gold">Are rezervare, poate intra</span>' : `<span class="chip ${GST[s][1]}">${GST[s][0]}</span>`}${s === 'depasit' ? `<span class="chip bad">+${Math.round((now - new Date(r.ends_at)) / 60000)} min</span>` : ''}</div>
      <div class="gline"><b>${timeTxt(r)}</b> · ${esc(r.unit_code)}</div><div class="small">Vizitator: ${esc(r.guest_name || '—')}${r.guest_phone ? ' · ' + telLink(r.guest_phone) : ''}</div>${host(r) ? `<div class="small muted">La: ${hostTxt(r)}</div>` : ''}
-     <div class="gmarks"><span><i>barieră</i> Intrare: <b>${r.entered_at ? hhmm(r.entered_at) : r.barrier_read_at ? 'citit ' + hhmm(r.barrier_read_at) + ', neconfirmat' : '—'}</b> · Ieșire: <b>${r.exited_at ? hhmm(r.exited_at) : '—'}</b></span>${gi || go ? `<span class="gnote"><i>pază</i> ${gi ? `intrare <b>${hhmm(gi.at)}</b>` : ''}${gi && go ? ' · ' : ''}${go ? `ieșire <b>${hhmm(go.at)}</b>` : ''} <span class="muted">(observație)</span> <button class="btn ghost sm gfix" data-act="g-fix" data-id="${r.id}">✎ Corectează</button></span>` : ''}</div></div>
+     <div class="gmarks"><span><i>barieră</i> Intrare: <b>${r.entered_at ? ora(r.entered_at, r) : r.barrier_read_at ? 'citit ' + hhmm(r.barrier_read_at) + ', neconfirmat' : '—'}</b> · Ieșire: <b>${r.exited_at ? ora(r.exited_at, r) : '—'}</b></span>${gi || go ? `<span class="gnote"><i>pază</i> ${gi ? `intrare <b>${ora(gi.at, r)}</b>` : ''}${gi && go ? ' · ' : ''}${go ? `ieșire <b>${ora(go.at, r)}</b>` : ''} <span class="muted">(observație)</span> <button class="btn ghost sm gfix" data-act="g-fix" data-id="${r.id}">✎ Corectează</button></span>` : ''}</div></div>
      <div class="gacts">${s === 'poate' ? `<button class="btn" data-act="g-mark" data-k="in" data-id="${r.id}">A intrat</button><span class="ghint">apasă doar dacă mașina a intrat și după 2 minute tot apare aici</span>` : ''}${(s === 'inauntru' || s === 'depasit') && !abia(r) ? `<button class="btn ghost" data-act="g-mark" data-k="out" data-id="${r.id}">A ieșit</button><span class="ghint">doar dacă bariera nu a înregistrat ieșirea</span>` : ''}</div></article>`; };
   const grp = k => list.filter(r => k.includes(abia(r) ? 'sosit' : st(r)));
   const sec = (k, title) => { const g = grp(k); return g.length ? `<section class="stack" style="gap:8px"><h2 class="gh gh-${k[0]}">${title} <span class="muted">(${g.length})</span></h2><div class="glist">${g.map(card).join('')}</div></section>` : ''; };
+  // încheiate, pe zile (după ieșire; dacă n-a venit, după sfârșitul rezervării), cele mai noi sus
+  const gata = r => new Date(st(r) === 'iesit' ? r.exited_at || mk(r, 'out').at : r.ends_at);
+  const incheiate = [0, 1, 2, 3].map(n => { const a = zi(n), b = zi(n - 1), g = grp(['iesit', 'absent']).filter(r => gata(r) >= a && gata(r) < b).sort((x, y) => gata(y) - gata(x));
+    return g.length ? `<section class="stack" style="gap:8px"><h2 class="gh gh-iesit"><span>${n > 1 ? 'Încheiate pe' : n ? 'Încheiate ieri' : 'Încheiate azi'}</span>${n > 1 ? ` <span data-notr>${fmtDate(a)}</span>` : ''} <span class="muted">(${g.length})</span></h2><div class="glist">${g.map(card).join('')}</div></section>` : ''; }).join('');
   const inside = (data || []).filter(r => ['inauntru', 'depasit'].includes(st(r))).length;
   S.cache.gmarks = marks || []; S.cache.gres = data || [];
   return `<div class="head"><div class="stack" style="gap:4px"><h1>Vizitatori azi</h1><p class="muted">${fmtDate(now)} · ora ${hhmm(now)} · ${inside} din ${SPOTS_N} locuri ocupate. Vizitatorii cu rezervare intră pe banda 1: verifică aici rezervarea și ridică bariera.</p></div><span class="chip ok">${ic('gate')} Barieră legată (Metrici)</span></div>
-  ${sec(['sosit'], 'La barieră acum')}${sec(['depasit'], 'Au depășit intervalul')}${sec(['poate'], 'Pot intra acum')}${sec(['inauntru'], 'În parcare')}${sec(['urmeaza'], 'Mai târziu azi')}${sec(['iesit', 'absent'], 'Încheiate')}
-  ${!(data || []).length ? '<p class="muted">Nicio rezervare de vizitator azi.</p>' : ''}
+  ${sec(['sosit'], 'La barieră acum')}${sec(['depasit'], 'Au depășit intervalul')}${sec(['poate'], 'Pot intra acum')}${sec(['inauntru'], 'În parcare')}${sec(['urmeaza'], 'Mai târziu azi')}${incheiate}
+  ${!list.length ? '<p class="muted">Nicio rezervare de vizitator azi.</p>' : ''}
   <p class="muted small">Lista se actualizează singură la 30 de secunde. Intrarea se notează singură când camera citește numărul, iar ieșirea la fel. Dacă o mașină a intrat și după 2 minute e tot la „Pot intra acum”, camera nu i-a citit numărul: apasă tu „A intrat”.</p>`;
 }
 // harta pentru pază: doar de văzut, fără rezervări
