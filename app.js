@@ -2,7 +2,7 @@
 // Date și login: Supabase. Cheia de mai jos e cheia PUBLICĂ (sigură în browser);
 // accesul la date e controlat în baza de date prin Row Level Security.
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
-import { startI18n, setLang, isEN } from './i18n.js?v=40';
+import { startI18n, setLang, isEN } from './i18n.js?v=41';
 
 // buton RO / EN (limba se ține minte în browser)
 const langBtn = () => `<div class="langbtn" role="group" aria-label="Limba / Language" data-notr>${ic('globe')}<button type="button" data-act="setlang" data-l="ro" aria-pressed="${!isEN()}">RO</button><button type="button" data-act="setlang" data-l="en" aria-pressed="${isEN()}">EN</button></div>`;
@@ -325,6 +325,8 @@ async function tarif() { if (TARIF) return TARIF; const { data } = await sb.from
 const clashes = (o, s, e) => new Date(o.starts_at).getTime() < e.getTime() && s.getTime() < new Date(o.ends_at).getTime();
 // ore taxate: din momentul intrării la barieră până la ieșire (sau acum, dacă e încă în parcare); fără intrare → orele rezervate (estimare) sau 0 dacă n-a venit
 function resHours(r, now = new Date()) {
+  // ieșirea nu a fost citită niciodată (la 7 zile după final nu mai e „în parcare”): se plătesc orele rezervate, nu la nesfârșit
+  if (r.entered_at && !r.exited_at && !r.visitor_inside && now - new Date(r.ends_at) > 6 * 864e5) return { h: (new Date(r.ends_at) - new Date(r.starts_at)) / 3600000, real: true, noExit: true };
   if (r.entered_at) return { h: Math.max(0, (new Date(r.exited_at || now) - new Date(r.entered_at)) / 3600000), real: true };
   // vizitatorul n-a venit: rezervarea nu se poate anula, deci se plătesc orele rezervate
   if (new Date(r.ends_at) <= now && ['trimis', 'sters'].includes(r.metrici_state)) return { h: (new Date(r.ends_at) - new Date(r.starts_at)) / 3600000, real: true, noShow: true };
@@ -342,7 +344,7 @@ function busyPick(n, seed = '') {
   const a = [...ALL_SPOTS]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
   return new Set(a.slice(0, Math.min(n, a.length)));
 }
-// harta = planul de acces desenat de Gelu (16.12.2026): banda 2, aleea principală, locurile dintre A1a și A1b; locurile de vizitatori sunt colorate după ocupare
+// harta = planul de acces desenat de Gelu (16.12.2026; din 29.12.2026 vizitatorii intră pe banda 1, unde paza ridică bariera): banda 1, aleea principală, locurile dintre A1a și A1b; locurile de vizitatori sunt colorate după ocupare
 // coordonatele vin din planul original (1280 × 704); V7 și locul PK de lângă el sunt gri, ca locurile care nu se rezervă
 const G_SPOTS = [...[336, 394, 452, 510, 568, 626].map(y => [733, y]), ...[278, 336, 394, 452, 510, 568, 626].map(y => [945, y])];
 const gArr = (x, y, rot, sc = 0.92, cls = 'g-arr') => `<path class="${cls}" d="M-14 0 H13 M3 -10 L13 0 L3 10" transform="translate(${x} ${y}) rotate(${rot}) scale(${sc})"/>`;
@@ -375,18 +377,18 @@ function mapSVG({ busy = new Set() } = {}) {
   // pe alee: semnul de 10 km/h la intrare, apoi câte o săgeată pe fiecare sens, aliniate (cea de jos e după aleea dintre A1a și A1b)
   g += gArr(830, 106, 180) + gArr(1110, 106, 180) + gArr(1110, 167, 0) + gArr(405, 215, 129);
   g += `<g class="g-sign" role="img" aria-label="Limită de viteză 10 km/h"><circle cx="622.5" cy="105" r="23"/>${T(622.5, 113, 22, 'g-sign-t', '10')}</g>`;
-  g += gArr(100, 315, 180) + gArr(100, 446, 0) + T(167, 323, 21, 'g-cap', 'Ieșire') + gArr(291, 315, 180);
-  g += T(167, 435, 21, 'g-cap', 'Banda 1') + T(167, 457, 18, 'g-cap g-thin', 'Vizitatori') + gArr(291, 446, 0);
+  g += gArr(100, 315, 180) + gArr(100, 384, 0) + T(167, 323, 21, 'g-cap', 'Ieșire') + gArr(291, 315, 180);
+  g += T(167, 374, 21, 'g-cap', 'Banda 2') + T(167, 395, 18, 'g-cap g-thin', 'Locatari') + gArr(291, 384, 0) + T(118, 491, 18, 'g-cap g-thin', 'Vizitatori');
   // bariere (linii roșii punctate între stâlpi) și stâlpișorii dintre benzi
   [290, 352, 414].forEach(y => { g += `<path class="g-bar-w" d="M257 ${y}v50"/><path class="g-bar" d="M257 ${y}v50"/><circle cx="257" cy="${y}" r="4.7" class="g-post"/><circle cx="257" cy="${y + 50}" r="4.7" class="g-post"/>`; });
   for (let i = 0; i < 10; i++) g += `<circle cx="${85 + i * 16}" cy="408" r="4.3" class="g-bollard"/>`;
-  // traseul: banda 2 → aleea principală → la dreapta între A1a și A1b
-  const route = 'M205 377 H315 Q340 377 357 356 L495 184 Q509 167 530 167 H865 Q891 167 891 193 V462';
+  // traseul: banda 1 → aleea principală → la dreapta între A1a și A1b
+  const route = 'M205 439 H308 Q335 439 350 415 L492 188 Q505 167 530 167 H865 Q891 167 891 193 V462';
   g += `<path class="g-route-o" d="${route}"/><path class="g-route" d="${route}"/>`;
-  g += `<rect x="29" y="353" width="209" height="48" rx="24" class="g-pill"/>` + T(113, 386, 26, 'g-pill-t', 'BANDA 2', 0, ' letter-spacing="1.2"') + gArr(203, 377, 0, 1, 'g-arr g-arr-w');
-  g += [[308, 377, 0], [429, 266, -51], [659, 167, 0], [798, 167, 0], [891, 317, 90]].map(([x, y, r]) => `<path class="g-chev" d="M-4 -6 L3 0 L-4 6" transform="translate(${x} ${y}) rotate(${r})"/>`).join('');
+  g += `<rect x="29" y="415" width="209" height="48" rx="24" class="g-pill"/>` + T(113, 448, 26, 'g-pill-t', 'BANDA 1', 0, ' letter-spacing="1.2"') + gArr(203, 439, 0, 1, 'g-arr g-arr-w');
+  g += [[304, 439, 0], [421, 301.5, -58], [659, 167, 0], [798, 167, 0], [891, 317, 90]].map(([x, y, r]) => `<path class="g-chev" d="M-4 -6 L3 0 L-4 6" transform="translate(${x} ${y}) rotate(${r})"/>`).join('');
   g += `<path class="g-head" d="M882.5 453 H873 L891 486 L909 453 H899.5"/>`;
-  return `<svg class="map gmap" viewBox="0 0 1280 704" role="group" aria-label="Planul de acces: intră pe banda 2, urmează aleea principală, apoi virează la dreapta între blocurile A1a și A1b, unde sunt locurile pentru vizitatori"><g text-anchor="middle">${g}</g></svg>`;
+  return `<svg class="map gmap" viewBox="0 0 1280 704" role="group" aria-label="Planul de acces: intră pe banda 1, urmează aleea principală, apoi virează la dreapta între blocurile A1a și A1b, unde sunt locurile pentru vizitatori"><g text-anchor="middle">${g}</g></svg>`;
 }
 
 // câte locuri sunt ocupate acum și care se desenează ocupate pe hartă
@@ -399,11 +401,10 @@ async function pageParking() {
   const { data: occ, error } = await sb.rpc('spot_occupancy', { p_from: from.toISOString(), p_to: to.toISOString() });
   if (error) throw error;
   S.cache.occ = occ || [];
-  const { data: bst } = await sb.rpc('bariera_stare');
   const { busy, free } = spotsNow(S.cache.occ, now);
   const can = S.units.length > 0;
   // sus harta, dedesubt locurile libere + butonul și linkul pentru vizitatori, apoi rezervările mele (nu mai e pagină separată)
-  return `<div class="head pk-head"><h1>Parcare vizitatori</h1></div>${bariereJosHTML(bst)}
+  return `<div class="head pk-head"><h1>Parcare vizitatori</h1></div>
   <div class="card pk-map"><div class="mapscroll">${mapSVG({ busy })}</div></div>
   <div class="pk-row">
   <div class="card pkhero">
@@ -451,15 +452,36 @@ async function openGdpr() {
   catch { box.removeAttribute('data-notr'); box.textContent = 'Nu am putut încărca nota. Verifică internetul și încearcă din nou.'; }
 }
 /* pagina publică a vizitatorului (#v-<token>) – nu cere login */
+// vizitatorul își regăsește rezervarea când redeschide linkul pe același telefon (ca să poată schimba numărul)
+const vizKey = t => 'viz:' + t;
+function vizSave(t, r) { try { r ? localStorage.setItem(vizKey(t), JSON.stringify(r)) : localStorage.removeItem(vizKey(t)); } catch { } }
+function vizLoad(t) { try { const r = JSON.parse(localStorage.getItem(vizKey(t)) || 'null'); if (r?.id && new Date(r.ends_at) > new Date()) return r; vizSave(t); } catch { } return null; }
+function plateModal(id, plate, token) {
+  openModal(`<form class="modal card stack" id="np-form" role="dialog" aria-modal="true" aria-label="Schimbă numărul mașinii"><h2>Schimbă numărul mașinii</h2>
+   <label class="f">Numărul corect<input id="np-plate" required maxlength="14" autocomplete="off" autocapitalize="characters" value="${esc(plate)}"></label>
+   <p class="muted small">Se poate schimba până când mașina intră în parcare.</p><p class="err" id="np-err"></p>
+   <div class="row" style="justify-content:flex-end"><button type="button" class="btn ghost" data-act="m-close">Renunță</button><button class="btn" type="submit">Salvează</button></div></form>`, w => {
+    w.querySelector('#np-form').addEventListener('submit', oData(async e => {
+      e.preventDefault();
+      const p = plateNorm(w.querySelector('#np-plate').value), err = w.querySelector('#np-err');
+      if (p.length < 4 || p.length > 10) { err.textContent = 'Scrie numărul mașinii, de exemplu B 123 ABC.'; return; }
+      const { error } = await sb.rpc('schimba_numar', { p_id: id, p_plate: p, p_token: token || null });
+      if (error) { err.textContent = errMsg(error); return; }
+      if (token && S.pubDone) { S.pubDone = { ...S.pubDone, plate: p }; vizSave(token, S.pubDone); }
+      closeModal(); toast('Numărul mașinii a fost schimbat.'); render();
+    }));
+  });
+}
 async function pagePublic(token) {
   const wrap = inner => `<div class="pub"><div class="wrap"><div class="row between">${brand(48)}${langBtn()}</div>${inner}</div></div>`;
+  if (!S.pubDone && (S.pubDone = vizLoad(token))) S.pubConf = { confirmat: true };
   if (S.pubDone) {
     const r = S.pubDone;
     const c = S.pubConf, ok = c && (c.confirmat || c.necunoscut);
-    return wrap(`<div class="card stack">${!c ? b2WaitHTML() : ok ? '<span class="chip ok" style="align-self:flex-start">Rezervare confirmată</span>' : '<span class="chip warn" style="align-self:flex-start">Rezervare înregistrată</span>'}<h2>Ai loc în parcarea de vizitatori</h2>${banda2Warn(c)}
-      <p>${fmtDT(r.starts_at)} → ${fmtDT(r.ends_at)}</p><div>${plateHTML(r.plate)}</div>
-      <div class="note">${ic('gate')}<span>Bariera îți recunoaște numărul cu o oră înainte de sosire. Parchează pe orice loc liber pentru vizitatori (cele colorate de pe hartă). Când ieși, numărul se scoate din barieră. Se taxează orele reale petrecute în parcare, la apartamentul care te-a invitat.</span></div>
-      <div class="b2modal stack">${banda2Info()}</div>
+    return wrap(`<div class="card stack">${!c ? b2WaitHTML() : ok ? '<span class="chip ok" style="align-self:flex-start">Rezervare confirmată</span>' : '<span class="chip warn" style="align-self:flex-start">Rezervare înregistrată</span>'}<h2>Ai loc în parcarea de vizitatori</h2>${banda1Warn(c)}
+      <p>${fmtDT(r.starts_at)} → ${fmtDT(r.ends_at)}</p><div class="row" style="gap:12px">${plateHTML(r.plate)}${r.id ? `<button class="btn ghost sm" type="button" data-act="res-plate" data-id="${r.id}" data-p="${esc(r.plate)}" data-t="1">Schimbă numărul</button>` : ''}</div>
+      <div class="note">${ic('gate')}<span>Camera citește numărul mașinii la intrare, iar paza îți ridică bariera. Parchează pe orice loc liber pentru vizitatori (cele colorate de pe hartă). Când ieși, numărul se scoate din barieră. Se taxează orele reale petrecute în parcare, la apartamentul care te-a invitat.</span></div>
+      <div class="b2modal stack">${banda1Info()}</div>
       <p class="muted small">Locurile de vizitatori sunt între blocurile A1a și A1b, intrarea din aleea principală.</p><div class="mapscroll">${mapSVG()}</div>
       <button class="btn ghost" type="button" data-act="pub-again">Fă altă rezervare</button></div>`);
   }
@@ -505,13 +527,13 @@ async function onPubSubmit(e) {
   const { data, error } = await sb.rpc('visitor_book', { p_token: S.param, p_plate: plate, p_name: v('pb-name'), p_phone: v('pb-phone'), p_starts: s.toISOString(), p_ends: en.toISOString() });
   S.busy = false;
   if (error) { err.textContent = errMsg(error); return; }
-  S.pubDone = data; S.pubConf = null; render(); window.scrollTo(0, 0);
+  S.pubDone = data; S.pubConf = null; vizSave(S.param, data); render(); window.scrollTo(0, 0);
   const res = data.id ? await asteaptaBariera(data.id, S.param) : { confirmat: true, necunoscut: true };
   if (S.pubDone !== data) return;
-  S.pubConf = res; await render(); openModal(banda2Modal(res));
+  S.pubConf = res; await render(); openModal(banda1Modal(res));
 }
 
-/* confirmarea la barieră + fereastra „Banda 2” (propunerea lui Gelu, 16.12.2026)
+/* confirmarea la barieră + fereastra „Banda 1” (propunerea lui Gelu, 16.12.2026; din 29.12.2026 vizitatorii intră pe banda 1)
    Rezervarea e deja salvată; aici doar așteptăm (max. 45 s) să ajungă în bariera Metrici și în contul „Rezervari Vizitatori”.
    Dacă nu ajunge, omul e avertizat; serverul reîncearcă singur la 2 minute (nu se creează altă rezervare). */
 const B2_WAIT_MS = 45000;
@@ -527,24 +549,21 @@ async function asteaptaBariera(id, token = null) {
   return last;
 }
 const b2WaitHTML = () => `<div class="b2-wait"><span class="b2-spin" aria-hidden="true"></span><span>Se confirmă rezervarea...</span></div>`;
-function banda2Info() {
-  return `<img src="banda-2.webp" width="1672" height="941" alt="Intrarea în complex: banda 2 e în mijloc, la stânga stâlpișorilor">
-    <p class="b2-lane">Acces exclusiv pe BANDA 2</p>
-    <p>Pentru a beneficia de deschiderea automată a barierei, utilizează banda din mijloc, din stânga stâlpișorilor de delimitare.</p>
-    <p><b>Nu utiliza banda 1, marcată „Vizitatori”.</b></p>`;
+function banda1Info() {
+  return `<img src="banda-1.webp" width="1672" height="941" alt="Intrarea în complex: banda 1, pentru vizitatori, e în dreapta stâlpișorilor, lângă pază">
+    <p class="b2-lane">Intrarea se face pe BANDA 1 - vizitatori</p>`;
 }
-function banda2Warn(res) {
+function banda1Warn(res) {
   if (!res || res.confirmat || res.necunoscut) return '';
-  return `<div class="b2-note">${ic('gate')}<span>${res.bariera?.ok === false ? 'Bariera automată nu răspunde momentan.' : 'Bariera nu a confirmat încă rezervarea.'} Rezervarea e salvată și se trimite automat la barieră. Dacă bariera nu se ridică, sună la pază.</span></div>`;
+  return `<div class="b2-note">${ic('gate')}<span>${res.bariera?.ok === false ? 'Bariera automată nu răspunde momentan.' : 'Bariera nu a confirmat încă rezervarea.'} Rezervarea e salvată, iar paza o vede în listă și ridică bariera.</span></div>`;
 }
-function banda2Modal(res) {
+function banda1Modal(res) {
   const ok = !res || res.confirmat || res.necunoscut;
   return `<div class="modal b2modal" role="dialog" aria-modal="true" aria-labelledby="b2-h">
     <h2 id="b2-h" class="${ok ? 'b2-ok' : 'b2-warn'}">${ok ? '✓ Rezervare confirmată!' : 'Rezervare înregistrată'}</h2>
-    ${banda2Warn(res)}${banda2Info()}
+    ${banda1Warn(res)}${banda1Info()}
     <button class="btn" type="button" data-act="b2-ok">Am înțeles</button></div>`;
 }
-const bariereJosHTML = st => st && st.ok === false ? `<div class="bariera-jos" role="status">Bariera automată nu răspunde momentan. Rezervările se salvează și ajung la barieră când revine. Dacă bariera nu se ridică, sună la pază.</div>` : '';
 
 /* fereastra de rezervare */
 function nextFree(spot, start, durMs) {
@@ -655,10 +674,10 @@ async function onPkSubmit(e) {
   S.pk = null; S.cache.myPlates = null; pkGone();
   if (S.route === 'parcare') render();
   // așteptăm confirmarea de la barieră; fereastra de așteptare nu se închide cu clic pe fundal
-  openModal(`<div class="modal b2modal" role="status" aria-live="polite">${b2WaitHTML()}<p class="muted small">Trimitem numărul <b data-notr>${esc(plate)}</b> la barieră. Durează de obicei câteva secunde.</p></div>`);
+  openModal(`<div class="modal b2modal" role="status" aria-live="polite">${b2WaitHTML()}</div>`);
   document.querySelector('#m-wrap .modal-bg')?.removeAttribute('data-act');
   const res = await asteaptaBariera(rz.id);
-  openModal(banda2Modal(res));
+  openModal(banda1Modal(res));
 }
 
 /* istoric rezervări */
@@ -673,24 +692,23 @@ async function pageHistory(embed = false) {
   const gate = r => { const x = resHours(r, now);
     if (r.metrici_state === 'nu_e_cazul' && !r.entered_at) return '';
     if (x.noShow) return ' · <b>nu a venit</b> (se plătesc orele rezervate)';
+    if (x.noExit) return ' · ieșirea nu a fost citită (se plătesc orele rezervate)';
+    if (r.exited_at && r.exited_at === r.entered_at) return ' · inclusă în cealaltă rezervare a mașinii';
     if (r.entered_at && !r.exited_at) return ` · <b style="color:var(--ok)">în parcare acum</b> (intrat ${hhmm(r.entered_at)})`;
     if (r.entered_at) return ` · intrat ${hhmm(r.entered_at)}, ieșit ${dateInput(new Date(r.entered_at)) === dateInput(new Date(r.exited_at)) ? hhmm(r.exited_at) : fmtDT(r.exited_at)}`;
     if (r.barrier_read_at) return ` · citit la barieră ${hhmm(r.barrier_read_at)}, intrarea nu e confirmată`;
-    if (r.metrici_state === 'trimis') return ' · numărul e în barieră';
-    if (r.metrici_state === 'de_trimis' && new Date(r.starts_at) - now > 90 * 60000) return ' · numărul intră în barieră cu 90 de minute înainte';
-    if (r.metrici_state === 'de_trimis') return ' · se trimite la barieră…';
-    if (r.metrici_state === 'eroare') return ' · <span class="err">nu a ajuns la barieră, reîncercăm</span>';
     return ''; };
   const up = data.filter(r => new Date(r.ends_at) > now).reverse(), past = data.filter(r => new Date(r.ends_at) <= now);
-  const CANCEL_MS = 2 * 3600000; // anulare cu cel puțin 2 ore înainte (verificat și în baza de date)
+  const CANCEL_MS = 3600000; // anulare cu cel puțin o oră înainte (verificat și în baza de date)
   const row = (r, canCancel) => `<div class="item"><span class="grow stack" style="gap:2px"><span>${fmtDT(r.starts_at)} → ${dateInput(new Date(r.starts_at)) === dateInput(new Date(r.ends_at)) ? hhmm(r.ends_at) : fmtDT(r.ends_at)}</span><span class="muted small">${esc(r.guest_name || 'Vizitator')}${r.source === 'link' ? ' · rezervat prin link' : ''} · ${esc(r.unit_code)}${gate(r)}</span></span>${plateHTML(r.plate)}
     <span class="hcost"><span class="small muted">${resHours(r, now).real && !resHours(r, now).noShow ? 'la barieră ' : 'rezervat '}${hTxt(H(r))}</span><b>${resHours(r, now).real && !(r.entered_at && !r.exited_at) ? '' : '≈ '}${lei(cost(r))}</b></span>
+    ${!r.entered_at && new Date(r.ends_at) > now ? `<button class="btn quiet sm" data-act="res-plate" data-id="${r.id}" data-p="${esc(r.plate)}">Schimbă numărul</button>` : ''}
     ${canCancel ? `<button class="btn quiet sm" data-act="res-cancel" data-id="${r.id}">Anulează</button>` : ''}</div>`;
   const tot = (l, label, est) => { const h = l.reduce((a, r) => a + H(r), 0), c = l.reduce((a, r) => a + cost(r), 0); return `<div class="tot"><span><b>${label}</b> <span class="muted small">· ${l.length} ${l.length === 1 ? 'rezervare' : 'rezervări'}</span></span><span class="row" style="gap:16px"><span>${hTxt(h)}</span><b style="font-size:20px">${est ? '≈ ' : ''}${lei(c)}</b></span></div>`; };
   const LUNI = ['ianuarie', 'februarie', 'martie', 'aprilie', 'mai', 'iunie', 'iulie', 'august', 'septembrie', 'octombrie', 'noiembrie', 'decembrie'];
   const byMonth = {}; past.forEach(r => { const d = new Date(r.starts_at), k = `${LUNI[d.getMonth()]} ${d.getFullYear()}`; (byMonth[k] ||= []).push(r); });
-  return `${embed ? '<div class="stack pk-hist" style="gap:4px"><h2>Rezervările mele</h2><details class="pk-how"><summary>Cum se calculează costul</summary><p class="muted small">' : '<div class="head"><div class="stack" style="gap:4px"><h1>Rezervările mele</h1><p class="muted">'}Rezervările viitoare și cele trecute, cu orele și costul (${t.lei_pe_ora ?? 5} lei/oră ${TVA_TXT}, maximum ${(t.lei_pe_ora ?? 5) * (t.ore_plafon ?? 10)} lei pentru fiecare 24 de ore). Se taxează orele reale de la barieră, de la intrare până la ieșire; până intră mașina se arată orele rezervate. Rezervarea se poate anula cu cel puțin 2 ore înainte de început; după aceea, dacă vizitatorul nu vine, se plătesc orele rezervate. Suma apare pe întreținere.</p>${embed ? '</details>' : ''}</div>${embed ? '' : `<a class="btn" href="#parcare">${ic('plus')} Rezervare nouă</a></div>`}
-  <div class="card stack"><h3>Urmează (${up.length})</h3><div class="list">${up.map(r => row(r, isAdmin() || new Date(r.starts_at) - now > CANCEL_MS)).join('') || '<p class="muted">Nicio rezervare viitoare.</p>'}</div>${up.length ? tot(up, 'Total estimat', true) : ''}</div>
+  return `${embed ? '<div class="stack pk-hist" style="gap:4px"><h2>Rezervările mele</h2><details class="pk-how"><summary>Cum se calculează costul</summary><p class="muted small">' : '<div class="head"><div class="stack" style="gap:4px"><h1>Rezervările mele</h1><p class="muted">'}Rezervările viitoare și cele trecute, cu orele și costul (${t.lei_pe_ora ?? 5} lei/oră ${TVA_TXT}, maximum ${(t.lei_pe_ora ?? 5) * (t.ore_plafon ?? 10)} lei pentru fiecare 24 de ore). Se taxează orele reale de la barieră, de la intrare până la ieșire; până intră mașina se arată orele rezervate. Rezervarea se poate anula cu cel puțin o oră înainte de început; după aceea, dacă vizitatorul nu vine, se plătesc orele rezervate. Suma apare pe întreținere.</p>${embed ? '</details>' : ''}</div>${embed ? '' : `<a class="btn" href="#parcare">${ic('plus')} Rezervare nouă</a></div>`}
+  <div class="card stack"><h3>Urmează (${up.length})</h3><div class="list">${up.map(r => row(r, isAdmin() || (!r.entered_at && new Date(r.starts_at) - now > CANCEL_MS))).join('') || '<p class="muted">Nicio rezervare viitoare.</p>'}</div>${up.length ? tot(up, 'Total estimat', true) : ''}</div>
   <div class="card stack"><h3>Trecute (${past.length})</h3>${Object.keys(byMonth).length ? Object.entries(byMonth).map(([m, l]) => `<h4 class="muted" style="margin:6px 0 0;text-transform:capitalize">${m}</h4><div class="list">${l.map(r => row(r, false)).join('')}</div>${tot(l, 'Total ' + m, false)}`).join('') : '<p class="muted">Încă nimic.</p>'}</div>`;
 }
 
@@ -1747,22 +1765,23 @@ async function pageGuard() {
   const st = r => { const i = r.entered_at || mk(r, 'in')?.at, o = r.exited_at || mk(r, 'out')?.at;
     if (o && new Date(o) <= now) return 'iesit'; if (i) return now > new Date(r.ends_at) ? 'depasit' : 'inauntru';
     if (now < new Date(new Date(r.starts_at).getTime() - 3600000)) return 'urmeaza'; if (now <= new Date(r.ends_at)) return 'poate'; return 'absent'; };
+  const abia = r => st(r) === 'inauntru' && r.entered_at && !mk(r, 'in') && now - new Date(r.entered_at) < 4 * 60000; // citit acum la intrare: paza ridică bariera
   const GST = { depasit: ['A depășit intervalul', 'bad'], inauntru: ['În parcare', 'ok'], poate: ['Poate intra acum', 'gold'], urmeaza: ['Urmează', 'line'], iesit: ['A ieșit', 'line'], absent: ['Nu a venit', 'line'] };
   const list = data || [];
   const card = r => { const s = st(r), gi = mk(r, 'in'), go = mk(r, 'out');
-    return `<article class="gcard ${s}"><div class="gspot">P</div><div class="grow stack" style="gap:6px;min-width:0">
-     <div class="row" style="gap:10px">${plateHTML(r.plate)}<span class="chip ${GST[s][1]}">${GST[s][0]}</span>${s === 'depasit' ? `<span class="chip bad">+${Math.round((now - new Date(r.ends_at)) / 60000)} min</span>` : ''}</div>
+    return `<article class="gcard ${abia(r) ? 'poate' : s}"><div class="gspot">P</div><div class="grow stack" style="gap:6px;min-width:0">
+     <div class="row" style="gap:10px">${plateHTML(r.plate)}${abia(r) ? '<span class="chip gold">Are rezervare, poate intra</span>' : `<span class="chip ${GST[s][1]}">${GST[s][0]}</span>`}${s === 'depasit' ? `<span class="chip bad">+${Math.round((now - new Date(r.ends_at)) / 60000)} min</span>` : ''}</div>
      <div class="gline"><b>${timeTxt(r)}</b> · ${esc(r.unit_code)}</div><div class="small">Vizitator: ${esc(r.guest_name || '—')}${r.guest_phone ? ' · ' + telLink(r.guest_phone) : ''}</div>${host(r) ? `<div class="small muted">La: ${hostTxt(r)}</div>` : ''}
      <div class="gmarks"><span><i>barieră</i> Intrare: <b>${r.entered_at ? hhmm(r.entered_at) : r.barrier_read_at ? 'citit ' + hhmm(r.barrier_read_at) + ', neconfirmat' : '—'}</b> · Ieșire: <b>${r.exited_at ? hhmm(r.exited_at) : '—'}</b></span>${gi || go ? `<span class="gnote"><i>pază</i> ${gi ? `intrare <b>${hhmm(gi.at)}</b>` : ''}${gi && go ? ' · ' : ''}${go ? `ieșire <b>${hhmm(go.at)}</b>` : ''} <span class="muted">(observație)</span> <button class="btn ghost sm gfix" data-act="g-fix" data-id="${r.id}">✎ Corectează</button></span>` : ''}</div></div>
-     <div class="gacts">${s === 'poate' ? `<button class="btn" data-act="g-mark" data-k="in" data-id="${r.id}">A intrat</button><span class="ghint">${r.barrier_read_at ? `bariera a citit numărul la ${hhmm(r.barrier_read_at)}, dar nu s-a ridicat: apasă după ce îl lași să intre` : 'apasă doar dacă bariera nu l-a recunoscut și îl lași să intre'}</span>` : ''}${s === 'inauntru' || s === 'depasit' ? `<button class="btn ghost" data-act="g-mark" data-k="out" data-id="${r.id}">A ieșit</button><span class="ghint">doar dacă bariera nu a înregistrat ieșirea</span>` : ''}</div></article>`; };
-  const grp = k => list.filter(r => k.includes(st(r)));
+     <div class="gacts">${s === 'poate' ? `<button class="btn" data-act="g-mark" data-k="in" data-id="${r.id}">A intrat</button><span class="ghint">apasă doar dacă mașina a intrat și după 2 minute tot apare aici</span>` : ''}${(s === 'inauntru' || s === 'depasit') && !abia(r) ? `<button class="btn ghost" data-act="g-mark" data-k="out" data-id="${r.id}">A ieșit</button><span class="ghint">doar dacă bariera nu a înregistrat ieșirea</span>` : ''}</div></article>`; };
+  const grp = k => list.filter(r => k.includes(abia(r) ? 'sosit' : st(r)));
   const sec = (k, title) => { const g = grp(k); return g.length ? `<section class="stack" style="gap:8px"><h2 class="gh gh-${k[0]}">${title} <span class="muted">(${g.length})</span></h2><div class="glist">${g.map(card).join('')}</div></section>` : ''; };
   const inside = (data || []).filter(r => ['inauntru', 'depasit'].includes(st(r))).length;
   S.cache.gmarks = marks || []; S.cache.gres = data || [];
-  return `<div class="head"><div class="stack" style="gap:4px"><h1>Vizitatori azi</h1><p class="muted">${fmtDate(now)} · ora ${hhmm(now)} · ${inside} din ${SPOTS_N} locuri ocupate. Dacă bariera nu recunoaște numărul, verifică aici rezervarea și ridică bariera manual.</p></div><span class="chip ok">${ic('gate')} Barieră legată (Metrici)</span></div>
-  ${sec(['depasit'], 'Au depășit intervalul')}${sec(['poate'], 'Pot intra acum')}${sec(['inauntru'], 'În parcare')}${sec(['urmeaza'], 'Mai târziu azi')}${sec(['iesit', 'absent'], 'Încheiate')}
+  return `<div class="head"><div class="stack" style="gap:4px"><h1>Vizitatori azi</h1><p class="muted">${fmtDate(now)} · ora ${hhmm(now)} · ${inside} din ${SPOTS_N} locuri ocupate. Vizitatorii cu rezervare intră pe banda 1: verifică aici rezervarea și ridică bariera.</p></div><span class="chip ok">${ic('gate')} Barieră legată (Metrici)</span></div>
+  ${sec(['sosit'], 'La barieră acum')}${sec(['depasit'], 'Au depășit intervalul')}${sec(['poate'], 'Pot intra acum')}${sec(['inauntru'], 'În parcare')}${sec(['urmeaza'], 'Mai târziu azi')}${sec(['iesit', 'absent'], 'Încheiate')}
   ${!(data || []).length ? '<p class="muted">Nicio rezervare de vizitator azi.</p>' : ''}
-  <p class="muted small">Lista se actualizează singură la 30 de secunde. Intrările și ieșirile vin de la barieră. Când bariera citește numărul dar nu se ridică și îl lași să intre, apasă „A intrat”: altfel intrarea nu se socotește.</p>`;
+  <p class="muted small">Lista se actualizează singură la 30 de secunde. Intrarea se notează singură când camera citește numărul, iar ieșirea la fel. Dacă o mașină a intrat și după 2 minute e tot la „Pot intra acum”, camera nu i-a citit numărul: apasă tu „A intrat”.</p>`;
 }
 // harta pentru pază: doar de văzut, fără rezervări
 async function pageGuardMap() {
@@ -1791,7 +1810,7 @@ function guardModal(kind, id) {
   const inn = kind === 'in';
   openModal(`<form class="modal" id="gm-form" role="dialog" aria-modal="true" aria-labelledby="gm-h"><h2 id="gm-h">${inn ? 'Confirmă intrarea' : 'Confirmă ieșirea'}</h2>
    <div class="row" style="gap:12px"><span class="gspot" style="font-size:36px">P</span><div class="stack" style="gap:4px">${plateHTML(r.plate)}<span class="small muted">${esc(r.unit_code)} · rezervat ${timeTxt(r)}</span></div></div>
-   <p class="muted small">${inn ? 'Confirmă că mașina a intrat (bariera nu a ridicat-o singură). Fără confirmare, o citire a numărului nu se socotește intrare. Modifică ora dacă mașina a intrat mai devreme.' : 'Marchează ieșirea doar dacă bariera nu a înregistrat-o. Modifică ora dacă mașina a ieșit mai devreme.'} Marcajul se salvează ca observație.</p>
+   <p class="muted small">${inn ? 'Confirmă că mașina a intrat, dacă nu i-a fost citit numărul la barieră. Modifică ora dacă mașina a intrat mai devreme.' : 'Marchează ieșirea doar dacă bariera nu a înregistrat-o. Modifică ora dacă mașina a ieșit mai devreme.'} Marcajul se salvează ca observație.</p>
    <div class="form-grid"><label class="f">Data<input type="date" id="gm-date" value="${dateInput(n)}" max="${dateInput(n)}"></label><label class="f">Ora ${inn ? 'intrării' : 'ieșirii'}<input type="time" id="gm-time" value="${hhmm(n)}"></label></div>
    <p class="err" id="gm-err"></p>
    <div class="row" style="justify-content:flex-end"><button type="button" class="btn quiet" data-act="m-close">Renunță</button><button class="btn" type="submit">${inn ? 'Confirmă intrarea' : 'Confirmă ieșirea'}</button></div></form>`, w => w.querySelector('#gm-form').addEventListener('submit', oData(async ev => {
@@ -2139,7 +2158,8 @@ document.addEventListener('click', async e => {
     setTimeout(() => document.addEventListener('click', function off(ev) { if (!sh.contains(ev.target) || ev.target.closest('a')) { sh.remove(); document.removeEventListener('click', off); } }), 0);
   }
   if (a === 'copy') { try { await navigator.clipboard.writeText(b.dataset.t); toast('Link copiat. Trimite-l vizitatorului.'); } catch { prompt('Copiază linkul:', b.dataset.t); } return; }
-  if (a === 'pub-again') { S.pubDone = null; S.pubConf = null; render(); return; }
+  if (a === 'res-plate') return plateModal(b.dataset.id, b.dataset.p, b.dataset.t ? S.param : null);
+  if (a === 'pub-again') { vizSave(S.param); S.pubDone = null; S.pubConf = null; render(); return; }
   if (a === 'b2-ok') { closeModal(); if (S.session && !S.route.startsWith('v-') && S.route !== 'parcare') location.hash = '#parcare'; return; }
   if (a === 'inst-android' || a === 'pwa-install') { b.disabled = true; const ok = await installNow(); b.disabled = false; if (!ok) location.hash = '#instalare/android'; else render(); return; }
   if (a === 'pk-new') { openPk(); return; }
