@@ -835,3 +835,8 @@ table.veh td.v-del{white-space:nowrap}
   .f input:is([type="month"],[type="date"],[type="time"],[type="datetime-local"]){-webkit-appearance:none;appearance:none;min-width:0;max-width:100%}
   .f input::-webkit-date-and-time-value{text-align:left}
 }
+
+/* întreținere: contul bancar */
+.due-l{display:flex;flex-direction:column;gap:2px}
+.due-v{display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:600;font-variant-numeric:tabular-nums}
+.due-v .btn{flex:none}

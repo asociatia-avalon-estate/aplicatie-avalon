@@ -2,7 +2,7 @@
 // Date și login: Supabase. Cheia de mai jos e cheia PUBLICĂ (sigură în browser);
 // accesul la date e controlat în baza de date prin Row Level Security.
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
-import { startI18n, setLang, isEN } from './i18n.js?v=41';
+import { startI18n, setLang, isEN } from './i18n.js?v=42';
 
 // buton RO / EN (limba se ține minte în browser)
 const langBtn = () => `<div class="langbtn" role="group" aria-label="Limba / Language" data-notr>${ic('globe')}<button type="button" data-act="setlang" data-l="ro" aria-pressed="${!isEN()}">RO</button><button type="button" data-act="setlang" data-l="en" aria-pressed="${isEN()}">EN</button></div>`;
@@ -94,6 +94,7 @@ const ICON = {
   search: 'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3',
   menu: 'M4 6h16M4 12h16M4 18h16',
   link: 'M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1',
+  card: 'M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM2 10h20M6 15h4',
   copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
   chart: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
   history: 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2',
@@ -122,7 +123,7 @@ function menu() {
   const m = [['parcare', 'Parcare vizitatori', 'parking'], ['vehicule', 'Parcarea mea', 'car']];
   // chiriașul (doar chiriaș în toate unitățile) nu vede „Unitățile mele” și „Documente”
   if ((S.units.length || S.anexe?.length) && !isTenantOnly()) m.push(['unitati', 'Unitățile mele', 'users']);
-  m.push(['tichete', 'Tichete', 'ticket'], ['anunturi', 'Anunțuri', 'mega'], ...(isTenantOnly() ? [] : [['documente', 'Documente', 'doc']]), ['contacte', 'Contacte', 'contacts'], ['profil', 'Contul meu', 'user']);
+  m.push(['tichete', 'Tichete', 'ticket'], ['anunturi', 'Anunțuri', 'mega'], ...(isTenantOnly() ? [] : [['documente', 'Documente', 'doc']]), ['intretinere', 'Întreținere', 'card'], ['contacte', 'Contacte', 'contacts'], ['profil', 'Contul meu', 'user']);
   return m;
 }
 function parseHash() {
@@ -1296,6 +1297,21 @@ async function pageContacts() {
   return `<div class="head"><div class="stack" style="gap:4px"><h1>Contacte</h1><p class="muted">Persoanele și serviciile importante ale asociației.${isAdmin() ? ' Ce modifici aici apare imediat la toți locatarii.' : ''}</p></div>${isAdmin() ? `<button class="btn" data-act="c-edit" data-id="new">${ic('plus')} Adaugă contact</button>` : ''}</div>
   ${groups.map(g => `<section class="stack"><h2>${esc(g)}</h2><div class="grid g3">${S.cache.contacts.filter(c => c.section === g).map(card).join('')}</div></section>`).join('') || '<p class="muted">Contactele vor fi adăugate în curând.</p>'}`;
 }
+/* ---------- întreținere (plata se face în Platformis sau prin bancă) ---------- */
+const PLATFORMIS = 'https://www.platformis.ro/autentificare-s', PLATFORMIS_FARA_CONT = 'https://www.platformis.ro/plata-intretinere-online-s';
+const CONT_ASOC = { nume: 'Asociația de Proprietari Avalon Estate', cui: '49339736', iban: 'RO18 RNCB 0072 1779 5113 0001', banca: 'BCR' };
+function pageDues() {
+  const line = (l, v, copy) => `<div class="due-l"><span class="muted small">${l}</span><span class="due-v"><span data-notr>${esc(v)}</span>${copy ? `<button class="btn quiet sm" data-act="copy-t" data-t="${esc(copy)}" aria-label="Copiază">${ic('copy')}<span>Copiază</span></button>` : ''}</span></div>`;
+  return `<div class="head"><div class="stack" style="gap:4px"><h1>Întreținere</h1><p class="muted">Suma de plată și facturile sunt în Platformis.</p></div></div>
+  <div class="grid g2 dues"><section class="card stack"><h2 class="ct">Plată online</h2><p>Intri în contul tău Platformis, vezi suma și plătești cu cardul.</p>
+   <a class="btn" href="${PLATFORMIS}" target="_blank" rel="noopener">${ic('card')} Deschide Platformis</a>
+   <a class="btn quiet" href="${PLATFORMIS_FARA_CONT}" target="_blank" rel="noopener">Plătește fără cont Platformis</a>
+   <p class="muted small">Fără cont îți trebuie codul client, din emailul lunar cu informarea de plată. Plata online are un comision, afișat înainte să confirmi.</p></section>
+  <section class="card stack"><h2 class="ct">Transfer bancar</h2>
+   ${line('Beneficiar', CONT_ASOC.nume, CONT_ASOC.nume)}${line('IBAN', CONT_ASOC.iban, CONT_ASOC.iban.replace(/\s/g, ''))}${line('Banca', CONT_ASOC.banca)}${line('CUI', CONT_ASOC.cui)}
+   <p>La detaliile plății scrie numărul facturii și unitatea, de exemplu <b data-notr>Factura 12345 A1b.2.3</b>.</p>
+   <p class="muted small">Plata prin bancă apare în Platformis după câteva zile, când asociația încarcă extrasul.</p></section></div>`;
+}
 function contactModal(id) {
   const c = id === 'new' ? { section: '', role: '', name: '', phone: '', email: '', note: '' } : (S.cache.contacts || []).find(x => x.id === id); if (!c) return;
   const groups = [...new Set((S.cache.contacts || []).map(x => x.section))];
@@ -2056,7 +2072,7 @@ async function render(searchId) {
   if (!String(S.me.phone || '').replace(/\D/g, '').length) { root.innerHTML = phoneView(); bind(); return; }
   if (S.route === 'tichet') { location.replace(`#tichete/${S.param || ''}`); return; }
   if (S.route === 'tichet-nou') { S.cache.newTicket = true; location.replace('#tichete'); return; }
-  const pages = { instalare: pageInstall, unitati: pageMyUnits, acasa: pageHome, parcare: pageParking, istoric: pageHistory, vehicule: pageVehicles, paza: pageGuard, harta: pageGuardMap, tichete: pageTickets, anunturi: pageAnn, documente: pageDocs, contacte: pageContacts, profil: pageProfile, utilizatori: pageUsers, raport: pageReport, rezervari: pageReservations };
+  const pages = { instalare: pageInstall, unitati: pageMyUnits, acasa: pageHome, parcare: pageParking, istoric: pageHistory, vehicule: pageVehicles, paza: pageGuard, harta: pageGuardMap, tichete: pageTickets, anunturi: pageAnn, documente: pageDocs, contacte: pageContacts, intretinere: pageDues, profil: pageProfile, utilizatori: pageUsers, raport: pageReport, rezervari: pageReservations };
   let fn = pages[S.route] || pageHome;
   if (S.route === 'paza' && !isGuard()) fn = pageHome;
   if (isAdmin() && ['unitati', 'vehicule', 'istoric', 'paza', 'parcare', 'contacte'].includes(S.route)) { location.replace('#tichete'); return; }
