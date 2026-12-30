@@ -2,7 +2,7 @@
 // Date și login: Supabase. Cheia de mai jos e cheia PUBLICĂ (sigură în browser);
 // accesul la date e controlat în baza de date prin Row Level Security.
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
-import { startI18n, setLang, isEN } from './i18n.js?v=45';
+import { startI18n, setLang, isEN } from './i18n.js?v=46';
 
 // buton RO / EN (limba se ține minte în browser)
 const langBtn = () => `<div class="langbtn" role="group" aria-label="Limba / Language" data-notr>${ic('globe')}<button type="button" data-act="setlang" data-l="ro" aria-pressed="${!isEN()}">RO</button><button type="button" data-act="setlang" data-l="en" aria-pressed="${isEN()}">EN</button></div>`;
@@ -1530,9 +1530,12 @@ const fostRel = p => [...new Set((p.unit_members || []).map(m => m.relation))];
 const fostTxt = p => fostRel(p).map(k => `<span>${fostL(k)} pe</span> <span data-notr>${(p.unit_members || []).filter(m => m.relation === k).map(m => esc(m.unit_code)).join(', ')}</span>`).join('<br>');
 async function pageUsers() {
   if (!isAdmin()) return pageMyUnits();
-  const [all, reqs, ul] = await Promise.all([loadPeople(), loadReqs(), unitsList()]), bld = new Map(ul.map(u => [u.code, u.building])), userBlock = c => bld.get(c) || blockOf(c), q = norm(S.cache.uq || ''), b = S.cache.ublock || 'Toate', st = S.cache.ustat || 'toate', ac = S.cache.uacc || 'toate';
+  const [all, reqs, ul] = await Promise.all([loadPeople(), loadReqs(), unitsList()]), bld = new Map(ul.map(u => [u.code, u.building])), userBlock = c => bld.get(c) || blockOf(c), q = norm(S.cache.uq || ''), b = S.cache.ublock || 'Toate', st = S.cache.ustat || 'toate', ac = S.cache.uacc || 'toate', rl = S.cache.urel || 'toate';
+  // relația se caută pe apartamente și case; parcările și boxele contează doar la cine nu are locuință sau când e aleasă zona lor
+  const homes = p => activeUnits(p).filter(m => !isAnexa(m.unit_code) && m.relation !== 'fara_apartament');
+  const relOk = p => rl === 'toate' || (rl === 'fara_apartament' ? !homes(p).length : (b !== 'Toate' ? activeUnits(p).filter(m => userBlock(m.unit_code) === b) : homes(p).length ? homes(p) : activeUnits(p)).some(m => m.relation === rl));
   const blocks = [...new Set(all.flatMap(p => activeUnits(p).map(m => userBlock(m.unit_code))))].filter(Boolean).sort((x, y) => BLKO.indexOf(x) - BLKO.indexOf(y) || x.localeCompare(y));
-  const list = all.filter(p => (b === 'Toate' || activeUnits(p).some(m => userBlock(m.unit_code) === b)) && (st === 'toate' || p.status === st || (st === 'neinvitat' && p.status === 'invitat')) && (ac === 'toate' || p.access === ac)
+  const list = all.filter(p => (b === 'Toate' || activeUnits(p).some(m => userBlock(m.unit_code) === b)) && (st === 'toate' || p.status === st || (st === 'neinvitat' && p.status === 'invitat')) && (ac === 'toate' || p.access === ac) && relOk(p)
     && (!q || norm([p.first_name, p.last_name, p.email, p.phone, ...(p.unit_members || []).map(m => m.unit_code), ...p.cars, ...(p.parking_accounts || []).flatMap(a => a.spots || [])].join(' ')).includes(q)))
     .sort((x, y) => (activeUnits(x)[0]?.unit_code || '~').localeCompare(activeUnits(y)[0]?.unit_code || '~', 'ro', { numeric: true }) || (x.last_name || '').localeCompare(y.last_name || ''));
   const pend = all.filter(p => p.status === 'in_asteptare');
@@ -1557,8 +1560,9 @@ async function pageUsers() {
    <div class="list">${pend.map(p => `<div class="item">${ic('user')}<span class="grow stack" style="gap:2px"><span><b>${esc(fullName(p))}</b> · ${esc(REL[(p.unit_members || [])[0]?.relation] || '')}</span><span class="muted small">${esc((p.unit_members || []).map(m => m.unit_code).join(', '))} · ${esc(p.email)} · adăugat de ${esc(p.added_by_unit || 'locatari')}</span></span><button class="btn sm" data-act="u-approve" data-id="${p.id}">Aprobă</button><button class="btn quiet sm" data-act="u-reject" data-id="${p.id}">Respinge</button></div>`).join('')}</div></div>` : ''}
   <div class="card stack">
    <label class="gsearch" style="max-width:none" for="u-q">${ic('search')}<input id="u-q" type="search" value="${esc(S.cache.uq || '')}" placeholder="Caută după nume, e-mail, apartament, telefon sau număr de mașină" autocomplete="off"></label>
-   <div class="form-grid fg3">
+   <div class="form-grid u-f">
     <label class="f">Zonă<select id="u-block">${['Toate', ...blocks].map(x => opt(x, b, BLKL[x] || x)).join('')}</select></label>
+    <label class="f">Relație<select id="u-rel">${opt('toate', rl, 'Toate')}${Object.entries(REL).map(([k, l]) => opt(k, rl, l === '–' ? 'Fără apartament' : l)).join('')}</select></label>
     <label class="f">Acces<select id="u-acc">${opt('toate', ac, 'Toate')}${Object.entries(ACCESS).map(([k, v]) => opt(k, ac, v[0])).join('')}</select></label>
     <label class="f">Status<select id="u-stat">${opt('toate', st, 'Toate')}${Object.entries(USTAT).filter(([k]) => !['invitat', 'in_asteptare'].includes(k)).map(([k, v]) => opt(k, st, v[0])).join('')}</select></label></div>
    <p class="muted small">${list.length} utilizatori</p>
@@ -1954,7 +1958,7 @@ function bindPages() {
     if (error) { document.getElementById('um-err').textContent = errMsg(error); return; } toast('Cererea a fost trimisă administrației.'); render(); }));
   document.querySelectorAll('.an-f').forEach(el => el.addEventListener('input', () => { readAnnDraft(); if (el.classList.contains('an-en-f')) annDraft().enManual = true; else if (el.id === 'an-title' || el.id === 'an-body') annTrSoon(); }));
 
-  [['u-block', 'ublock'], ['u-acc', 'uacc'], ['u-stat', 'ustat'], ['rz-src', 'rzSrc'], ['rz-st', 'rzSt'], ['rz-month', 'rzMonth'], ['rep-month', 'repMonth']].forEach(([id, k]) => on(id, 'change', e => { S.cache[k] = e.target.value; render(); }));
+  [['u-block', 'ublock'], ['u-acc', 'uacc'], ['u-rel', 'urel'], ['u-stat', 'ustat'], ['rz-src', 'rzSrc'], ['rz-st', 'rzSt'], ['rz-month', 'rzMonth'], ['rep-month', 'repMonth']].forEach(([id, k]) => on(id, 'change', e => { S.cache[k] = e.target.value; render(); }));
   document.querySelectorAll('.accsel[data-pid]').forEach(el => el.addEventListener('change', async e => {
     const p = S.cache.people.find(x => x.id === el.dataset.pid), v = e.target.value;
     if (p.id === S.me.id && v !== 'admin' && v !== 'administrator' && !confirm('Îți scoți singur accesul de administrație. Continui?')) { e.target.value = p.access; return; }

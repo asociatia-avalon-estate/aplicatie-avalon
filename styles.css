@@ -809,6 +809,8 @@ table.veh td.v-del{white-space:nowrap}
 .rpt-tot .n{white-space:nowrap}
 .m-lei{display:none}
 .form-grid.rz-f{grid-template-columns:repeat(3,minmax(0,1fr))}
+.form-grid.u-f{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:860px){.form-grid.u-f{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (min-width:861px){.swipe-line{display:none}}
 @media (max-width:860px){.tablewrap.can-scroll{scrollbar-width:none}.tablewrap::-webkit-scrollbar{display:none}}
 @media (max-width:620px){

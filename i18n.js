@@ -464,6 +464,7 @@ const EN = {
 "Funcționează. Ultima verificare acum # secunde.": "Working. Last check # seconds ago.",
 "Fă altă rezervare": "Make another booking",
 "Fără apartament": "No apartment",
+"Relație": "Relation",
 "Fără date.": "No data.",
 "Fără loc de parcare": "No parking space",
 "Garantii": "Guarantees",
