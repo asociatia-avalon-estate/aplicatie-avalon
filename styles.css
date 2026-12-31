@@ -846,3 +846,9 @@ table.veh td.v-del{white-space:nowrap}
 .dues{gap:24px 16px;margin-top:8px}
 .due-opt{display:flex;flex-direction:column;gap:8px;min-width:0}
 .due-opt>.card{flex:1}
+/* cod interfon („Contul meu”) */
+.ifon{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px}
+.ifon .u{grid-column:1/-1}
+.ifon>div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ifon .cod{font-size:1.25rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ifon+.ifon{border-top:1px solid var(--line);padding-top:12px}

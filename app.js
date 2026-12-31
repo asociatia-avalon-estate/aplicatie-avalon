@@ -2,7 +2,7 @@
 // Date și login: Supabase. Cheia de mai jos e cheia PUBLICĂ (sigură în browser);
 // accesul la date e controlat în baza de date prin Row Level Security.
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
-import { startI18n, setLang, isEN } from './i18n.js?v=46';
+import { startI18n, setLang, isEN } from './i18n.js?v=47';
 
 // buton RO / EN (limba se ține minte în browser)
 const langBtn = () => `<div class="langbtn" role="group" aria-label="Limba / Language" data-notr>${ic('globe')}<button type="button" data-act="setlang" data-l="ro" aria-pressed="${!isEN()}">RO</button><button type="button" data-act="setlang" data-l="en" aria-pressed="${isEN()}">EN</button></div>`;
@@ -266,8 +266,8 @@ async function loadMe() {
   if (error) throw error;
   S.me = data;
   if (!data) return;
-  const { data: um } = await sb.from('unit_members').select('unit_code, relation, units(code, building, kind)').eq('person_id', data.id);
-  const mine = (um || []).map(x => ({ code: x.unit_code, relation: x.relation, building: x.units?.building, kind: x.units?.kind }));
+  const { data: um } = await sb.from('unit_members').select('unit_code, relation, units(code, building, kind, interfon)').eq('person_id', data.id);
+  const mine = (um || []).map(x => ({ code: x.unit_code, relation: x.relation, building: x.units?.building, kind: x.units?.kind, interfon: x.units?.interfon }));
   S.units = mine.filter(u => !['parcare', 'boxa', 'bicicleta'].includes(u.kind) && !isAnexa(u.code)); S.anexe = mine.filter(u => !S.units.includes(u));
 }
 
@@ -1444,6 +1444,13 @@ const dateNote = ({ pend, ok, no }) => {
     + (ok ? `<div class="note" style="background:var(--accent-soft)">${ic('mail')}<span class="stack" style="gap:6px"><b>E-mailul nou a fost aprobat</b><b data-notr style="overflow-wrap:anywhere">${esc(ok.email)}</b><span>${sent ? 'Ți-am trimis un link pe adresa nouă. E-mailul se schimbă după ce apeși pe el.' : 'Mai e un pas: îți trimitem un link pe adresa nouă, iar e-mailul se schimbă după ce apeși pe el.'}</span><span class="row"><button type="button" class="btn sm" data-act="em-confirm" data-e="${esc(ok.email)}">${sent ? 'Trimite din nou linkul' : 'Trimite linkul de confirmare'}</button></span></span></div>` : '')
     + (no ? `<div class="note" style="background:var(--gold-soft)">${ic('user')}<span><b>Modificarea cerută nu a fost aprobată.</b>${no.admin_note ? ` <span data-notr>${esc(no.admin_note)}</span>` : ''}</span></div>` : '');
 };
+// codul de interfon (units.interfon, migrația 73): cu # de la porțile exterioare, cu - între locatari
+const interfonCard = () => {
+  const us = S.units.filter(u => u.interfon); if (isAdmin() || !us.length) return '';
+  return `<div class="card stack"><h2 class="ct">Cod interfon</h2>
+    ${us.map(u => `<div class="ifon">${us.length > 1 ? `<b class="u" data-notr>${esc(u.code)}</b>` : ''}<div><span class="muted small">De la porțile exterioare</span><b class="cod" data-notr>${esc(u.interfon)}</b></div><div><span class="muted small">Între locatari</span><b class="cod" data-notr>${esc(u.interfon.replace(/#/g, '-'))}</b></div></div>`).join('')}
+    <p class="muted small">Formezi codul, apoi apeși tasta Apelare. Vizitatorii tăi folosesc codul de la porțile exterioare.</p></div>`;
+};
 async function pageProfile() {
   const dr = await dateReq(), me = S.me, ACC = { locatar: 'Locatar', admin: 'Admin', paza: 'Pază' };
   return `<div class="head"><div class="stack" style="gap:4px"><h1>Contul meu</h1><p class="muted">Datele tale și parola.</p></div></div>
@@ -1460,6 +1467,7 @@ async function pageProfile() {
     <label class="f">Acces în aplicație<input value="${ACC[me.access] || me.access}" disabled></label>
     <p class="muted small">Le poate schimba doar administrația. Dacă ceva nu e corect, deschide un tichet.</p></div>`}
   </div><div class="stack" style="gap:16px">
+   ${interfonCard()}
    <div class="card stack" id="push-card" hidden></div>
    <div class="card stack"><h2 class="ct">Datele tale personale</h2><p class="muted small">Cum folosim datele tale: ${gdprLink()}</p></div>
    <div class="card stack"><h2 class="ct">Parolă</h2><p class="muted small">Îți alegi o parolă nouă aici, fără email.</p><div class="row"><button class="btn quiet" data-act="pw">Schimbă parola</button><button class="btn quiet" data-act="logout">${ic('out')} Deconectare</button></div></div>
